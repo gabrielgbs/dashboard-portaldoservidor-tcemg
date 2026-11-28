@@ -4,6 +4,13 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-11-28
+
+### Adicionado
+- **Foto de perfil do Microsoft 365** no Card Perfil (Home) e na Faixa Perfil Slim (subpáginas), obtida via `GM_xmlhttpRequest` em `tcemggovbr-my.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname=<login>@tce.mg.gov.br` (convertida para `data:image/*` compatível com a CSP do portal).
+- **Cache local de 24 horas** em `localStorage` validado por e-mail do usuário (revalidado ao clicar em **Atualizar**) e **fallback automático e silencioso** para a foto original do SIGESP caso o usuário não tenha sessão ativa no M365.
+- Enquadramento automático por origem da imagem: moldura quadrada arredondada (`116×116px` desktop / `92×92px` mobile / `48×48px` slim) para fotos do M365 e formato retrato `4:5` para fallback do SIGESP.
+
 ## [1.3.0] - 2026-11-28
 
 ### Adicionado

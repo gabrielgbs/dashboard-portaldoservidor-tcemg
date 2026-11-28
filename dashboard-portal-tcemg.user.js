@@ -1,11 +1,14 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.3.0
-// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente com notificações desktop, navegação rápida e perfil slim.
+// @version      1.4.0
+// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente com foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/view/xhtml/*
 // @grant        GM_notification
+// @grant        GM_xmlhttpRequest
 // @grant        window.focus
+// @connect      tcemggovbr-my.sharepoint.com
+// @connect      tcemggovbr.sharepoint.com
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -36,13 +39,19 @@
             pontoMs: 15 * 60 * 1000, // 15 min: ressincronização leve do ponto
             contrachequeMs: 30 * 60 * 1000 // 30 min: verificação de novo contracheque / 13º
         },
+        m365: {
+            photoBaseUrl: 'https://tcemggovbr-my.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname=',
+            dominioEmail: 'tce.mg.gov.br',
+            cacheTtlMs: 24 * 60 * 60 * 1000 // 24h
+        },
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
             fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
             fichaSubpaginaRecolhida: 'tcemg_dash_ficha_subpagina_recolhida_v1',
             notifPrefs: 'tcemg_dash_notif_prefs_v1',
             notifSent: 'tcemg_dash_notif_sent_v1',
-            ultimoContrachequeCodigo: 'tcemg_dash_ultimo_contracheque_v1'
+            ultimoContrachequeCodigo: 'tcemg_dash_ultimo_contracheque_v1',
+            m365Photo: 'tcemg_dash_m365_photo_v1'
         }
     };
 
@@ -975,6 +984,152 @@
     };
 
     /* =========================================================================
+       7C. FOTO DE PERFIL MICROSOFT 365 (SharePoint + Cache + Fallback SIGESP)
+    ========================================================================= */
+
+    const M365Photo = {
+        getGmXhr() {
+            if (typeof GM_xmlhttpRequest === 'function') return GM_xmlhttpRequest;
+            if (typeof window.__TCEMG_GM_XHR__ === 'function') return window.__TCEMG_GM_XHR__;
+            return null;
+        },
+
+        extrairEmailUsuario() {
+            const raw =
+                document.querySelector('.page-header .username label')?.textContent ||
+                document.querySelector('.page-header .username')?.textContent ||
+                '';
+            const login = raw.trim().toLowerCase().replace(/\s+/g, '');
+            if (!login) return null;
+
+            const email = login.includes('@')
+                ? login
+                : `${login}@${CONFIG.m365.dominioEmail}`;
+
+            return /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) ? email : null;
+        },
+
+        lerCache(email) {
+            if (!email) return null;
+            const cached = Storage.getJson(CONFIG.storageKeys.m365Photo, null);
+            if (!cached || cached.email !== email || !cached.dataUrl) return null;
+            if (Date.now() - (cached.ts || 0) > CONFIG.m365.cacheTtlMs) return null;
+            return cached.dataUrl;
+        },
+
+        salvarCache(email, dataUrl) {
+            if (!email || !dataUrl || dataUrl.length > 450000) return;
+            Storage.setJson(CONFIG.storageKeys.m365Photo, {
+                email,
+                dataUrl,
+                ts: Date.now()
+            });
+        },
+
+        buscarRemota(email) {
+            return new Promise((resolve) => {
+                const gmXhr = M365Photo.getGmXhr();
+                if (!gmXhr || !email) {
+                    console.debug('[TCEMG M365Photo] Indisponível:', { temGmXhr: Boolean(gmXhr), email });
+                    resolve(null);
+                    return;
+                }
+
+                const url = `${CONFIG.m365.photoBaseUrl}${encodeURIComponent(email)}`;
+                try {
+                    gmXhr({
+                        method: 'GET',
+                        url,
+                        responseType: 'blob',
+                        anonymous: false,
+                        timeout: 10000,
+                        onload: (res) => {
+                            const blob = res.response;
+                            const headerCt =
+                                (res.responseHeaders || '').match(/content-type:\s*([^\r\n;]+)/i)?.[1] || '';
+                            const mime = (blob && blob.type) || headerCt || '';
+                            const isImage =
+                                res.status === 200 &&
+                                blob &&
+                                typeof blob.size === 'number' &&
+                                blob.size > 500 &&
+                                /^image\//i.test(mime);
+
+                            if (!isImage) {
+                                console.debug('[TCEMG M365Photo] Resposta não-imagem (fallback SIGESP):', {
+                                    status: res.status,
+                                    mime,
+                                    size: blob?.size,
+                                    finalUrl: res.finalUrl
+                                });
+                                resolve(null);
+                                return;
+                            }
+
+                            const reader = new FileReader();
+                            reader.onloadend = () => {
+                                const dataUrl =
+                                    typeof reader.result === 'string' &&
+                                    reader.result.startsWith('data:image/')
+                                        ? reader.result
+                                        : null;
+                                if (dataUrl) {
+                                    M365Photo.salvarCache(email, dataUrl);
+                                }
+                                resolve(dataUrl);
+                            };
+                            reader.onerror = () => resolve(null);
+                            reader.readAsDataURL(blob);
+                        },
+                        onerror: (err) => {
+                            console.debug('[TCEMG M365Photo] Erro XHR (fallback SIGESP):', err);
+                            resolve(null);
+                        },
+                        ontimeout: () => resolve(null)
+                    });
+                } catch (err) {
+                    console.debug('[TCEMG M365Photo] Exceção (fallback SIGESP):', err);
+                    resolve(null);
+                }
+            });
+        },
+
+        async obterDataUrl({ forceRefresh = false } = {}) {
+            const email = M365Photo.extrairEmailUsuario();
+            if (!email) return null;
+
+            if (!forceRefresh) {
+                const cached = M365Photo.lerCache(email);
+                if (cached) return cached;
+            }
+            return M365Photo.buscarRemota(email);
+        },
+
+        aplicarNoElemento(avatarEl, dataUrl, nome) {
+            if (!avatarEl || !dataUrl) return;
+            avatarEl.classList.add('is-m365');
+            const imgAtual = avatarEl.querySelector('img');
+            if (imgAtual) {
+                imgAtual.src = dataUrl;
+            } else {
+                const img = document.createElement('img');
+                img.src = dataUrl;
+                img.alt = nome || 'Foto do servidor';
+                avatarEl.innerHTML = '';
+                avatarEl.appendChild(img);
+            }
+        },
+
+        async enriquecerAvatar(avatarEl, nome, { forceRefresh = false } = {}) {
+            if (!avatarEl) return;
+            const dataUrl = await M365Photo.obterDataUrl({ forceRefresh });
+            if (dataUrl) {
+                M365Photo.aplicarNoElemento(avatarEl, dataUrl, nome);
+            }
+        }
+    };
+
+    /* =========================================================================
        8. ESTILOS SCOPED (Paleta TCEMG + Microsoft 365 / LinkedIn)
     ========================================================================= */
 
@@ -1160,6 +1315,16 @@
                 object-fit: cover;
                 object-position: top center;
                 display: block;
+            }
+
+            #${ROOT_ID} .tc-avatar.is-m365 {
+                width: 116px;
+                height: 116px;
+                border-radius: 16px;
+            }
+
+            #${ROOT_ID} .tc-avatar.is-m365 img {
+                object-position: center center;
             }
 
             #${ROOT_ID} .tc-profile-info {
@@ -2027,6 +2192,11 @@
                     border-radius: 12px;
                     font-size: 24px;
                 }
+                #${ROOT_ID} .tc-avatar.is-m365 {
+                    width: 92px;
+                    height: 92px;
+                    border-radius: 14px;
+                }
                 #${ROOT_ID} .tc-pill {
                     white-space: normal;
                     line-height: 1.3;
@@ -2183,14 +2353,18 @@
         const primeiroNome = Utils.primeiroNome(perfil.nome);
         const iniciais = Utils.iniciais(perfil.nome);
 
-        const avatarHtml = perfil.fotoSrc
-            ? `<img src="${Utils.escapeHtml(perfil.fotoSrc)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
+        const email = M365Photo.extrairEmailUsuario();
+        const cachedM365 = M365Photo.lerCache(email);
+        const fotoInicial = cachedM365 || perfil.fotoSrc;
+
+        const avatarHtml = fotoInicial
+            ? `<img src="${Utils.escapeHtml(fotoInicial)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
             : `<span>${Utils.escapeHtml(iniciais)}</span>`;
 
         return `
             <section class="tc-hero" aria-label="Perfil do Servidor">
                 <div class="tc-profile">
-                    <div class="tc-avatar" aria-hidden="true">${avatarHtml}</div>
+                    <div class="tc-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-hero-avatar" aria-hidden="true">${avatarHtml}</div>
                     <div class="tc-profile-info">
                         <div class="tc-greeting">${Utils.escapeHtml(saudacao)}, ${Utils.escapeHtml(primeiroNome)}</div>
                         <h1 class="tc-name">${Utils.escapeHtml(perfil.nome)}</h1>
@@ -2645,7 +2819,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.3</span>
+                <span>Dashboard Portal do Servidor · v1.4</span>
             </div>
         `;
 
@@ -2653,6 +2827,10 @@
         aplicarVisibilidadeFicha();
         vincularEventos();
         atualizarTodosCards();
+        M365Photo.enriquecerAvatar(
+            rootEl.querySelector('#tc-hero-avatar'),
+            state.perfil.nome
+        );
         return true;
     }
 
@@ -2883,7 +3061,12 @@
         await Promise.allSettled([
             carregarModulo('ponto'),
             carregarModulo('banco'),
-            carregarModulo('contracheque')
+            carregarModulo('contracheque'),
+            M365Photo.enriquecerAvatar(
+                rootEl?.querySelector('#tc-hero-avatar'),
+                state.perfil?.nome,
+                { forceRefresh: Boolean(state.ultimaAtualizacao) }
+            )
         ]);
 
         state.ultimaAtualizacao = new Date();
@@ -3222,6 +3405,16 @@
                 display: block;
             }
 
+            #${SLIM_ID} .tc-slim-avatar.is-m365 {
+                width: 48px;
+                height: 48px;
+                border-radius: 10px;
+            }
+
+            #${SLIM_ID} .tc-slim-avatar.is-m365 img {
+                object-position: center center;
+            }
+
             #${SLIM_ID} .tc-slim-info {
                 min-width: 0;
             }
@@ -3379,8 +3572,11 @@
 
         const perfil = Parsers.perfil(cabecalhoEl);
         const iniciais = Utils.iniciais(perfil.nome);
-        const avatarHtml = perfil.fotoSrc
-            ? `<img src="${Utils.escapeHtml(perfil.fotoSrc)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
+        const emailM365 = M365Photo.extrairEmailUsuario();
+        const cachedM365 = M365Photo.lerCache(emailM365);
+        const fotoInicial = cachedM365 || perfil.fotoSrc;
+        const avatarHtml = fotoInicial
+            ? `<img src="${Utils.escapeHtml(fotoInicial)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
             : `<span>${Utils.escapeHtml(iniciais)}</span>`;
 
         const detalhesLinha = [perfil.cargo, perfil.lotacao].filter(Boolean).join(' · ');
@@ -3394,7 +3590,7 @@
         slimEl.setAttribute('aria-label', 'Perfil do Servidor');
         slimEl.innerHTML = `
             <div class="tc-slim-left">
-                <div class="tc-slim-avatar" aria-hidden="true">${avatarHtml}</div>
+                <div class="tc-slim-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-slim-avatar" aria-hidden="true">${avatarHtml}</div>
                 <div class="tc-slim-info">
                     <div class="tc-slim-top">
                         <span class="tc-slim-name">${Utils.escapeHtml(perfil.nome)}</span>
@@ -3451,6 +3647,10 @@
 
         fichaWrap.before(slimEl);
         aplicarEstadoSlim();
+        M365Photo.enriquecerAvatar(
+            slimEl.querySelector('#tc-slim-avatar'),
+            perfil.nome
+        );
     }
 
     /* =========================================================================

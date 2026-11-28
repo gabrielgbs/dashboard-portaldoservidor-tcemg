@@ -4,7 +4,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## Arquivos do Projeto
 
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.3.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/view/xhtml/*` (Dashboard completo com notificações desktop na Home + Botão Início e Perfil Slim nas demais telas).
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.4.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/view/xhtml/*` (Dashboard completo com foto do Microsoft 365 e notificações desktop na Home + Botão Início e Perfil Slim nas demais telas).
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
   - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
@@ -24,7 +24,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## O que a V1 entrega
 
-- **Card Perfil (Hero):** Foto em destaque (formato retrato 4:5), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
+- **Card Perfil (Hero):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com`, inferida pelo login `<usuario>@tce.mg.gov.br` com cache de 24h e fallback automático para a foto original do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões 🔔, **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
 - **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual.
 - **Card Jornada de Hoje:**
   - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
