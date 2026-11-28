@@ -4,6 +4,15 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] - 2026-11-28
+
+### Adicionado
+- **Tela de Login responsiva (Desktop e Mobile)** cobrindo `/sightWebPortal/login/*` e raiz (`@match https://portalservidor.tce.mg.gov.br/sightWebPortal/*`): injeta `<meta name="viewport">` ausente nas páginas originais (`login.jsf` e `loginSessaoExpirada.jsf`) e aplica card moderno alinhado ao dashboard via CSS puro, preservando integralmente `<form>`, `<input>`, autofill de senhas, *Esqueci minha senha* e Google reCAPTCHA.
+- Mock e preview offline da tela de login (`mocks/login.html` e `mocks/preview-login.html`).
+
+### Corrigido
+- Alinhamento do popover de configurações de notificações (botão 🔔) em telas pequenas (`<= 640px`), passando a abrir alinhado à esquerda (`left: 0; right: auto`) para não sair fora da viewport mobile.
+
 ## [1.4.0] - 2026-11-28
 
 ### Adicionado

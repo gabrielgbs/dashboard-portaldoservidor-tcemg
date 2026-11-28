@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Preview Login Responsivo · Portal do Servidor TCEMG</title>
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    /* Simulação dos estilos legados de estilo.css para validar os overrides */
+    html, body { height: 100%; background-color: #fff; margin: 0; font-family: 'Montserrat', sans-serif; }
+    .container { width: 980px; margin: 0 auto; }
+    .cabecalho { padding: 40px 0; text-align: center; width: 100%; display: table; }
+    .logo { display: table; margin: 0 auto; }
+    .box_principal { padding: 22px 0; width: 100%; height: 480px; display: table; background: #8F1B1B; }
+    .titulo_branco { font-size: 16px; text-transform: uppercase; text-align: center; color: #fff; font-weight: 700; margin-bottom: 20px; }
+    .box_login { width: 280px; border-radius: 25px; background-color: #EBF2F7; margin: 0 auto; padding: 30px 40px; display: table; }
+    .largo { font-weight: bold !important; }
+    .btn_entrar { width: 110px; color: #fff; font-size: 12px; font-weight: bold !important; text-transform: uppercase; background: #706F6F; padding: 10px 6px 10px 28px !important; border-radius: 6px; display: table; margin: 16px auto 0; border: 0; cursor: pointer; }
+    .mock-bar {
+      background: #111827;
+      color: #F9FAFB;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mock-bar a { color: #FCD34D; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body data-tcemg-mode="login">
+  <div class="mock-bar">
+    <strong>Preview Login (Desktop + Mobile · sem meta viewport inicial)</strong>
+    <a href="preview.html">← Voltar para Preview da Home (Dashboard)</a>
+  </div>
+
+  <div class="container">
+    <div class="cabecalho">
+      <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='64' viewBox='0 0 280 64'%3E%3Crect width='280' height='64' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='34' cy='32' r='16' fill='%239A1E1E'/%3E%3Ctext x='62' y='28' font-family='Montserrat,sans-serif' font-size='15' font-weight='700' fill='%239A1E1E'%3EPortal do Servidor%3C/text%3E%3Ctext x='62' y='46' font-family='Montserrat,sans-serif' font-size='11' fill='%236B7280'%3ETCEMG · SIGESP%3C/text%3E%3C/svg%3E" border="0" class="logo" alt="Portal do Servidor TCEMG">
+    </div>
+  </div>
+
+  <div style="text-align: center; color: red; font-weight: bold;">
+    É recomendável a utilização nos navegadores: Google Chrome (versão 21 ou acima), Mozilla Firefox (versão 47 ou acima), Internet Explorer (versão 8 ou acima).
+  </div>
+
+  <div class="box_principal">
+    <h2 class="titulo_branco">IDENTIFICAÇÃO DO USUÁRIO</h2>
+    <div class="box_login">
+      <form id="j_spring_security_check" onsubmit="alert('Submit nativo preservado!'); return false;" action="../j_spring_security_check" method="post">
+        <input id="campoTokenCaptchaLogin" type="hidden" name="campoTokenCaptchaLogin">
+        <span id="j_idt12"></span>
+
+        <div>
+          <label>
+            <label id="usernameLabel" for="j_username" class="largo">Usuário:</label>
+            <input id="j_username" name="j_username" type="text" title="Usuário" style="width: 95%; height: 30px !important; font-size: 17px !important;" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all" placeholder="usuario.exemplo">
+          </label>
+        </div>
+
+        <div style="padding-top: 15px;">
+          <label>
+            <label id="passwordLabel" for="j_password" class="largo">Senha:</label>
+            <input id="j_password" name="j_password" type="password" title="Senha" style="width: 95%; height: 30px !important; font-size: 20px !important;" class="ui-inputfield ui-password ui-widget ui-state-default ui-corner-all" placeholder="••••••••">
+          </label>
+        </div>
+
+        <label>
+          <input type="submit" name="j_idt23" value="entrar" style="height: 35px !important;" title="Entrar" class="btn_entrar">
+        </label>
+      </form>
+
+      <form id="formSenha" name="formSenha" method="post" style="text-align: center;">
+        <div id="formSenha:j_idt27"></div>
+        <a id="formSenha:j_idt31" href="#" onclick="alert('Modal Recuperar Senha preservado!'); return false;" class="ui-commandlink ui-widget" style="font-size: 12.5px !important;">Esqueci minha senha</a>
+      </form>
+    </div>
+  </div>
+
+  <script src="../dashboard-portal-tcemg.user.js"></script>
+</body>
+</html>

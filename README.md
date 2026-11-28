@@ -4,9 +4,10 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## Arquivos do Projeto
 
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.4.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/view/xhtml/*` (Dashboard completo com foto do Microsoft 365 e notificações desktop na Home + Botão Início e Perfil Slim nas demais telas).
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
+  - `mocks/login.html` — Estrutura da tela de autenticação (`login.jsf` / `loginSessaoExpirada.jsf`).
   - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
   - `mocks/subpaginaAposentadoria.html` — Estrutura da ficha de subpágina (`#formulario:divCabecalho` + `fieldset.fieldsetFicha`).
   - `mocks/pesquisarFuncFreqPonto.html` — Tabela de registros do Relógio de Ponto.
@@ -15,6 +16,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
   - `mocks/pesquisarFolhaContracheque.html` — Lista de contracheques (inclui `data-rk` e botão `#formulario:j_idt421` mapeados para a V2).
   - `mocks/preview.html` — Ambiente local de preview da Home com 5 cenários interativos.
   - `mocks/preview-subpagina.html` — Ambiente local de preview de subpágina (botão Início + Perfil Slim).
+  - `mocks/preview-login.html` — Ambiente local de preview da tela de login responsiva.
 
 ## Instalação no Tampermonkey (Edge / Chrome)
 
@@ -46,6 +48,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
   - 5 gatilhos com deduplicação em `localStorage`: aviso prévio de saída (`10 min` antes), jornada cumprida, aviso de intervalo (`6h30`), banco de horas crítico e contracheque novo / 13º (além de alerta quando a sessão expirar).
   - Polling silencioso em background (Ponto a cada `15 min`, Contracheque a cada `30 min`) pausado automaticamente se a sessão JSF expirar.
   - Menu discreto no ícone 🔔 para ativar/desativar cada alerta e testar notificações.
+- **Tela de Login Responsiva (`/sightWebPortal/login/*`):** injeção automática de `<meta name="viewport">` + card moderno alinhado ao design do dashboard (desktop e mobile), preservando 100% do formulário nativo, preenchimento automático de senhas, PrimeFaces (*Esqueci minha senha*) e Google reCAPTCHA.
 - **Navegação Global e Perfil Slim (Subpáginas):**
   - Botão **Início** visível em 1 toque na barra superior vermelha (desktop e mobile) e logo clicável, acionando o link nativo `"Meus Dados"` (com fallback direto para `paginaPrincipalPortal.jsf`).
   - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), recolhendo a ficha antiga por padrão (com botão *Mostrar ficha* e trava automática caso exista algum controle interativo).
@@ -57,3 +60,10 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou `npx serve .`) e acesse:
 - `/mocks/preview.html` — Preview da Home (Dashboard) com 5 cenários interativos.
 - `/mocks/preview-subpagina.html` — Preview de subpágina (botão Início + Perfil Slim).
+- `/mocks/preview-login.html` — Preview da tela de login responsiva.
+
+## Roadmap / Melhorias Futuras
+
+- **Distribuição facilitada e auto-update:** empacotamento/publicação para instalação simplificada e atualizações automáticas (avaliando `@updateURL`/`@downloadURL` via GitHub, Extensão Microsoft Edge MV3 e/ou abordagem mobile).
+- **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
+- **Alertas avançados e indicadores históricos.**

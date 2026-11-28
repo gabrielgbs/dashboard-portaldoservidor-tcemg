@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.4.0
-// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente com foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim.
-// @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/view/xhtml/*
+// @version      1.5.0
+// @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
+// @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
 // @grant        GM_xmlhttpRequest
 // @grant        window.focus
@@ -24,9 +24,14 @@
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
+    const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_ID = 'tcemg-dash-styles';
 
-    if (document.getElementById(ROOT_ID) || document.getElementById(SLIM_ID)) {
+    if (
+        document.getElementById(ROOT_ID) ||
+        document.getElementById(SLIM_ID) ||
+        document.getElementById(STYLE_LOGIN_ID)
+    ) {
         return;
     }
 
@@ -2212,6 +2217,11 @@
                     justify-content: flex-start;
                     width: 100%;
                 }
+                #${ROOT_ID} .tc-notif-popover {
+                    right: auto;
+                    left: 0;
+                    width: min(295px, calc(100vw - 44px));
+                }
                 #${ROOT_ID} .tc-btn-ghost {
                     min-height: 34px;
                 }
@@ -2819,7 +2829,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.4</span>
+                <span>Dashboard Portal do Servidor · v1.5</span>
             </div>
         `;
 
@@ -3654,10 +3664,282 @@
     }
 
     /* =========================================================================
+       12B. MODO LOGIN (TELA DE AUTENTICAÇÃO RESPONSIVA — DESKTOP + MOBILE)
+       Preserva 100% <form>, <input>, autofill, PrimeFaces e reCAPTCHA
+    ========================================================================= */
+
+    function ehPaginaLogin() {
+        if (document.body?.dataset?.tcemgMode === 'login') return true;
+        if (document.body?.dataset?.tcemgMode === 'home' || document.body?.dataset?.tcemgMode === 'subpage') {
+            return false;
+        }
+        return (
+            Boolean(document.getElementById('j_spring_security_check')) ||
+            Boolean(document.querySelector('.box_login')) ||
+            /\/sightWebPortal\/(login\/|$)/i.test(window.location.pathname)
+        );
+    }
+
+    function garantirMetaViewport() {
+        if (document.querySelector('meta[name="viewport"]')) return;
+        const meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, initial-scale=1';
+        document.head.appendChild(meta);
+    }
+
+    function aplicarEstiloLogin() {
+        garantirMetaViewport();
+        document.body.classList.add('tcemg-login-active');
+
+        if (!document.getElementById(STYLE_LOGIN_ID)) {
+            const style = document.createElement('style');
+            style.id = STYLE_LOGIN_ID;
+            style.textContent = `
+                html {
+                    height: auto !important;
+                    min-height: 100%;
+                }
+
+                body.tcemg-login-active {
+                    min-height: 100vh;
+                    height: auto !important;
+                    margin: 0 !important;
+                    background: #F6F7F9 !important;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                    color: #111827;
+                    box-sizing: border-box;
+                    -webkit-font-smoothing: antialiased;
+                }
+
+                body.tcemg-login-active .container {
+                    width: 100% !important;
+                    max-width: none !important;
+                    margin: 0 !important;
+                    padding: 0 16px !important;
+                    background: linear-gradient(135deg, #9A1E1E 0%, #7A1515 100%) !important;
+                    box-sizing: border-box !important;
+                    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.10) !important;
+                }
+
+                body.tcemg-login-active .cabecalho {
+                    padding: 22px 0 !important;
+                    width: 100% !important;
+                    max-width: 440px !important;
+                    margin: 0 auto !important;
+                    display: flex !important;
+                    justify-content: center !important;
+                    align-items: center !important;
+                }
+
+                body.tcemg-login-active .cabecalho img.logo {
+                    display: block !important;
+                    max-width: min(300px, 82vw) !important;
+                    height: auto !important;
+                    margin: 0 auto !important;
+                    background: #FFFFFF;
+                    padding: 12px 18px;
+                    border-radius: 14px;
+                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+                }
+
+                body.tcemg-login-active .tcemg-login-browser-note {
+                    width: 100% !important;
+                    max-width: 452px !important;
+                    margin: 18px auto 12px auto !important;
+                    padding: 0 16px !important;
+                    text-align: center !important;
+                    color: #4B5563 !important;
+                    font-size: 11.5px !important;
+                    font-weight: 500 !important;
+                    line-height: 1.5 !important;
+                    box-sizing: border-box !important;
+                }
+
+                body.tcemg-login-active .box_principal {
+                    background: transparent !important;
+                    background-image: none !important;
+                    width: 100% !important;
+                    height: auto !important;
+                    display: block !important;
+                    padding: 4px 16px 28px 16px !important;
+                    box-sizing: border-box !important;
+                }
+
+                body.tcemg-login-active .titulo_branco {
+                    max-width: 420px !important;
+                    width: 100% !important;
+                    margin: 0 auto !important;
+                    padding: 16px 24px !important;
+                    background: #9A1E1E !important;
+                    color: #FFFFFF !important;
+                    font-size: 13px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 0.06em !important;
+                    text-align: center !important;
+                    text-transform: uppercase !important;
+                    border-radius: 14px 14px 0 0 !important;
+                    box-sizing: border-box !important;
+                    box-shadow: 0 4px 14px rgba(154, 30, 30, 0.14) !important;
+                }
+
+                body.tcemg-login-active .box_login {
+                    width: 100% !important;
+                    max-width: 420px !important;
+                    display: block !important;
+                    margin: 0 auto !important;
+                    padding: 26px 26px 22px 26px !important;
+                    background: #FFFFFF !important;
+                    border: 1px solid #E5E7EB !important;
+                    border-top: none !important;
+                    border-radius: 0 0 14px 14px !important;
+                    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08) !important;
+                    box-sizing: border-box !important;
+                }
+
+                body.tcemg-login-active #j_spring_security_check label {
+                    display: block;
+                    width: 100%;
+                }
+
+                body.tcemg-login-active #j_spring_security_check label.largo {
+                    display: block !important;
+                    font-size: 12.5px !important;
+                    font-weight: 600 !important;
+                    color: #374151 !important;
+                    margin-bottom: 6px !important;
+                    text-align: left !important;
+                }
+
+                body.tcemg-login-active #j_username,
+                body.tcemg-login-active #j_password {
+                    box-sizing: border-box !important;
+                    border: 1.5px solid #CBD5E1 !important;
+                    border-radius: 9px !important;
+                    padding: 0 14px !important;
+                    background: #F9FAFB !important;
+                    color: #111827 !important;
+                    box-shadow: none !important;
+                    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
+                    font-family: inherit !important;
+                }
+
+                body.tcemg-login-active #j_username:focus,
+                body.tcemg-login-active #j_password:focus {
+                    background: #FFFFFF !important;
+                    border-color: #9A1E1E !important;
+                    box-shadow: 0 0 0 3px rgba(154, 30, 30, 0.14) !important;
+                    outline: none !important;
+                }
+
+                body.tcemg-login-active .btn_entrar {
+                    display: block !important;
+                    width: 100% !important;
+                    margin: 22px 0 0 0 !important;
+                    padding: 0 16px !important;
+                    background: #9A1E1E !important;
+                    background-image: none !important;
+                    color: #FFFFFF !important;
+                    border: 0 !important;
+                    border-radius: 9px !important;
+                    font-family: inherit !important;
+                    font-size: 14px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 0.05em !important;
+                    text-transform: uppercase !important;
+                    cursor: pointer !important;
+                    box-shadow: 0 4px 12px rgba(154, 30, 30, 0.22) !important;
+                    transition: background 0.15s ease, transform 0.1s ease !important;
+                }
+
+                body.tcemg-login-active .btn_entrar:hover,
+                body.tcemg-login-active .btn_entrar:focus {
+                    background: #7A1515 !important;
+                    background-image: none !important;
+                }
+
+                body.tcemg-login-active #formSenha {
+                    margin-top: 16px !important;
+                    padding-top: 14px !important;
+                    border-top: 1px solid #F3F4F6 !important;
+                    text-align: center !important;
+                }
+
+                body.tcemg-login-active #formSenha a {
+                    color: #9A1E1E !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    text-decoration: none !important;
+                }
+
+                body.tcemg-login-active #formSenha a:hover {
+                    text-decoration: underline !important;
+                }
+
+                body.tcemg-login-active .ui-messages-error,
+                body.tcemg-login-active .ui-messages-warn {
+                    border-radius: 9px !important;
+                    font-size: 12.5px !important;
+                    margin-bottom: 14px !important;
+                }
+
+                body.tcemg-login-active iframe[src*="rodapePadrao"] {
+                    display: block !important;
+                    max-width: 100% !important;
+                    margin: 8px auto 0 auto !important;
+                }
+
+                @media (max-width: 520px) {
+                    body.tcemg-login-active .cabecalho {
+                        padding: 18px 0 !important;
+                    }
+                    body.tcemg-login-active .tcemg-login-browser-note {
+                        margin: 14px auto 10px auto !important;
+                    }
+                    body.tcemg-login-active .box_login {
+                        padding: 22px 18px 20px 18px !important;
+                    }
+                    body.tcemg-login-active .ui-dialog {
+                        max-width: calc(100vw - 24px) !important;
+                        width: calc(100vw - 24px) !important;
+                        left: 12px !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // Ajusta apenas propriedades inline conflituosas diretamente nos elementos originais (preserva autofill/JSF/CAPTCHA)
+        const inputUser = document.getElementById('j_username');
+        const inputPass = document.getElementById('j_password');
+        [inputUser, inputPass].forEach((input) => {
+            if (!input) return;
+            input.style.setProperty('width', '100%', 'important');
+            input.style.setProperty('height', '44px', 'important');
+            input.style.setProperty('font-size', '16px', 'important');
+        });
+
+        const btnEntrar = document.querySelector('.btn_entrar');
+        if (btnEntrar) {
+            btnEntrar.style.setProperty('height', '46px', 'important');
+        }
+
+        // Suaviza o aviso legado de navegadores (IE8 / Chrome 21) sem removê-lo do DOM
+        document.querySelectorAll('body > div').forEach((div) => {
+            const texto = div.textContent || '';
+            if (/Internet Explorer|Google Chrome\s*\(vers[ãa]o/i.test(texto)) {
+                div.classList.add('tcemg-login-browser-note');
+            }
+        });
+    }
+
+    /* =========================================================================
        13. BOOTSTRAP
     ========================================================================= */
 
-    if (ehPaginaInicial()) {
+    if (ehPaginaLogin()) {
+        aplicarEstiloLogin();
+    } else if (ehPaginaInicial()) {
         if (montarEstruturaBase()) {
             carregarTudo();
         }
