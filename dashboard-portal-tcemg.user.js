@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.1.0
-// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente, moderno e responsivo.
-// @match        https://portalservidor.tce.mg.gov.br/*/paginaPrincipalPortal.jsf*
+// @version      1.2.0
+// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente e adiciona navegação rápida e perfil slim nas demais telas.
+// @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/view/xhtml/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
@@ -17,9 +17,12 @@
     ========================================================================= */
 
     const ROOT_ID = 'tcemg-dash-root';
+    const SLIM_ID = 'tcemg-slim-root';
+    const NAV_HOME_ID = 'tcemg-nav-home';
+    const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_ID = 'tcemg-dash-styles';
 
-    if (document.getElementById(ROOT_ID)) {
+    if (document.getElementById(ROOT_ID) || document.getElementById(SLIM_ID)) {
         return;
     }
 
@@ -29,11 +32,13 @@
         opcoesJornadaMinutos: [360, 420, 480],
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
-            fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1'
+            fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
+            fichaSubpaginaRecolhida: 'tcemg_dash_ficha_subpagina_recolhida_v1'
         }
     };
 
     const URLS = {
+        home: '/sightWebPortal/view/xhtml/portal/paginasPortal/paginaPrincipalPortal.jsf',
         ponto: '/sightWebPortal/view/xhtml/pessoa/frequencia/pesquisarFuncFreqPonto.jsf',
         banco: '/sightWebPortal/view/xhtml/pessoa/frequencia/resumoBancoHorasResolucao2018.jsf',
         contracheque: '/sightWebPortal/view/xhtml/pessoa/pagamento/pesquisarFolhaContracheque.jsf'
@@ -221,7 +226,8 @@
         building: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>',
         idBadge: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M15 10h3"/><path d="M15 14h3"/><path d="M7 16c.5-1.2 1.5-2 2-2s1.5.8 2 2"/></svg>',
         chevronDown: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
-        bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+        bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+        home: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>'
     };
 
     /* =========================================================================
@@ -354,7 +360,10 @@
             const matricula = campos['matrícula'] || campos['matricula'] || '';
             const lotacao = campos['lotação'] || campos['lotacao'] || '';
             const cargoEfetivo =
-                campos['cargo efetivo atual'] || campos['cargo'] || '';
+                campos['cargo efetivo atual'] ||
+                campos['nome categoria funcional'] ||
+                campos['cargo'] ||
+                '';
             const cargoComissionado =
                 campos['função/cargo comissionado'] || campos['funcao/cargo comissionado'] || '';
 
@@ -1459,6 +1468,7 @@
                 padding: 0 4px;
             }
 
+            body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
             .tcemg-ficha-hidden {
                 display: none !important;
             }
@@ -2081,7 +2091,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.1</span>
+                <span>Dashboard Portal do Servidor · v1.2</span>
             </div>
         `;
 
@@ -2295,10 +2305,469 @@
     }
 
     /* =========================================================================
-       12. BOOTSTRAP
+       12. MODO GLOBAL (SUBPÁGINAS: BOTÃO INÍCIO + PERFIL SLIM)
     ========================================================================= */
 
-    if (montarEstruturaBase()) {
-        carregarTudo();
+    function ehPaginaInicial() {
+        if (document.body?.dataset?.tcemgMode === 'subpage') return false;
+        if (document.body?.dataset?.tcemgMode === 'home') return true;
+        if (window.location.pathname.includes('paginaPrincipalPortal.jsf')) return true;
+        // Fallback para preview local sem divCabecalho
+        return !document.getElementById('formulario:divCabecalho') && Boolean(document.querySelector('.dadosFicha'));
+    }
+
+    function voltarParaInicio() {
+        // Reutiliza o link nativo "Meus Dados" do breadcrumb (preserva JSF/PrimeFaces sem depender de valorHashPagina)
+        const links = Array.from(document.querySelectorAll('.page-bar a'));
+        const linkMeusDados = links.find(
+            (a) => a.textContent.trim().toLowerCase() === 'meus dados'
+        );
+        if (linkMeusDados) {
+            linkMeusDados.click();
+            return;
+        }
+        window.location.href = URLS.home;
+    }
+
+    function injetarEstilosGlobais() {
+        if (document.getElementById(STYLE_GLOBAL_ID)) return;
+
+        const style = document.createElement('style');
+        style.id = STYLE_GLOBAL_ID;
+        style.textContent = `
+            /* --- Botão Início no Header Superior (fora da Home) --- */
+            .page-header.navbar .page-header-inner {
+                position: relative;
+                height: 61px;
+            }
+
+            .page-header.navbar .page-logo.tcemg-logo-link {
+                cursor: pointer;
+            }
+
+            #${NAV_HOME_ID} {
+                position: absolute;
+                left: 242px;
+                top: 13px;
+                margin: 0 !important;
+                z-index: 10000;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 34px;
+                line-height: 1;
+                padding: 0 13px;
+                border-radius: 999px;
+                border: 1px solid rgba(255, 255, 255, 0.36);
+                background: rgba(255, 255, 255, 0.14);
+                color: #FFFFFF;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                font-size: 12.5px;
+                font-weight: 600;
+                letter-spacing: 0.01em;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease;
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+            }
+
+            #${NAV_HOME_ID}:hover {
+                background: rgba(255, 255, 255, 0.26);
+                border-color: rgba(255, 255, 255, 0.6);
+            }
+
+            @media (max-width: 720px) {
+                #${NAV_HOME_ID} {
+                    left: auto;
+                    right: 12px;
+                    top: 13px;
+                    height: 34px;
+                    padding: 0 12px;
+                    font-size: 12px;
+                }
+            }
+
+            /* --- Responsividade segura para subpáginas em TODAS as larguras (elimina overflow 1040px) --- */
+            body.tcemg-subpage-active {
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+
+            body.tcemg-subpage-active .page-content-wrapper,
+            body.tcemg-subpage-active .page-content {
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active .page-content > table,
+            body.tcemg-subpage-active .page-content > table > tbody,
+            body.tcemg-subpage-active .page-content > table > tbody > tr,
+            body.tcemg-subpage-active .page-content > table > tbody > tr > td {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active #formulario,
+            body.tcemg-subpage-active #formulario\\:divCabecalho,
+            body.tcemg-subpage-active #formulario\\:divConteudo,
+            body.tcemg-subpage-active .divPrincipal,
+            body.tcemg-subpage-active .divPrincipalSemMargem,
+            body.tcemg-subpage-active #formulario\\:divCabecalho .divPrincipalFicha,
+            body.tcemg-subpage-active #formulario\\:divCabecalho fieldset.fieldsetFicha {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active .page-bar {
+                width: auto !important;
+                max-width: 100% !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active .page-bar .row,
+            body.tcemg-subpage-active #formulario\\:divConteudo .row {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+
+            body.tcemg-subpage-active .ui-datatable-tablewrapper {
+                max-width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            @media (max-width: 720px) {
+                body.tcemg-subpage-active .page-content {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    padding: 0 12px 24px 12px !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divCabecalho .imagemFicha,
+                body.tcemg-subpage-active #formulario\\:divCabecalho .dadosFicha {
+                    float: none !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    margin-right: 0 !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divCabecalho .dadosFicha table,
+                body.tcemg-subpage-active #formulario\\:divCabecalho .dadosFicha td {
+                    display: block !important;
+                    width: 100% !important;
+                    word-break: break-word !important;
+                }
+            }
+
+            /* --- Faixa de Perfil Slim (Subpáginas) --- */
+            #${SLIM_ID} {
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                width: 100%;
+                max-width: 1220px;
+                margin: 12px 0 14px 0;
+                padding: 12px 16px;
+                background: #FFFFFF;
+                border: 1px solid #E5E7EB;
+                border-left: 3.5px solid #9A1E1E;
+                border-radius: 10px;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                flex-wrap: wrap;
+                box-sizing: border-box;
+                color: #111827;
+            }
+
+            #${SLIM_ID} *, #${SLIM_ID} *::before, #${SLIM_ID} *::after {
+                box-sizing: border-box;
+            }
+
+            #${SLIM_ID} .tc-slim-left {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                min-width: 0;
+                flex: 1 1 300px;
+            }
+
+            #${SLIM_ID} .tc-slim-avatar {
+                width: 46px;
+                height: 58px;
+                border-radius: 9px;
+                overflow: hidden;
+                flex-shrink: 0;
+                background: #FDF2F2;
+                color: #9A1E1E;
+                border: 1px solid #E5E7EB;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 15px;
+            }
+
+            #${SLIM_ID} .tc-slim-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: top center;
+                display: block;
+            }
+
+            #${SLIM_ID} .tc-slim-info {
+                min-width: 0;
+            }
+
+            #${SLIM_ID} .tc-slim-top {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            #${SLIM_ID} .tc-slim-name {
+                font-size: 14.5px;
+                font-weight: 700;
+                color: #111827;
+                line-height: 1.25;
+            }
+
+            #${SLIM_ID} .tc-slim-mat {
+                font-size: 11px;
+                font-weight: 600;
+                color: #4B5563;
+                background: #F6F7F9;
+                border: 1px solid #E5E7EB;
+                border-radius: 999px;
+                padding: 2px 8px;
+                white-space: nowrap;
+            }
+
+            #${SLIM_ID} .tc-slim-sub {
+                margin-top: 3px;
+                font-size: 12px;
+                color: #6B7280;
+                line-height: 1.35;
+                word-break: break-word;
+            }
+
+            #${SLIM_ID} .tc-slim-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                flex-shrink: 0;
+            }
+
+            #${SLIM_ID} .tc-slim-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 11px;
+                border-radius: 8px;
+                border: 1px solid #E5E7EB;
+                background: #FFFFFF;
+                color: #4B5563;
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+
+            #${SLIM_ID} .tc-slim-btn:hover {
+                background: #F6F7F9;
+                border-color: #D1D5DB;
+                color: #111827;
+            }
+
+            #${SLIM_ID} .tc-slim-btn.is-home {
+                background: #FDF2F2;
+                border-color: #F5C2C2;
+                color: #9A1E1E;
+            }
+
+            #${SLIM_ID} .tc-slim-btn.is-home:hover {
+                background: #9A1E1E;
+                border-color: #9A1E1E;
+                color: #FFFFFF;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
+            .tcemg-ficha-hidden {
+                display: none !important;
+            }
+
+            @media (max-width: 640px) {
+                #${SLIM_ID} {
+                    padding: 12px;
+                    gap: 10px;
+                }
+                #${SLIM_ID} .tc-slim-actions {
+                    width: 100%;
+                    padding-top: 8px;
+                    border-top: 1px solid #F3F4F6;
+                }
+                #${SLIM_ID} .tc-slim-btn {
+                    min-height: 34px;
+                }
+            }
+        `;
+
+        document.head.appendChild(style);
+    }
+
+    function montarBotaoInicioHeader() {
+        const headerInner =
+            document.querySelector('.page-header.navbar .page-header-inner') ||
+            document.querySelector('.page-header.navbar');
+
+        if (!headerInner) return;
+
+        // Torna o logo "Portal do Servidor" clicável para voltar à Home
+        const logoEl = headerInner.querySelector('.page-logo');
+        if (logoEl && !logoEl.classList.contains('tcemg-logo-link')) {
+            logoEl.classList.add('tcemg-logo-link');
+            logoEl.setAttribute('title', 'Voltar ao Início (Dashboard)');
+            logoEl.addEventListener('click', (e) => {
+                e.preventDefault();
+                voltarParaInicio();
+            });
+        }
+
+        if (document.getElementById(NAV_HOME_ID)) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = NAV_HOME_ID;
+        btn.title = 'Voltar ao Início (Dashboard)';
+        btn.setAttribute('aria-label', 'Voltar ao Início');
+        btn.innerHTML = `${Icons.home}<span>Início</span>`;
+        btn.addEventListener('click', voltarParaInicio);
+
+        headerInner.appendChild(btn);
+    }
+
+    function montarPerfilSlimSubpagina() {
+        const cabecalhoEl = document.getElementById('formulario:divCabecalho');
+        if (!cabecalhoEl) return;
+
+        const dadosFicha = cabecalhoEl.querySelector('.dadosFicha');
+        if (!dadosFicha) return;
+
+        const fichaWrap =
+            dadosFicha.closest('.divPrincipalFicha') ||
+            dadosFicha.closest('fieldset.fieldsetFicha');
+        if (!fichaWrap) return;
+
+        // Trava de segurança: se houver controles interativos dentro da ficha, não oculta automaticamente
+        const temControles = Boolean(
+            fichaWrap.querySelector('select, input:not([type="hidden"]), textarea')
+        );
+
+        const blocosVaziosCabecalho = Array.from(
+            cabecalhoEl.querySelectorAll('.divPrincipalFicha')
+        ).filter((el) => el !== fichaWrap && !el.textContent.trim() && !el.querySelector('img, input, select'));
+
+        const perfil = Parsers.perfil(cabecalhoEl);
+        const iniciais = Utils.iniciais(perfil.nome);
+        const avatarHtml = perfil.fotoSrc
+            ? `<img src="${Utils.escapeHtml(perfil.fotoSrc)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
+            : `<span>${Utils.escapeHtml(iniciais)}</span>`;
+
+        const detalhesLinha = [perfil.cargo, perfil.lotacao].filter(Boolean).join(' · ');
+
+        let recolhida = temControles
+            ? false
+            : Storage.getBoolean(CONFIG.storageKeys.fichaSubpaginaRecolhida, true);
+
+        const slimEl = document.createElement('section');
+        slimEl.id = SLIM_ID;
+        slimEl.setAttribute('aria-label', 'Perfil do Servidor');
+        slimEl.innerHTML = `
+            <div class="tc-slim-left">
+                <div class="tc-slim-avatar" aria-hidden="true">${avatarHtml}</div>
+                <div class="tc-slim-info">
+                    <div class="tc-slim-top">
+                        <span class="tc-slim-name">${Utils.escapeHtml(perfil.nome)}</span>
+                        ${
+                            perfil.matricula
+                                ? `<span class="tc-slim-mat">Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
+                                : ''
+                        }
+                    </div>
+                    ${
+                        detalhesLinha
+                            ? `<div class="tc-slim-sub">${Utils.escapeHtml(detalhesLinha)}</div>`
+                            : ''
+                    }
+                </div>
+            </div>
+            <div class="tc-slim-actions">
+                <button type="button" class="tc-slim-btn is-home" data-tc-go-home>
+                    ${Icons.home} Início
+                </button>
+                ${
+                    !temControles
+                        ? `<button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
+                               ${Icons.chevronDown} ${recolhida ? 'Mostrar ficha' : 'Ocultar ficha'}
+                           </button>`
+                        : ''
+                }
+            </div>
+        `;
+
+        const aplicarEstadoSlim = () => {
+            fichaWrap.classList.toggle('tcemg-ficha-hidden', recolhida);
+            blocosVaziosCabecalho.forEach((el) =>
+                el.classList.toggle('tcemg-ficha-hidden', recolhida)
+            );
+            const btnToggle = slimEl.querySelector('#tc-slim-toggle-ficha');
+            if (btnToggle) {
+                btnToggle.setAttribute('aria-expanded', String(!recolhida));
+                btnToggle.innerHTML = `${Icons.chevronDown} ${recolhida ? 'Mostrar ficha' : 'Ocultar ficha'}`;
+            }
+        };
+
+        slimEl.addEventListener('click', (event) => {
+            if (event.target.closest('[data-tc-go-home]')) {
+                voltarParaInicio();
+                return;
+            }
+            if (event.target.closest('#tc-slim-toggle-ficha')) {
+                recolhida = !recolhida;
+                Storage.set(CONFIG.storageKeys.fichaSubpaginaRecolhida, recolhida);
+                aplicarEstadoSlim();
+            }
+        });
+
+        fichaWrap.before(slimEl);
+        aplicarEstadoSlim();
+    }
+
+    /* =========================================================================
+       13. BOOTSTRAP
+    ========================================================================= */
+
+    if (ehPaginaInicial()) {
+        if (montarEstruturaBase()) {
+            carregarTudo();
+        }
+    } else {
+        document.body.classList.add('tcemg-subpage-active');
+        injetarEstilosGlobais();
+        montarBotaoInicioHeader();
+        montarPerfilSlimSubpagina();
     }
 })();

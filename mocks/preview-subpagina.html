@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview Subpágina (Perfil Slim + Botão Início) · TCEMG</title>
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      font-family: 'Montserrat', sans-serif;
+      color: #3C3C3B;
+    }
+    .mock-bar {
+      background: #111827;
+      color: #F9FAFB;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mock-bar a {
+      color: #FCD34D;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .page-header.navbar {
+      height: 61px;
+      background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%);
+      color: #fff;
+      position: relative;
+    }
+    .page-header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+    .page-logo {
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .top-menu { font-size: 13px; }
+    .portal-shell { display: flex; min-height: calc(100vh - 100px); }
+    .portal-sidebar {
+      width: 230px;
+      background: #DADADA;
+      padding: 18px 16px;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .portal-sidebar h4 { color: #9A1E1E; font-size: 11.5px; text-transform: uppercase; margin: 16px 0 8px; }
+    .portal-sidebar a { display: block; color: #3C3C3B; text-decoration: none; padding: 6px 0; }
+    .page-content { flex: 1; min-width: 0; padding: 0 24px 28px; }
+    .page-bar {
+      background: #F7F7F7;
+      margin: 0 -24px 12px -24px;
+      padding: 10px 24px;
+      border-bottom: 1px solid #EAEAEA;
+      font-size: 12px;
+    }
+    .page-bar a { color: #9A1E1E; font-weight: 700; text-decoration: none; }
+    .fieldsetFicha {
+      border: 1px solid #E5E7EB !important;
+      border-radius: 8px;
+      padding: 14px;
+      margin: 0 0 14px 0;
+      background: #FAFAFA;
+    }
+    .imagemFicha { float: left; width: 88px; margin-right: 16px; }
+    .imagemFicha img { width: 85px; border-radius: 10px; border: 1px solid #ccc; display: block; }
+    .dadosFicha { font-size: 12px; line-height: 1.65; }
+    .cabecalhoFuncionarioNegritoGrande { font-size: 16px; font-weight: 700; color: #000; }
+    .cabecalhoFuncionarioGrande { font-size: 16px; color: #000; margin-right: 12px; }
+    .cabecalhoFuncionarioNegrito { font-weight: 700; color: #222; }
+    .cabecalhoFuncionario { color: #444; margin-right: 10px; }
+    .divSeparadorFicha { height: 1px; background: #e5e7eb; margin: 6px 0; }
+    .subpage-box {
+      background: #FFF3DC;
+      border-radius: 10px;
+      padding: 18px 20px;
+      max-width: 340px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    @media (max-width: 720px) {
+      .portal-sidebar { display: none; }
+      .page-content { padding: 0 12px 24px; }
+      .page-bar { display: none; }
+    }
+  </style>
+</head>
+<body data-tcemg-mode="subpage">
+  <div class="mock-bar">
+    <strong>Preview Subpágina (Aposentadoria) · Perfil Slim + Botão Início</strong>
+    <a href="preview.html">← Ir para Preview da Home (Dashboard)</a>
+  </div>
+
+  <div class="page-header -i navbar navbar-fixed-top">
+    <div class="page-header-inner">
+      <div class="page-logo">Portal do Servidor</div>
+      <div class="top-menu">maria.souza</div>
+    </div>
+  </div>
+
+  <div class="portal-shell">
+    <aside class="portal-sidebar">
+      <h4>Servidor</h4>
+      <a href="#" style="font-weight:700;color:#9A1E1E;">Aposentadoria</a>
+      <a href="#">Frequência</a>
+      <a href="#">Dados Funcionais</a>
+    </aside>
+
+    <main class="page-content">
+      <form id="formulario">
+        <div id="formulario:divCabecalho">
+          <div class="page-bar">
+            <div class="row">
+              <div class="divPrincipal">
+                <a href="preview.html">Meus Dados</a> &gt; <span style="color:#D67F00;">Servidor</span> &gt; Aposentadoria
+              </div>
+            </div>
+          </div>
+          <div class="divPrincipalFicha"></div>
+          <div class="divPrincipalFicha">
+            <fieldset id="formulario:j_idt264" class="ui-fieldset fieldsetFicha">
+              <div class="ui-fieldset-content">
+                <div class="imagemFicha">
+                  <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='140' viewBox='0 0 120 140'%3E%3Crect width='120' height='140' fill='%23E5E7EB'/%3E%3Ccircle cx='60' cy='50' r='26' fill='%239CA3AF'/%3E%3Cpath d='M18 134c4-28 22-44 42-44s38 16 42 44' fill='%239CA3AF'/%3E%3C/svg%3E" alt="">
+                </div>
+                <div class="dadosFicha">
+                  <table style="width:100%">
+                    <tbody>
+                      <tr><td><span class="cabecalhoFuncionarioNegritoGrande">Nome: </span><span class="cabecalhoFuncionarioGrande">Maria Clara Ferreira Souza</span><span class="cabecalhoFuncionarioNegritoGrande">Matrícula: </span><span class="cabecalhoFuncionarioGrande">40192</span></td></tr>
+                      <tr><td><div class="divSeparadorFicha"></div></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Vínculo Selecionado: </span><span class="cabecalhoFuncionario">Servidor(a), a partir de 10/02/2021</span></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Nome categoria funcional: </span><span class="cabecalhoFuncionario">TC-NS-14 - Analista de Controle Externo</span><span class="cabecalhoFuncionarioNegrito">Padrão: </span><span class="cabecalhoFuncionario">TC-60</span><span class="cabecalhoFuncionarioNegrito">Classe: </span><span class="cabecalhoFuncionario">C</span></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Lotação: </span><span class="cabecalhoFuncionario">Diretoria de Tecnologia da Informação</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <div id="formulario:divConteudo">
+          <div class="subpage-box">
+            <div style="color:#9A1E1E;font-weight:700;margin-bottom:8px;">APOSENTADORIA</div>
+            <div>- Aposentadoria</div>
+            <div>- Contagem de Tempo</div>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="../dashboard-portal-tcemg.user.js"></script>
+</body>
+</html>

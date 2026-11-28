@@ -4,6 +4,15 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-11-28
+
+### Adicionado
+- Ampliação do `@match` para `https://portalservidor.tce.mg.gov.br/sightWebPortal/view/xhtml/*` com roteamento interno entre **Home (Dashboard completo)** e **Subpáginas (Modo Global)**.
+- **Botão "Início"** na barra superior vermelha (visível em desktop e mobile, no espaço livre à direita no celular) + logo `"Portal do Servidor"` clicável, acionando o link nativo `"Meus Dados"` do JSF com fallback para `paginaPrincipalPortal.jsf`.
+- **Faixa de Perfil Slim** nas subpáginas com ficha em `#formulario:divCabecalho` (avatar `46×58px`, Nome, Matrícula, Cargo via `Nome categoria funcional`, Lotação, botão *Início* e toggle *Mostrar/Ocultar ficha* oculto por padrão).
+- Suporte a `overflow-x: auto` nas tabelas de dados (`.ui-datatable-tablewrapper`) e correção de responsividade segura no cabeçalho das subpáginas.
+- Mock e preview offline de subpágina (`mocks/subpaginaAposentadoria.html` e `mocks/preview-subpagina.html`).
+
 ## [1.1.0] - 2026-11-28
 
 ### Adicionado
