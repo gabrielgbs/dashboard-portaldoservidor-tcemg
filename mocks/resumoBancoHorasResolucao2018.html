@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Resumo Banco de Horas (Mock)</title>
+</head>
+<body>
+  <form id="formulario" name="formulario" method="post" action="/sightWebPortal/view/xhtml/pessoa/frequencia/resumoBancoHorasResolucao2018.jsf">
+    <input type="hidden" name="formulario" value="formulario">
+    <input type="hidden" name="javax.faces.ViewState" id="j_id1:javax.faces.ViewState:0" value="MOCK_VIEWSTATE_BANCO_0001">
+
+    <!--
+      Classes de saldo observadas no estilo.css real do portal:
+      - Positivo: .saldoHorasPositivas (plural)
+      - Negativo: .saldoHorasNegativo  (singular!)
+    -->
+    <div id="formulario:panelBancoHoras" class="ui-panel ui-widget ui-widget-content ui-corner-all">
+      <div id="formulario:panelBancoHoras_header" class="ui-panel-titlebar ui-widget-header ui-helper-clearfix ui-corner-all">
+        <span class="ui-panel-title">Banco de Horas</span>
+      </div>
+      <div id="formulario:panelBancoHoras_content" class="ui-panel-content ui-widget-content">
+        <table style="width: 45%;">
+          <tbody>
+            <tr>
+              <td><label>Saldo: </label></td>
+              <td><span class="saldoHorasPositivas">03h25m</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div id="formulario:tableBanco" class="ui-datatable ui-widget tabelaSaldo">
+          <div class="ui-datatable-header ui-widget-header ui-corner-top">SALDO BANCO DE HORAS</div>
+          <div class="ui-datatable-tablewrapper">
+            <table role="grid">
+              <thead id="formulario:tableBanco_head">
+                <tr>
+                  <th class="ui-state-default" role="columnheader" rowspan="2"><span>Ano</span></th>
+                  <th class="ui-state-default" role="columnheader" colspan="12"><span>Mês</span></th>
+                </tr>
+                <tr>
+                  <th><span>Jan</span></th><th><span>Fev</span></th><th><span>Mar</span></th>
+                  <th><span>Abr</span></th><th><span>Mai</span></th><th><span>Jun</span></th>
+                  <th><span>Jul</span></th><th><span>Ago</span></th><th><span>Set</span></th>
+                  <th><span>Out</span></th><th><span>Nov</span></th><th><span>Dez</span></th>
+                </tr>
+              </thead>
+              <tbody id="formulario:tableBanco_data" class="ui-datatable-data ui-widget-content">
+                <tr data-ri="8" class="ui-widget-content ui-datatable-even" role="row">
+                  <td role="gridcell">2026</td>
+                  <td role="gridcell" class="legendaBancoDeHorasVazio"></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVazio"></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVazio"></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVazio"></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencido"><a id="formulario:tableBanco:8:j_idt434:4:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencido"><a id="formulario:tableBanco:8:j_idt434:5:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencido"><a id="formulario:tableBanco:8:j_idt434:6:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencendo"><a id="formulario:tableBanco:8:j_idt434:7:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencer"><a id="formulario:tableBanco:8:j_idt434:8:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencer"><a id="formulario:tableBanco:8:j_idt434:9:j_idt435" href="#" class="ui-commandlink ui-widget"><span>Saldo: 00h00m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVencer"><a id="formulario:tableBanco:8:j_idt434:10:j_idt435" href="#" class="ui-commandlink ui-widget"><span class="negrito">Saldo: 03h25m</span></a></td>
+                  <td role="gridcell" class="legendaBancoDeHorasVazio"><a id="formulario:tableBanco:8:j_idt434:11:j_idt435" href="#" class="ui-commandlink ui-widget"><span></span></a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</body>
+</html>

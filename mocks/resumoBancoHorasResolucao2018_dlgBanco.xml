@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<partial-response id="j_id1">
+  <changes>
+    <update id="formulario:dlgBanco"><![CDATA[
+      <div id="formulario:dlgBanco" class="ui-dialog ui-widget ui-widget-content ui-overlay-hidden ui-corner-all ui-shadow">
+        <div class="ui-dialog-titlebar ui-widget-header ui-helper-clearfix ui-corner-top ui-draggable-handle">
+          <span id="formulario:dlgBanco_title" class="ui-dialog-title"></span>
+        </div>
+        <div class="ui-dialog-content ui-widget-content" style="height: auto;">
+          <div id="formulario:j_idt440" class="ui-panel ui-widget ui-widget-content ui-corner-all">
+            <div id="formulario:j_idt440_header" class="ui-panel-titlebar ui-widget-header ui-helper-clearfix ui-corner-all">
+              <span class="ui-panel-title">Banco de Horas - Novembro</span>
+            </div>
+            <div id="formulario:j_idt440_content" class="ui-panel-content ui-widget-content">
+              <table style="width: 80%;">
+                <tbody>
+                  <tr><td><label>Horas Positivas Realizadas no Mês: </label></td><td>03h48m</td></tr>
+                  <tr><td><label>Horas Positivas Compensadas no Mês: </label></td><td>09h06m</td></tr>
+                  <tr><td><label></label></td><td><label></label></td></tr>
+                  <tr><td><label>Horas Negativas Realizadas no Mês: </label></td><td>00h00m</td></tr>
+                  <tr><td><label>Horas Negativas Compensadas no Mês: </label></td><td>00h00m</td></tr>
+                  <tr><td><label></label></td><td><label></label></td></tr>
+                  <tr><td><label>Horas Negativas a Descontar: </label></td><td>00h00m</td></tr>
+                  <tr><td><label>Horas Positivas a Expirar: </label></td><td>00h00m</td></tr>
+                  <tr><td><label></label></td><td><label></label></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div id="formulario:tabelaResultado" class="ui-datatable ui-widget tabela_cinza">
+            <div class="ui-datatable-tablewrapper">
+              <table role="grid">
+                <thead id="formulario:tabelaResultado_head">
+                  <tr role="row">
+                    <th class="ui-state-default alinhado_centro" role="columnheader"><span>Data Compensação</span></th>
+                    <th class="ui-state-default alinhado_centro" role="columnheader"><span>Tempo Compensado</span></th>
+                    <th class="ui-state-default alinhado_centro" role="columnheader"><span>Tipo de Compensação</span></th>
+                  </tr>
+                </thead>
+                <tbody id="formulario:tabelaResultado_data" class="ui-datatable-data ui-widget-content">
+                  <tr data-ri="0" class="ui-widget-content ui-datatable-even" role="row">
+                    <td role="gridcell" class="alinhado_centro">19/11/2026</td>
+                    <td role="gridcell" class="alinhado_centro">00h07m</td>
+                    <td role="gridcell" class="alinhado_centro">Compensação de Horas Positivas</td>
+                  </tr>
+                  <tr data-ri="1" class="ui-widget-content ui-datatable-odd" role="row">
+                    <td role="gridcell" class="alinhado_centro">23/11/2026</td>
+                    <td role="gridcell" class="alinhado_centro">00h16m</td>
+                    <td role="gridcell" class="alinhado_centro">Compensação de Horas Positivas</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    ]]></update>
+  </changes>
+</partial-response>

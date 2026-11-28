@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview Local · Dashboard Portal do Servidor TCEMG</title>
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    /* Simulação fiel do shell visual do Portal do Servidor (Metronic + PrimeFaces 4) */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      font-family: 'Montserrat', sans-serif;
+      color: #3C3C3B;
+    }
+    .mock-bar {
+      background: #111827;
+      color: #F9FAFB;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+    }
+    .mock-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mock-btn {
+      background: #1F2937;
+      color: #E5E7EB;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mock-btn:hover { background: #374151; }
+    .mock-btn.active {
+      background: #9A1E1E;
+      border-color: #B93232;
+      color: #fff;
+    }
+
+    .portal-header {
+      height: 61px;
+      background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+    .portal-logo {
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .portal-user {
+      font-size: 13px;
+      opacity: 0.92;
+    }
+    .portal-shell {
+      display: flex;
+      min-height: calc(100vh - 100px);
+    }
+    .portal-sidebar {
+      width: 230px;
+      background: #DADADA;
+      padding: 18px 16px;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .portal-sidebar h4 {
+      color: #9A1E1E;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 18px 0 8px 0;
+    }
+    .portal-sidebar h4:first-child { margin-top: 4px; }
+    .portal-sidebar a {
+      display: block;
+      color: #3C3C3B;
+      text-decoration: none;
+      padding: 6px 0;
+    }
+    .page-content {
+      flex: 1;
+      min-width: 0;
+      background: #fff;
+      padding: 0 24px 28px 24px;
+    }
+    .page-bar {
+      background: #F7F7F7;
+      margin: 0 -24px 12px -24px;
+      padding: 12px 24px;
+      border-bottom: 1px solid #EAEAEA;
+    }
+    .page-bar a {
+      color: #9A1E1E;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    /* Ficha original do portal */
+    .ui-panel {
+      border: 1px solid #E5E7EB;
+      border-radius: 6px;
+      padding: 16px;
+      background: #fff;
+    }
+    .divPrincipalFicha {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .imagemFicha {
+      width: 90px;
+      flex-shrink: 0;
+    }
+    .imagemFicha img {
+      width: 85px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      display: block;
+    }
+    .dadosFicha {
+      flex: 1;
+      min-width: 240px;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+    .cabecalhoFuncionarioNegritoGrande { font-size: 16px; font-weight: 700; color: #000; }
+    .cabecalhoFuncionarioGrande { font-size: 16px; color: #000; margin-right: 12px; }
+    .cabecalhoFuncionarioNegrito { font-weight: 700; color: #222; }
+    .cabecalhoFuncionario { color: #444; }
+    .divSeparadorFicha { height: 1px; background: #eee; margin: 8px 0; }
+
+    @media (max-width: 900px) {
+      .portal-sidebar { display: none; }
+      .page-content { padding: 0 14px 24px 14px; }
+      .page-bar { margin: 0 -14px 12px -14px; padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mock-bar">
+    <div class="mock-bar-group">
+      <strong>Preview Mock TCEMG</strong>
+      <span>Cenário:</span>
+      <button class="mock-btn active" data-scenario="expediente">1. Em expediente</button>
+      <button class="mock-btn" data-scenario="extras_aviso">2. Extras + Aviso 6h30</button>
+      <button class="mock-btn" data-scenario="alertas_novo">3. Alertas Banco + Novo Contracheque</button>
+      <button class="mock-btn" data-scenario="negativo_sem_ponto">4. Saldo Negativo + Sem Ponto</button>
+    </div>
+    <div class="mock-bar-group">
+      <span id="mock-info" style="color:#9CA3AF;">Dados 100% fictícios</span>
+    </div>
+  </div>
+
+  <header class="portal-header">
+    <div class="portal-logo">Portal do Servidor</div>
+    <div class="portal-user">maria.souza</div>
+  </header>
+
+  <div class="portal-shell">
+    <aside class="portal-sidebar">
+      <h4>Dados Cadastrais</h4>
+      <a href="#">Curriculum Vitae</a>
+      <a href="#">Documentos</a>
+      <a href="#">Ficha Cadastral</a>
+      <h4>Servidor</h4>
+      <a href="#">Dados Funcionais</a>
+      <a href="#">Frequência</a>
+      <a href="#">Ocorrências</a>
+      <h4>Consulta</h4>
+      <a href="#">Pagamento</a>
+      <a href="#">Participação Grupo/Comissão</a>
+    </aside>
+
+    <main class="page-content">
+      <form id="formulario" name="formulario">
+        <input type="hidden" name="javax.faces.ViewState" value="MOCK_VIEWSTATE_HOME">
+        <div class="page-bar">
+          <div class="divPrincipal"><a href="#">Meus Dados</a></div>
+        </div>
+
+        <div id="formulario:divConteudo">
+          <div id="formulario:j_idt401" class="ui-panel ui-widget ui-widget-content ui-corner-all">
+            <div class="ui-panel-content ui-widget-content">
+              <div class="divPrincipalFicha">
+                <div class="imagemFicha">
+                  <img id="formulario:j_idt413" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='140' viewBox='0 0 120 140'%3E%3Crect width='120' height='140' fill='%23E5E7EB'/%3E%3Ccircle cx='60' cy='50' r='26' fill='%239CA3AF'/%3E%3Cpath d='M18 134c4-28 22-44 42-44s38 16 42 44' fill='%239CA3AF'/%3E%3C/svg%3E" alt="Foto">
+                </div>
+                <div class="dadosFicha">
+                  <table style="width:100%">
+                    <tbody>
+                      <tr>
+                        <td>
+                          <span class="cabecalhoFuncionarioNegritoGrande">Nome: </span>
+                          <span class="cabecalhoFuncionarioGrande">Maria Clara Ferreira Souza</span>
+                          <span class="cabecalhoFuncionarioNegritoGrande">Matrícula: </span>
+                          <span class="cabecalhoFuncionarioGrande">40192</span>
+                        </td>
+                      </tr>
+                      <tr><td><div class="divSeparadorFicha"></div></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Vínculo: </span><span class="cabecalhoFuncionario">Servidor(a)</span></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Lotação: </span><span class="cabecalhoFuncionario">Diretoria de Tecnologia da Informação</span></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Função/Cargo Comissionado: </span><span class="cabecalhoFuncionario"></span></td></tr>
+                      <tr><td><span class="cabecalhoFuncionarioNegrito">Cargo Efetivo Atual: </span><span class="cabecalhoFuncionario">TC-NS-14 - Analista de Controle Externo</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmtDate = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      const fmtDateTime = (d) => `${fmtDate(d)} ${pad(d.getHours())}h${pad(d.getMinutes())}m`;
+      const minusMinutes = (base, mins) => new Date(base.getTime() - mins * 60000);
+
+      let currentScenario = new URLSearchParams(location.search).get('scenario') || 'expediente';
+
+      function buildMockResponses(scenario) {
+        const now = new Date();
+        const yesterday = new Date(now.getTime() - 86400000);
+        const mesAtual = pad(now.getMonth() + 1);
+        const anoAtual = now.getFullYear();
+        const mesAnteriorDate = new Date(anoAtual, now.getMonth() - 1, 1);
+        const mesAnt = pad(mesAnteriorDate.getMonth() + 1);
+        const anoAnt = mesAnteriorDate.getFullYear();
+        const nomeMesAtual = now.toLocaleDateString('pt-BR', { month: 'long' });
+        const nomeMesAnt = mesAnteriorDate.toLocaleDateString('pt-BR', { month: 'long' });
+
+        // Ponto por cenário
+        let linhasPonto = '';
+        if (scenario === 'expediente') {
+          // 1o período fechado (3h00) + 2o em aberto (2h05) = 5h05 trabalhados (faltam ~55m)
+          const p1Ini = minusMinutes(now, 330);
+          const p1Fim = minusMinutes(now, 150);
+          const p2Ini = minusMinutes(now, 125);
+          linhasPonto = `
+            <tr><td>${fmtDateTime(p2Ini)}</td><td></td><td></td><td>26</td><td></td><td>Em aberto</td></tr>
+            <tr><td>${fmtDateTime(p1Ini)}</td><td>${fmtDateTime(p1Fim)}</td><td></td><td>20</td><td>26</td><td>Assinado</td></tr>
+            <tr><td>${fmtDate(yesterday)} 13h02m</td><td>${fmtDate(yesterday)} 19h10m</td><td></td><td>20</td><td>26</td><td>Assinado</td></tr>
+          `;
+        } else if (scenario === 'extras_aviso') {
+          // 4h10 + 2h35 em aberto = 6h45 (horas extras + aviso >= 6h30)
+          const p1Ini = minusMinutes(now, 420);
+          const p1Fim = minusMinutes(now, 170);
+          const p2Ini = minusMinutes(now, 155);
+          linhasPonto = `
+            <tr><td>${fmtDateTime(p2Ini)}</td><td></td><td></td><td>26</td><td></td><td>Em aberto</td></tr>
+            <tr><td>${fmtDateTime(p1Ini)}</td><td>${fmtDateTime(p1Fim)}</td><td></td><td>20</td><td>26</td><td>Assinado</td></tr>
+          `;
+        } else if (scenario === 'alertas_novo') {
+          // 5h20 em aberto
+          const p1Ini = minusMinutes(now, 320);
+          linhasPonto = `
+            <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
+          `;
+        } else {
+          // Sem ponto hoje, apenas ontem
+          linhasPonto = `
+            <tr><td>${fmtDate(yesterday)} 17h15m</td><td>${fmtDate(yesterday)} 19h29m</td><td></td><td>26</td><td>20</td><td>Assinado</td></tr>
+            <tr><td>${fmtDate(yesterday)} 13h02m</td><td>${fmtDate(yesterday)} 17h09m</td><td></td><td>20</td><td>26</td><td>Assinado</td></tr>
+          `;
+        }
+
+        const htmlPonto = `
+          <form id="formulario">
+            <table id="formulario:tabelaResultado">
+              <tbody id="formulario:tabelaResultado_data">${linhasPonto}</tbody>
+            </table>
+          </form>
+        `;
+
+        // Banco por cenário
+        let saldoSpan = '<span class="saldoHorasPositivas">03h25m</span>';
+        let expirar = '00h00m';
+        let descontar = '00h00m';
+        let realizadas = '03h48m';
+        let compensadas = '09h06m';
+
+        if (scenario === 'alertas_novo') {
+          saldoSpan = '<span class="saldoHorasPositivas">06h40m</span>';
+          expirar = '02h15m';
+          descontar = '00h45m';
+        } else if (scenario === 'negativo_sem_ponto') {
+          saldoSpan = '<span class="saldoHorasNegativo">01h40m</span>';
+          expirar = '00h00m';
+          descontar = '01h40m';
+          realizadas = '00h12m';
+          compensadas = '00h00m';
+        }
+
+        const htmlBanco = `
+          <form id="formulario">
+            <input type="hidden" name="javax.faces.ViewState" value="MOCK_VS_BANCO">
+            <table><tr><td><label>Saldo: </label></td><td>${saldoSpan}</td></tr></table>
+            <a id="formulario:tableBanco:8:j_idt434:10:j_idt435" href="#"><span class="negrito">Saldo</span></a>
+          </form>
+        `;
+
+        const xmlBanco = `<?xml version='1.0' encoding='UTF-8'?>
+          <partial-response id="j_id1"><changes><update id="formulario:dlgBanco"><![CDATA[
+            <div id="formulario:dlgBanco">
+              <span class="ui-panel-title">Banco de Horas - ${nomeMesAtual.charAt(0).toUpperCase() + nomeMesAtual.slice(1)}</span>
+              <table><tbody>
+                <tr><td><label>Horas Positivas Realizadas no Mês: </label></td><td>${realizadas}</td></tr>
+                <tr><td><label>Horas Positivas Compensadas no Mês: </label></td><td>${compensadas}</td></tr>
+                <tr><td><label>Horas Negativas a Descontar: </label></td><td>${descontar}</td></tr>
+                <tr><td><label>Horas Positivas a Expirar: </label></td><td>${expirar}</td></tr>
+              </tbody></table>
+            </div>
+          ]]></update></changes></partial-response>`;
+
+        // Contracheque por cenário
+        const linhaPrimeiroContra =
+          scenario === 'alertas_novo'
+            ? `<tr data-rk="1055001"><td>${mesAtual}/${anoAtual}-001</td><td>Folha de ${nomeMesAtual} de ${anoAtual}</td></tr>`
+            : `<tr data-rk="1053321"><td>${mesAnt}/${anoAnt}-001</td><td>Folha de ${nomeMesAnt} de ${anoAnt}</td></tr>`;
+
+        const htmlContra = `
+          <form id="formulario">
+            <table id="formulario:tabelaResultado">
+              <tbody id="formulario:tabelaResultado_data">
+                ${linhaPrimeiroContra}
+                <tr data-rk="1051294"><td>09/${anoAtual}-001</td><td>Folha de setembro de ${anoAtual}</td></tr>
+                <tr data-rk="1049278"><td>08/${anoAtual}-001</td><td>Folha de agosto de ${anoAtual}</td></tr>
+              </tbody>
+            </table>
+          </form>
+        `;
+
+        return { htmlPonto, htmlBanco, xmlBanco, htmlContra };
+      }
+
+      // Intercepta fetch para devolver os mocks exatamente nas URLs reais do portal
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async function (input, init) {
+        const url = typeof input === 'string' ? input : input.url;
+        const method = (init?.method || 'GET').toUpperCase();
+        const mocks = buildMockResponses(currentScenario);
+
+        if (url.includes('pesquisarFuncFreqPonto.jsf')) {
+          return new Response(mocks.htmlPonto, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
+        }
+        if (url.includes('resumoBancoHorasResolucao2018.jsf') && method === 'POST') {
+          return new Response(mocks.xmlBanco, { status: 200, headers: { 'Content-Type': 'text/xml; charset=UTF-8' } });
+        }
+        if (url.includes('resumoBancoHorasResolucao2018.jsf')) {
+          return new Response(mocks.htmlBanco, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
+        }
+        if (url.includes('pesquisarFolhaContracheque.jsf')) {
+          return new Response(mocks.htmlContra, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
+        }
+        return originalFetch(input, init);
+      };
+
+      // Botões de cenário
+      document.querySelectorAll('[data-scenario]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.scenario === currentScenario);
+        btn.addEventListener('click', () => {
+          currentScenario = btn.dataset.scenario;
+          document.querySelectorAll('[data-scenario]').forEach((b) =>
+            b.classList.toggle('active', b === btn)
+          );
+          const refreshBtn = document.getElementById('tc-btn-refresh');
+          if (refreshBtn) refreshBtn.click();
+        });
+      });
+    })();
+  </script>
+
+  <!-- Executa exatamente o mesmo userscript autocontido distribuído ao Tampermonkey -->
+  <script src="../dashboard-portal-tcemg.user.js"></script>
+</body>
+</html>

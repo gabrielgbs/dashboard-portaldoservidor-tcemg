@@ -1,0 +1,2130 @@
+// ==UserScript==
+// @name         Dashboard Portal do Servidor TCEMG
+// @namespace    tcemg.portalservidor.dashboard
+// @version      1.0.0
+// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente, moderno e responsivo.
+// @match        https://portalservidor.tce.mg.gov.br/*/paginaPrincipalPortal.jsf*
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    /* =========================================================================
+       1. CONFIGURAÇÃO & CONTRATOS DO PORTAL
+       (Separado da UI para facilitar futura migração para extensão Chromium)
+    ========================================================================= */
+
+    const ROOT_ID = 'tcemg-dash-root';
+    const STYLE_ID = 'tcemg-dash-styles';
+
+    if (document.getElementById(ROOT_ID)) {
+        return;
+    }
+
+    const CONFIG = {
+        jornadaDiariaMinutos: 360, // 6h padrão (configurável na UI e persistido em localStorage)
+        limiarAvisoIntervaloMinutos: 390, // 6h30 conforme regra de aviso (>7h exige 30m de intervalo)
+        opcoesJornadaMinutos: [360, 420, 480],
+        storageKeys: {
+            jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
+            fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1'
+        }
+    };
+
+    const URLS = {
+        ponto: '/sightWebPortal/view/xhtml/pessoa/frequencia/pesquisarFuncFreqPonto.jsf',
+        banco: '/sightWebPortal/view/xhtml/pessoa/frequencia/resumoBancoHorasResolucao2018.jsf',
+        contracheque: '/sightWebPortal/view/xhtml/pessoa/pagamento/pesquisarFolhaContracheque.jsf'
+    };
+
+    /* =========================================================================
+       2. ESTADO & PERSISTÊNCIA LOCAL
+    ========================================================================= */
+
+    const Storage = {
+        getNumber(key, fallback) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                const parsed = Number(raw);
+                return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        },
+        getBoolean(key, fallback) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                if (raw === null) return fallback;
+                return raw === 'true';
+            } catch (_) {
+                return fallback;
+            }
+        },
+        set(key, value) {
+            try {
+                window.localStorage.setItem(key, String(value));
+            } catch (_) {
+                // Ignora indisponibilidade de storage
+            }
+        }
+    };
+
+    const state = {
+        jornadaDiariaMinutos: Storage.getNumber(
+            CONFIG.storageKeys.jornadaMinutos,
+            CONFIG.jornadaDiariaMinutos
+        ),
+        fichaRecolhida: Storage.getBoolean(CONFIG.storageKeys.fichaRecolhida, false),
+        perfil: null,
+        ponto: { loading: true, error: null, registros: [] },
+        banco: { loading: true, error: null, data: null },
+        contracheque: { loading: true, error: null, data: null },
+        ultimaAtualizacao: null,
+        timerId: null,
+        timerMode: null // 'fast' (1s) | 'slow' (15s) | null
+    };
+
+    /* =========================================================================
+       3. UTILITÁRIOS PUROS
+    ========================================================================= */
+
+    const Utils = {
+        pad(n) {
+            return String(n).padStart(2, '0');
+        },
+
+        escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        },
+
+        parseHtml(html) {
+            return new DOMParser().parseFromString(html, 'text/html');
+        },
+
+        parseDataHora(valor) {
+            if (!valor) return null;
+            const match = String(valor).match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2})h(\d{2})m/);
+            if (!match) return null;
+            const [, dia, mes, ano, hora, minuto] = match;
+            return new Date(
+                Number(ano),
+                Number(mes) - 1,
+                Number(dia),
+                Number(hora),
+                Number(minuto),
+                0,
+                0
+            );
+        },
+
+        parseDuracaoParaMinutos(valor) {
+            if (!valor) return 0;
+            const match = String(valor).match(/(-)?(\d{1,3})h(\d{2})m/i);
+            if (!match) return 0;
+            const sinal = match[1] ? -1 : 1;
+            return sinal * (Number(match[2]) * 60 + Number(match[3]));
+        },
+
+        ehMaiorQueZeroHoras(valor) {
+            return Math.abs(Utils.parseDuracaoParaMinutos(valor)) > 0;
+        },
+
+        formatarHora(date) {
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--:--';
+            return `${Utils.pad(date.getHours())}:${Utils.pad(date.getMinutes())}`;
+        },
+
+        formatarHoraHM(date) {
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--h--m';
+            return `${Utils.pad(date.getHours())}h${Utils.pad(date.getMinutes())}m`;
+        },
+
+        formatarDuracaoMinutos(totalMinutos) {
+            const abs = Math.max(0, Math.floor(Math.abs(totalMinutos)));
+            const horas = Math.floor(abs / 60);
+            const minutos = abs % 60;
+            return `${Utils.pad(horas)}h${Utils.pad(minutos)}m`;
+        },
+
+        formatarDuracaoSegundosCompleta(totalSegundos) {
+            const abs = Math.max(0, Math.floor(Math.abs(totalSegundos)));
+            const horas = Math.floor(abs / 3600);
+            const minutos = Math.floor((abs % 3600) / 60);
+            const segundos = abs % 60;
+            return `${Utils.pad(horas)}h${Utils.pad(minutos)}m${Utils.pad(segundos)}s`;
+        },
+
+        formatarDataChave(date) {
+            return `${Utils.pad(date.getDate())}/${Utils.pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+        },
+
+        formatarDataExtenso(date) {
+            const texto = date.toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+            return texto.charAt(0).toUpperCase() + texto.slice(1);
+        },
+
+        saudacao(date) {
+            const hora = date.getHours();
+            if (hora < 12) return 'Bom dia';
+            if (hora < 18) return 'Boa tarde';
+            return 'Boa noite';
+        },
+
+        primeiroNome(nomeCompleto) {
+            if (!nomeCompleto) return 'Servidor(a)';
+            const partes = nomeCompleto.trim().split(/\s+/);
+            return partes[0] || 'Servidor(a)';
+        },
+
+        iniciais(nomeCompleto) {
+            if (!nomeCompleto) return 'TC';
+            const partes = nomeCompleto
+                .trim()
+                .split(/\s+/)
+                .filter((p) => p.length > 2 || p === nomeCompleto.trim().split(/\s+/)[0]);
+            if (partes.length === 0) return 'TC';
+            if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+            return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+        },
+
+        capitalizarPrimeira(texto) {
+            if (!texto) return '';
+            const limpo = texto.trim();
+            return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+        }
+    };
+
+    /* =========================================================================
+       4. ÍCONES SVG INLINE (Estilo corporativo limpo, sem dependências)
+    ========================================================================= */
+
+    const Icons = {
+        clock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+        hourglass: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>',
+        receipt: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
+        refresh: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
+        alert: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        external: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+        building: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>',
+        idBadge: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M15 10h3"/><path d="M15 14h3"/><path d="M7 16c.5-1.2 1.5-2 2-2s1.5.8 2 2"/></svg>',
+        chevronDown: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+        bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+    };
+
+    /* =========================================================================
+       5. CAMADA DE CLIENTE HTTP / JSF (Reutiliza endpoints reais)
+    ========================================================================= */
+
+    const PortalClient = {
+        async fetchHtml(url) {
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} ao consultar ${url}`);
+            }
+
+            const html = await response.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(html)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            return html;
+        },
+
+        async postJsfAjax(url, params) {
+            const body = new URLSearchParams();
+            Object.entries(params).forEach(([k, v]) => {
+                if (v !== undefined && v !== null) {
+                    body.append(k, String(v));
+                }
+            });
+
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Faces-Request': 'partial/ajax',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} no AJAX JSF`);
+            }
+
+            return response.text();
+        },
+
+        async carregarPonto() {
+            const html = await PortalClient.fetchHtml(URLS.ponto);
+            return Parsers.ponto(Utils.parseHtml(html));
+        },
+
+        async carregarBancoHoras() {
+            // 1 único GET: aproveita o mesmo HTML para saldo principal + ViewState + sourceId
+            const html = await PortalClient.fetchHtml(URLS.banco);
+            const doc = Utils.parseHtml(html);
+            const resumo = Parsers.bancoResumo(doc);
+
+            if (!resumo.viewState || !resumo.sourceId) {
+                return {
+                    ...resumo,
+                    expirar: '00h00m',
+                    descontar: '00h00m',
+                    realizadasPositivas: null,
+                    compensadasPositivas: null,
+                    mesReferencia: null,
+                    detalhesIndisponiveis: true
+                };
+            }
+
+            const xml = await PortalClient.postJsfAjax(URLS.banco, {
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': resumo.sourceId,
+                'javax.faces.partial.execute': '@all',
+                'javax.faces.partial.render': 'formulario:dlgBanco',
+                [resumo.sourceId]: resumo.sourceId,
+                formulario: 'formulario',
+                'javax.faces.ViewState': resumo.viewState
+            });
+
+            const detalhes = Parsers.bancoDetalhesXml(xml);
+            return {
+                ...resumo,
+                ...detalhes,
+                detalhesIndisponiveis: false
+            };
+        },
+
+        async carregarContracheque() {
+            const html = await PortalClient.fetchHtml(URLS.contracheque);
+            return Parsers.contracheque(Utils.parseHtml(html));
+        }
+    };
+
+    /* =========================================================================
+       6. PARSERS PUROS (Baseados na estrutura real do SIGESP/PrimeFaces 4)
+    ========================================================================= */
+
+    const Parsers = {
+        perfil(rootDoc) {
+            const imagemEl = rootDoc.querySelector('.imagemFicha img');
+            const dadosEl = rootDoc.querySelector('.dadosFicha');
+
+            const campos = {};
+
+            if (dadosEl) {
+                // Pares de cabeçalho grande (Nome, Matrícula)
+                dadosEl.querySelectorAll('.cabecalhoFuncionarioNegritoGrande').forEach((labelEl) => {
+                    const chave = labelEl.textContent.replace(':', '').trim().toLowerCase();
+                    const valorEl = labelEl.nextElementSibling;
+                    if (chave && valorEl) {
+                        campos[chave] = valorEl.textContent.trim();
+                    }
+                });
+
+                // Pares de campos padrão (Lotação, Cargo Efetivo Atual, Função/Cargo Comissionado, etc.)
+                dadosEl.querySelectorAll('.cabecalhoFuncionarioNegrito').forEach((labelEl) => {
+                    const chave = labelEl.textContent.replace(':', '').trim().toLowerCase();
+                    const valorEl = labelEl.nextElementSibling;
+                    if (chave && valorEl) {
+                        campos[chave] = valorEl.textContent.trim();
+                    }
+                });
+            }
+
+            const nome = campos['nome'] || 'Servidor(a) TCEMG';
+            const matricula = campos['matrícula'] || campos['matricula'] || '';
+            const lotacao = campos['lotação'] || campos['lotacao'] || '';
+            const cargoEfetivo =
+                campos['cargo efetivo atual'] || campos['cargo'] || '';
+            const cargoComissionado =
+                campos['função/cargo comissionado'] || campos['funcao/cargo comissionado'] || '';
+
+            return {
+                fotoSrc: imagemEl?.getAttribute('src') || '',
+                nome,
+                matricula,
+                lotacao,
+                cargo: cargoEfetivo || cargoComissionado || 'Servidor(a)',
+                cargoComissionado:
+                    cargoComissionado && cargoComissionado !== cargoEfetivo
+                        ? cargoComissionado
+                        : ''
+            };
+        },
+
+        ponto(doc) {
+            const linhas = doc.querySelectorAll('#formulario\\:tabelaResultado_data tr');
+            const registros = [];
+
+            linhas.forEach((tr) => {
+                if (tr.classList.contains('ui-datatable-empty-message')) {
+                    return;
+                }
+                const tds = tr.querySelectorAll('td');
+                if (tds.length < 2) return;
+
+                const entrada = (tds[0]?.textContent || '').trim();
+                const saida = (tds[1]?.textContent || '').trim();
+                const status = (tds[5]?.textContent || '').trim();
+
+                if (!entrada || !Utils.parseDataHora(entrada)) return;
+
+                registros.push({ entrada, saida, status });
+            });
+
+            return registros;
+        },
+
+        bancoResumo(doc) {
+            // Observado no estilo.css real: positivo = .saldoHorasPositivas | negativo = .saldoHorasNegativo (singular)
+            const elPos = doc.querySelector('.saldoHorasPositivas');
+            const elNeg = doc.querySelector('.saldoHorasNegativo, .saldoHorasNegativas');
+
+            let saldo = '00h00m';
+            let tipoSaldo = 'neutro';
+
+            if (elNeg && elNeg.textContent.trim()) {
+                saldo = elNeg.textContent.trim();
+                tipoSaldo = Utils.ehMaiorQueZeroHoras(saldo) ? 'negativo' : 'neutro';
+            } else if (elPos && elPos.textContent.trim()) {
+                saldo = elPos.textContent.trim();
+                tipoSaldo = Utils.ehMaiorQueZeroHoras(saldo) ? 'positivo' : 'neutro';
+            }
+
+            const viewState =
+                doc.querySelector('input[name="javax.faces.ViewState"]')?.value || null;
+
+            const linkMesAtual = doc.querySelector('.negrito')?.closest('a');
+            const sourceId = linkMesAtual?.id || null;
+
+            return {
+                saldo,
+                tipoSaldo,
+                viewState,
+                sourceId
+            };
+        },
+
+        bancoDetalhesXml(xmlText) {
+            const resultado = {
+                expirar: '00h00m',
+                descontar: '00h00m',
+                realizadasPositivas: null,
+                compensadasPositivas: null,
+                mesReferencia: null
+            };
+
+            // Extrai o HTML dentro do CDATA de formulario:dlgBanco sem depender de regex frágil
+            const cdataMatch = xmlText.match(
+                /<update[^>]+id=["']formulario:dlgBanco["'][^>]*>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/update>/i
+            );
+            const htmlInterno = cdataMatch ? cdataMatch[1] : xmlText;
+            const doc = Utils.parseHtml(htmlInterno);
+
+            const tituloPainel = doc.querySelector('.ui-panel-title')?.textContent?.trim();
+            if (tituloPainel) {
+                const mesMatch = tituloPainel.match(/Banco de Horas\s*-\s*(.+)$/i);
+                if (mesMatch) {
+                    resultado.mesReferencia = mesMatch[1].trim();
+                }
+            }
+
+            doc.querySelectorAll('tr').forEach((tr) => {
+                const tds = tr.querySelectorAll('td');
+                if (tds.length < 2) return;
+                const rotulo = (tds[0].textContent || '').trim().toLowerCase();
+                const valor = (tds[1].textContent || '').trim();
+                if (!valor || !/\d{1,3}h\d{2}m/i.test(valor)) return;
+
+                if (rotulo.includes('horas positivas a expirar')) {
+                    resultado.expirar = valor;
+                } else if (rotulo.includes('horas negativas a descontar')) {
+                    resultado.descontar = valor;
+                } else if (rotulo.includes('horas positivas realizadas')) {
+                    resultado.realizadasPositivas = valor;
+                } else if (rotulo.includes('horas positivas compensadas')) {
+                    resultado.compensadasPositivas = valor;
+                }
+            });
+
+            return resultado;
+        },
+
+        contracheque(doc) {
+            const linhas = Array.from(
+                doc.querySelectorAll('#formulario\\:tabelaResultado_data tr')
+            ).filter((tr) => !tr.classList.contains('ui-datatable-empty-message'));
+
+            if (linhas.length === 0) {
+                return null;
+            }
+
+            const extrairLinha = (tr) => {
+                const tds = tr.querySelectorAll('td');
+                const codigo = (tds[0]?.textContent || '').trim();
+                const descricao = (tds[1]?.textContent || '').trim();
+                const rowKey = tr.getAttribute('data-rk') || '';
+
+                if (!codigo && !descricao) return null;
+
+                const competenciaLimpa = Utils.capitalizarPrimeira(
+                    descricao.replace(/^Folha de\s+/i, '') || codigo
+                );
+
+                let mesAtual = false;
+                const match = codigo.match(/^(\d{2})\/(\d{4})/);
+                if (match) {
+                    const mes = Number(match[1]);
+                    const ano = Number(match[2]);
+                    const hoje = new Date();
+                    mesAtual = mes === hoje.getMonth() + 1 && ano === hoje.getFullYear();
+                }
+
+                return {
+                    codigo,
+                    descricao,
+                    competencia: competenciaLimpa,
+                    mesAtual,
+                    rowKey
+                };
+            };
+
+            const itens = linhas.map(extrairLinha).filter(Boolean);
+            if (itens.length === 0) return null;
+
+            return {
+                ultimo: itens[0],
+                anteriores: itens.slice(1, 3)
+            };
+        }
+    };
+
+    /* =========================================================================
+       7. DOMÍNIO: CÁLCULO DE JORNADA
+    ========================================================================= */
+
+    const Domain = {
+        calcularJornada(registros, agora, jornadaDiariaMinutos) {
+            const hojeStr = Utils.formatarDataChave(agora);
+            const jornadaSegundos = jornadaDiariaMinutos * 60;
+
+            const registrosHoje = registros
+                .filter((r) => r.entrada.startsWith(hojeStr))
+                .map((r) => ({
+                    ...r,
+                    entradaDate: Utils.parseDataHora(r.entrada),
+                    saidaDate: r.saida ? Utils.parseDataHora(r.saida) : null
+                }))
+                .filter((r) => r.entradaDate)
+                .sort((a, b) => a.entradaDate.getTime() - b.entradaDate.getTime());
+
+            let segundosTrabalhados = 0;
+
+            registrosHoje.forEach((r) => {
+                const fim = r.saidaDate || agora;
+                const delta = Math.max(0, Math.floor((fim.getTime() - r.entradaDate.getTime()) / 1000));
+                segundosTrabalhados += delta;
+            });
+
+            const registroAberto = registrosHoje.find((r) => !r.saidaDate) || null;
+            const ultimoRegistroHoje =
+                registrosHoje.length > 0 ? registrosHoje[registrosHoje.length - 1] : null;
+
+            // Caso não haja batida hoje, guarda o registro mais recente anterior como contexto
+            let ultimoRegistroAnterior = null;
+            if (registrosHoje.length === 0 && registros.length > 0) {
+                const ordenados = registros
+                    .map((r) => ({
+                        ...r,
+                        refDate: Utils.parseDataHora(r.saida) || Utils.parseDataHora(r.entrada)
+                    }))
+                    .filter((r) => r.refDate)
+                    .sort((a, b) => b.refDate.getTime() - a.refDate.getTime());
+                ultimoRegistroAnterior = ordenados[0] || null;
+            }
+
+            const diferencaSegundos = segundosTrabalhados - jornadaSegundos;
+            const cumprida = diferencaSegundos >= 0;
+            const segundosRestantes = Math.max(0, jornadaSegundos - segundosTrabalhados);
+            const minutosExtras = cumprida ? Math.floor(diferencaSegundos / 60) : 0;
+
+            const saidaPrevista =
+                registroAberto && !cumprida
+                    ? new Date(agora.getTime() + segundosRestantes * 1000)
+                    : null;
+
+            const percentual = Math.min(
+                100,
+                Math.round((segundosTrabalhados / Math.max(1, jornadaSegundos)) * 100)
+            );
+
+            const exibirAvisoIntervalo =
+                segundosTrabalhados >= CONFIG.limiarAvisoIntervaloMinutos * 60;
+
+            let status = 'sem_registros';
+            if (registrosHoje.length > 0) {
+                if (cumprida && registroAberto) status = 'extras_em_aberto';
+                else if (cumprida) status = 'cumprida';
+                else if (registroAberto) status = 'em_andamento';
+                else status = 'pausado';
+            }
+
+            return {
+                status,
+                registrosHoje,
+                registroAberto,
+                ultimoRegistroHoje,
+                ultimoRegistroAnterior,
+                segundosTrabalhados,
+                jornadaSegundos,
+                diferencaSegundos,
+                segundosRestantes,
+                minutosExtras,
+                cumprida,
+                saidaPrevista,
+                percentual,
+                exibirAvisoIntervalo
+            };
+        }
+    };
+
+    /* =========================================================================
+       8. ESTILOS SCOPED (Paleta TCEMG + Microsoft 365 / LinkedIn)
+    ========================================================================= */
+
+    function injetarEstilos() {
+        if (document.getElementById(STYLE_ID)) return;
+
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = `
+            #${ROOT_ID} {
+                --tc-brand: #9A1E1E;
+                --tc-brand-dark: #7A1515;
+                --tc-brand-soft: #FDF2F2;
+                --tc-brand-border: #F5C2C2;
+                --tc-bg: #F6F7F9;
+                --tc-surface: #FFFFFF;
+                --tc-border: #E5E7EB;
+                --tc-border-strong: #D1D5DB;
+                --tc-text: #111827;
+                --tc-text-secondary: #4B5563;
+                --tc-text-muted: #6B7280;
+                --tc-success: #15803D;
+                --tc-success-bg: #ECFDF5;
+                --tc-success-border: #A7F3D0;
+                --tc-warning: #B45309;
+                --tc-warning-bg: #FFFBEB;
+                --tc-warning-border: #FCD34D;
+                --tc-danger: #DC2626;
+                --tc-danger-bg: #FEF2F2;
+                --tc-danger-border: #FCA5A5;
+                --tc-radius: 12px;
+                --tc-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
+
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                color: var(--tc-text);
+                width: 100%;
+                max-width: 1220px;
+                margin: 14px 0 22px 0;
+                box-sizing: border-box;
+                line-height: 1.45;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            #${ROOT_ID} *, #${ROOT_ID} *::before, #${ROOT_ID} *::after {
+                box-sizing: border-box;
+            }
+
+            /* --- Hero / Card Perfil --- */
+            #${ROOT_ID} .tc-hero {
+                background: var(--tc-surface);
+                border: 1px solid var(--tc-border);
+                border-top: 3px solid var(--tc-brand);
+                border-radius: var(--tc-radius);
+                box-shadow: var(--tc-shadow);
+                padding: 18px 22px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+
+            #${ROOT_ID} .tc-profile {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                min-width: 0;
+                flex: 1 1 360px;
+            }
+
+            #${ROOT_ID} .tc-avatar {
+                width: 64px;
+                height: 64px;
+                border-radius: 14px;
+                overflow: hidden;
+                flex-shrink: 0;
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand);
+                border: 1px solid var(--tc-border);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 20px;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+            }
+
+            #${ROOT_ID} .tc-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: top center;
+                display: block;
+            }
+
+            #${ROOT_ID} .tc-profile-info {
+                min-width: 0;
+            }
+
+            #${ROOT_ID} .tc-greeting {
+                font-size: 11px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--tc-brand);
+                margin-bottom: 2px;
+            }
+
+            #${ROOT_ID} .tc-name {
+                font-size: 19px;
+                font-weight: 700;
+                color: var(--tc-text);
+                margin: 0;
+                line-height: 1.25;
+                word-break: break-word;
+            }
+
+            #${ROOT_ID} .tc-role {
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--tc-text-secondary);
+                margin-top: 3px;
+            }
+
+            #${ROOT_ID} .tc-meta-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 8px;
+            }
+
+            #${ROOT_ID} .tc-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 500;
+                color: var(--tc-text-secondary);
+                background: var(--tc-bg);
+                border: 1px solid var(--tc-border);
+                max-width: 100%;
+            }
+
+            #${ROOT_ID} .tc-pill svg {
+                flex-shrink: 0;
+                color: var(--tc-text-muted);
+            }
+
+            #${ROOT_ID} .tc-hero-actions {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 10px;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-date-label {
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--tc-text-muted);
+            }
+
+            #${ROOT_ID} .tc-toolbar {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            #${ROOT_ID} .tc-seg {
+                display: inline-flex;
+                background: var(--tc-bg);
+                border: 1px solid var(--tc-border);
+                border-radius: 8px;
+                padding: 2px;
+            }
+
+            #${ROOT_ID} .tc-seg-btn {
+                border: 0;
+                background: transparent;
+                color: var(--tc-text-secondary);
+                font-family: inherit;
+                font-size: 11.5px;
+                font-weight: 600;
+                padding: 4px 8px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: background 0.15s ease, color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-seg-btn:hover {
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-seg-btn.is-active {
+                background: var(--tc-surface);
+                color: var(--tc-brand);
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+            }
+
+            #${ROOT_ID} .tc-btn-ghost {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 11px;
+                border-radius: 8px;
+                border: 1px solid var(--tc-border);
+                background: var(--tc-surface);
+                color: var(--tc-text-secondary);
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+                text-decoration: none;
+            }
+
+            #${ROOT_ID} .tc-btn-ghost:hover {
+                border-color: var(--tc-border-strong);
+                background: var(--tc-bg);
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-btn-ghost.is-spinning svg {
+                animation: tc-spin 0.8s linear infinite;
+            }
+
+            /* --- Faixa de Alertas Prioritários --- */
+            #${ROOT_ID} .tc-alerts-bar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-bottom: 16px;
+            }
+
+            #${ROOT_ID} .tc-alerts-bar:empty {
+                display: none;
+            }
+
+            #${ROOT_ID} .tc-banner {
+                flex: 1 1 280px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 10px 14px;
+                border-radius: 10px;
+                font-size: 12.5px;
+                font-weight: 600;
+                border: 1px solid transparent;
+            }
+
+            #${ROOT_ID} .tc-banner-left {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+            }
+
+            #${ROOT_ID} .tc-banner.is-danger {
+                background: var(--tc-danger-bg);
+                border-color: var(--tc-danger-border);
+                color: var(--tc-danger);
+            }
+
+            #${ROOT_ID} .tc-banner.is-warning {
+                background: var(--tc-warning-bg);
+                border-color: var(--tc-warning-border);
+                color: var(--tc-warning);
+            }
+
+            #${ROOT_ID} .tc-banner a {
+                color: inherit;
+                text-decoration: underline;
+                font-weight: 700;
+                white-space: nowrap;
+                font-size: 12px;
+            }
+
+            /* --- Grid Principal de Cards --- */
+            #${ROOT_ID} .tc-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.95fr);
+                gap: 16px;
+                align-items: stretch;
+            }
+
+            #${ROOT_ID} .tc-card {
+                background: var(--tc-surface);
+                border: 1px solid var(--tc-border);
+                border-radius: var(--tc-radius);
+                box-shadow: var(--tc-shadow);
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+
+            #${ROOT_ID} .tc-card:hover {
+                border-color: var(--tc-border-strong);
+            }
+
+            #${ROOT_ID} .tc-card.is-highlight-warning {
+                border-color: var(--tc-warning-border);
+                box-shadow: 0 2px 12px rgba(217, 119, 6, 0.10);
+            }
+
+            #${ROOT_ID} .tc-card.is-highlight-danger {
+                border-color: var(--tc-danger-border);
+                box-shadow: 0 2px 12px rgba(220, 38, 38, 0.10);
+            }
+
+            #${ROOT_ID} .tc-card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 14px;
+            }
+
+            #${ROOT_ID} .tc-card-title-wrap {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                min-width: 0;
+            }
+
+            #${ROOT_ID} .tc-card-icon {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-card-title {
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--tc-text);
+                margin: 0;
+            }
+
+            #${ROOT_ID} .tc-card-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 11.5px;
+                font-weight: 600;
+                color: var(--tc-text-muted);
+                text-decoration: none;
+                white-space: nowrap;
+            }
+
+            #${ROOT_ID} .tc-card-link:hover {
+                color: var(--tc-brand);
+                text-decoration: underline;
+            }
+
+            #${ROOT_ID} .tc-card-body {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+            }
+
+            /* --- Status Badges --- */
+            #${ROOT_ID} .tc-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                white-space: nowrap;
+            }
+
+            #${ROOT_ID} .tc-badge.is-live {
+                background: var(--tc-success-bg);
+                color: var(--tc-success);
+                border: 1px solid var(--tc-success-border);
+            }
+
+            #${ROOT_ID} .tc-badge.is-done {
+                background: var(--tc-success-bg);
+                color: var(--tc-success);
+                border: 1px solid var(--tc-success-border);
+            }
+
+            #${ROOT_ID} .tc-badge.is-muted {
+                background: var(--tc-bg);
+                color: var(--tc-text-muted);
+                border: 1px solid var(--tc-border);
+            }
+
+            #${ROOT_ID} .tc-badge.is-warning {
+                background: var(--tc-warning-bg);
+                color: var(--tc-warning);
+                border: 1px solid var(--tc-warning-border);
+            }
+
+            #${ROOT_ID} .tc-badge.is-danger {
+                background: var(--tc-danger-bg);
+                color: var(--tc-danger);
+                border: 1px solid var(--tc-danger-border);
+            }
+
+            #${ROOT_ID} .tc-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: currentColor;
+                animation: tc-pulse 1.8s ease-in-out infinite;
+            }
+
+            /* --- Métricas Principais --- */
+            #${ROOT_ID} .tc-metric-label {
+                font-size: 11.5px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: var(--tc-text-muted);
+                margin-bottom: 4px;
+            }
+
+            #${ROOT_ID} .tc-metric-row {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            #${ROOT_ID} .tc-metric-value {
+                font-size: 40px;
+                font-weight: 700;
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                font-variant-numeric: tabular-nums;
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-metric-value.is-success { color: var(--tc-success); }
+            #${ROOT_ID} .tc-metric-value.is-danger  { color: var(--tc-danger); }
+            #${ROOT_ID} .tc-metric-value.is-muted   { color: var(--tc-text-muted); font-size: 28px; }
+
+            #${ROOT_ID} .tc-countdown {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--tc-text-secondary);
+                margin-top: 6px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            #${ROOT_ID} .tc-countdown strong {
+                color: var(--tc-text);
+                font-weight: 700;
+            }
+
+            /* --- Barra de Progresso --- */
+            #${ROOT_ID} .tc-progress-wrap {
+                margin-top: 14px;
+            }
+
+            #${ROOT_ID} .tc-progress-meta {
+                display: flex;
+                justify-content: space-between;
+                font-size: 11.5px;
+                color: var(--tc-text-muted);
+                margin-bottom: 5px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            #${ROOT_ID} .tc-progress-track {
+                width: 100%;
+                height: 7px;
+                background: #ECEFF3;
+                border-radius: 999px;
+                overflow: hidden;
+            }
+
+            #${ROOT_ID} .tc-progress-fill {
+                height: 100%;
+                border-radius: 999px;
+                background: var(--tc-brand);
+                transition: width 0.35s ease;
+            }
+
+            #${ROOT_ID} .tc-progress-fill.is-done {
+                background: var(--tc-success);
+            }
+
+            /* --- Registros / Timeline do Ponto --- */
+            #${ROOT_ID} .tc-registros {
+                margin-top: 14px;
+                padding-top: 12px;
+                border-top: 1px solid var(--tc-border);
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            #${ROOT_ID} .tc-registros-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--tc-text-muted);
+                margin-bottom: 2px;
+            }
+
+            #${ROOT_ID} .tc-reg-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 6px 10px;
+                border-radius: 8px;
+                background: var(--tc-bg);
+                font-size: 12.5px;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                color: var(--tc-text-secondary);
+            }
+
+            #${ROOT_ID} .tc-reg-item.is-latest {
+                background: #F3F4F6;
+                color: var(--tc-text);
+                border: 1px solid var(--tc-border);
+            }
+
+            #${ROOT_ID} .tc-reg-tag {
+                font-size: 10.5px;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: var(--tc-surface);
+                color: var(--tc-text-muted);
+                border: 1px solid var(--tc-border);
+            }
+
+            #${ROOT_ID} .tc-reg-tag.is-open {
+                background: var(--tc-success-bg);
+                color: var(--tc-success);
+                border-color: var(--tc-success-border);
+            }
+
+            /* --- Aviso de Intervalo --- */
+            #${ROOT_ID} .tc-callout {
+                margin-top: 12px;
+                padding: 10px 12px;
+                border-radius: 9px;
+                background: var(--tc-warning-bg);
+                border: 1px solid var(--tc-warning-border);
+                border-left: 4px solid #D97706;
+                color: #78350F;
+                font-size: 11.8px;
+                line-height: 1.45;
+                display: flex;
+                gap: 9px;
+                align-items: flex-start;
+            }
+
+            #${ROOT_ID} .tc-callout svg {
+                flex-shrink: 0;
+                margin-top: 1px;
+                color: #D97706;
+            }
+
+            /* --- Banco de Horas KPIs --- */
+            #${ROOT_ID} .tc-kpi-pair {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-top: 16px;
+            }
+
+            #${ROOT_ID} .tc-kpi-box {
+                padding: 11px 12px;
+                border-radius: 10px;
+                background: var(--tc-bg);
+                border: 1px solid var(--tc-border);
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            #${ROOT_ID} .tc-kpi-box.is-alert {
+                background: var(--tc-danger-bg);
+                border-color: var(--tc-danger-border);
+            }
+
+            #${ROOT_ID} .tc-kpi-label {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--tc-text-muted);
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            #${ROOT_ID} .tc-kpi-box.is-alert .tc-kpi-label {
+                color: var(--tc-danger);
+            }
+
+            #${ROOT_ID} .tc-kpi-val {
+                font-size: 19px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-kpi-box.is-alert .tc-kpi-val {
+                color: var(--tc-danger);
+            }
+
+            #${ROOT_ID} .tc-card-foot {
+                margin-top: auto;
+                padding-top: 14px;
+            }
+
+            #${ROOT_ID} .tc-subtle-note {
+                margin-top: 12px;
+                padding-top: 10px;
+                border-top: 1px solid var(--tc-border);
+                font-size: 11.5px;
+                color: var(--tc-text-muted);
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                flex-wrap: wrap;
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* --- Contracheque --- */
+            #${ROOT_ID} .tc-competencia {
+                font-size: 22px;
+                font-weight: 700;
+                color: var(--tc-text);
+                line-height: 1.25;
+                margin-top: 2px;
+            }
+
+            #${ROOT_ID} .tc-codigo-folha {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--tc-text-muted);
+                margin-top: 4px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            #${ROOT_ID} .tc-history-list {
+                margin-top: 14px;
+                padding-top: 10px;
+                border-top: 1px solid var(--tc-border);
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            #${ROOT_ID} .tc-history-item {
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                font-size: 11.5px;
+                color: var(--tc-text-muted);
+            }
+
+            #${ROOT_ID} .tc-btn-primary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                width: 100%;
+                padding: 10px 14px;
+                border-radius: 9px;
+                background: var(--tc-brand);
+                color: #FFFFFF !important;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                text-decoration: none !important;
+                border: none;
+                cursor: pointer;
+                transition: background 0.15s ease, transform 0.1s ease;
+            }
+
+            #${ROOT_ID} .tc-btn-primary:hover {
+                background: var(--tc-brand-dark);
+            }
+
+            /* --- Skeletons & Erros --- */
+            #${ROOT_ID} .tc-skel {
+                border-radius: 6px;
+                background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+                background-size: 200% 100%;
+                animation: tc-shimmer 1.3s ease-in-out infinite;
+            }
+
+            #${ROOT_ID} .tc-error-box {
+                padding: 12px;
+                border-radius: 9px;
+                background: var(--tc-danger-bg);
+                border: 1px solid var(--tc-danger-border);
+                color: var(--tc-danger);
+                font-size: 12.5px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            #${ROOT_ID} .tc-footer-status {
+                margin-top: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                font-size: 11px;
+                color: var(--tc-text-muted);
+                padding: 0 4px;
+            }
+
+            .tcemg-ficha-hidden {
+                display: none !important;
+            }
+
+            @keyframes tc-shimmer {
+                0% { background-position: 200% 0; }
+                100% { background-position: -200% 0; }
+            }
+
+            @keyframes tc-spin {
+                to { transform: rotate(360deg); }
+            }
+
+            @keyframes tc-pulse {
+                0%, 100% { opacity: 1; transform: scale(1); }
+                50% { opacity: 0.45; transform: scale(0.85); }
+            }
+
+            /* --- Responsividade --- */
+            @media (max-width: 1080px) {
+                #${ROOT_ID} .tc-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                #${ROOT_ID} .tc-card-jornada {
+                    grid-column: 1 / -1;
+                }
+            }
+
+            @media (max-width: 720px) {
+                #${ROOT_ID} .tc-hero {
+                    padding: 16px;
+                }
+                #${ROOT_ID} .tc-hero-actions {
+                    width: 100%;
+                    align-items: flex-start;
+                }
+                #${ROOT_ID} .tc-toolbar {
+                    justify-content: flex-start;
+                }
+                #${ROOT_ID} .tc-grid {
+                    grid-template-columns: 1fr;
+                }
+                #${ROOT_ID} .tc-card-jornada {
+                    grid-column: auto;
+                }
+                #${ROOT_ID} .tc-metric-value {
+                    font-size: 34px;
+                }
+                #${ROOT_ID} .tc-name {
+                    font-size: 17px;
+                }
+            }
+        `;
+
+        document.head.appendChild(style);
+    }
+
+    /* =========================================================================
+       9. RENDERIZAÇÃO DA UI
+    ========================================================================= */
+
+    function renderSkeleton(linhas = 3) {
+        const alturas = [14, 42, 16, 56];
+        return `
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+                ${Array.from({ length: linhas })
+                    .map((_, i) => {
+                        const h = alturas[i] || 16;
+                        const w = i === 0 ? '42%' : i === 1 ? '65%' : '100%';
+                        return `<div class="tc-skel" style="height:${h}px;width:${w};"></div>`;
+                    })
+                    .join('')}
+            </div>
+        `;
+    }
+
+    function renderErroCard(mensagem, modulo) {
+        return `
+            <div class="tc-error-box">
+                <div><strong>Não foi possível carregar este painel.</strong></div>
+                <div>${Utils.escapeHtml(mensagem)}</div>
+                <div>
+                    <button type="button" class="tc-btn-ghost" data-tc-retry="${Utils.escapeHtml(modulo)}">
+                        ${Icons.refresh} Tentar novamente
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderHero(perfil) {
+        const agora = new Date();
+        const saudacao = Utils.saudacao(agora);
+        const primeiroNome = Utils.primeiroNome(perfil.nome);
+        const iniciais = Utils.iniciais(perfil.nome);
+
+        const avatarHtml = perfil.fotoSrc
+            ? `<img src="${Utils.escapeHtml(perfil.fotoSrc)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
+            : `<span>${Utils.escapeHtml(iniciais)}</span>`;
+
+        const botoesJornada = CONFIG.opcoesJornadaMinutos
+            .map((min) => {
+                const ativo = state.jornadaDiariaMinutos === min ? 'is-active' : '';
+                return `<button type="button" class="tc-seg-btn ${ativo}" data-tc-jornada="${min}" title="Definir meta diária de ${min / 60} horas">${min / 60}h</button>`;
+            })
+            .join('');
+
+        return `
+            <section class="tc-hero" aria-label="Perfil do Servidor">
+                <div class="tc-profile">
+                    <div class="tc-avatar" aria-hidden="true">${avatarHtml}</div>
+                    <div class="tc-profile-info">
+                        <div class="tc-greeting">${Utils.escapeHtml(saudacao)}, ${Utils.escapeHtml(primeiroNome)}</div>
+                        <h1 class="tc-name">${Utils.escapeHtml(perfil.nome)}</h1>
+                        <div class="tc-role">
+                            ${Utils.escapeHtml(perfil.cargo)}${
+                                perfil.cargoComissionado
+                                    ? ` · ${Utils.escapeHtml(perfil.cargoComissionado)}`
+                                    : ''
+                            }
+                        </div>
+                        <div class="tc-meta-pills">
+                            ${
+                                perfil.matricula
+                                    ? `<span class="tc-pill">${Icons.idBadge} Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
+                                    : ''
+                            }
+                            ${
+                                perfil.lotacao
+                                    ? `<span class="tc-pill">${Icons.building} ${Utils.escapeHtml(perfil.lotacao)}</span>`
+                                    : ''
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tc-hero-actions">
+                    <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
+                    <div class="tc-toolbar">
+                        <div class="tc-seg" role="group" aria-label="Meta de jornada diária" title="Jornada diária">
+                            ${botoesJornada}
+                        </div>
+                        <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
+                            ${Icons.refresh} Atualizar
+                        </button>
+                        <button type="button" class="tc-btn-ghost" id="tc-btn-toggle-ficha" aria-expanded="${String(!state.fichaRecolhida)}">
+                            ${Icons.chevronDown} ${state.fichaRecolhida ? 'Mostrar ficha' : 'Ocultar ficha'}
+                        </button>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
+    function renderAlertasPrioritarios() {
+        const alertas = [];
+
+        if (!state.banco.loading && !state.banco.error && state.banco.data) {
+            const b = state.banco.data;
+            if (Utils.ehMaiorQueZeroHoras(b.expirar)) {
+                alertas.push(`
+                    <div class="tc-banner is-danger" role="alert">
+                        <div class="tc-banner-left">
+                            ${Icons.alert}
+                            <span>Você possui <strong>${Utils.escapeHtml(b.expirar)}</strong> positivas a expirar no Banco de Horas.</span>
+                        </div>
+                        <a href="${URLS.banco}">Ver banco</a>
+                    </div>
+                `);
+            }
+            if (Utils.ehMaiorQueZeroHoras(b.descontar)) {
+                alertas.push(`
+                    <div class="tc-banner is-danger" role="alert">
+                        <div class="tc-banner-left">
+                            ${Icons.alert}
+                            <span>Atenção: <strong>${Utils.escapeHtml(b.descontar)}</strong> negativas sujeitas a desconto.</span>
+                        </div>
+                        <a href="${URLS.banco}">Ver banco</a>
+                    </div>
+                `);
+            }
+            if (b.tipoSaldo === 'negativo') {
+                alertas.push(`
+                    <div class="tc-banner is-danger" role="alert">
+                        <div class="tc-banner-left">
+                            ${Icons.alert}
+                            <span>Saldo atual do Banco de Horas está negativo (<strong>-${Utils.escapeHtml(b.saldo.replace(/^-/, ''))}</strong>).</span>
+                        </div>
+                        <a href="${URLS.banco}">Conferir</a>
+                    </div>
+                `);
+            }
+        }
+
+        if (!state.contracheque.loading && !state.contracheque.error && state.contracheque.data?.ultimo?.mesAtual) {
+            const c = state.contracheque.data.ultimo;
+            alertas.push(`
+                <div class="tc-banner is-warning" role="status">
+                    <div class="tc-banner-left">
+                        ${Icons.bell}
+                        <span>Novo contracheque disponível: <strong>${Utils.escapeHtml(c.competencia)}</strong>.</span>
+                    </div>
+                    <a href="${URLS.contracheque}">Consultar</a>
+                </div>
+            `);
+        }
+
+        return alertas.join('');
+    }
+
+    function renderCorpoJornada() {
+        if (state.ponto.loading) {
+            return { badge: '', html: renderSkeleton(4) };
+        }
+        if (state.ponto.error) {
+            return {
+                badge: '<span class="tc-badge is-danger">Indisponível</span>',
+                html: renderErroCard(state.ponto.error, 'ponto')
+            };
+        }
+
+        const agora = new Date();
+        const j = Domain.calcularJornada(
+            state.ponto.registros,
+            agora,
+            state.jornadaDiariaMinutos
+        );
+
+        const metaStr = Utils.formatarDuracaoMinutos(state.jornadaDiariaMinutos);
+        const trabalhadoStr = Utils.formatarDuracaoMinutos(Math.floor(j.segundosTrabalhados / 60));
+
+        let badge = `<span class="tc-badge is-muted">Sem ponto hoje</span>`;
+        if (j.status === 'em_andamento') {
+            badge = `<span class="tc-badge is-live"><span class="tc-dot"></span>Em expediente</span>`;
+        } else if (j.status === 'extras_em_aberto') {
+            badge = `<span class="tc-badge is-done">${Icons.check} Em horas extras</span>`;
+        } else if (j.status === 'cumprida') {
+            badge = `<span class="tc-badge is-done">${Icons.check} Jornada cumprida</span>`;
+        } else if (j.status === 'pausado') {
+            badge = `<span class="tc-badge is-muted">Fora do expediente</span>`;
+        }
+
+        let blocoPrincipal = '';
+
+        if (j.status === 'sem_registros') {
+            const anteriorInfo = j.ultimoRegistroAnterior
+                ? `<div class="tc-countdown">Último ponto registrado: <strong>${Utils.escapeHtml(
+                      j.ultimoRegistroAnterior.saida || j.ultimoRegistroAnterior.entrada
+                  )}</strong></div>`
+                : `<div class="tc-countdown">Nenhum registro recente localizado.</div>`;
+
+            blocoPrincipal = `
+                <div class="tc-metric-label">Status de hoje · ${Utils.formatarDataChave(agora)}</div>
+                <div class="tc-metric-value is-muted">Sem registros hoje</div>
+                ${anteriorInfo}
+            `;
+        } else if (j.cumprida) {
+            blocoPrincipal = `
+                <div class="tc-metric-label">Horas Extras</div>
+                <div class="tc-metric-row">
+                    <div class="tc-metric-value is-success">${Utils.formatarDuracaoMinutos(j.minutosExtras)}</div>
+                </div>
+                <div class="tc-countdown">
+                    Total hoje: <strong>${trabalhadoStr}</strong> (meta ${metaStr})
+                </div>
+            `;
+        } else {
+            const horarioSaida = j.saidaPrevista ? Utils.formatarHora(j.saidaPrevista) : '--:--';
+            const labelPrincipal = j.registroAberto ? 'Saída Prevista' : 'Tempo Restante';
+            const valorPrincipal = j.registroAberto
+                ? horarioSaida
+                : Utils.formatarDuracaoMinutos(Math.ceil(j.segundosRestantes / 60));
+
+            blocoPrincipal = `
+                <div class="tc-metric-label">${labelPrincipal}</div>
+                <div class="tc-metric-row">
+                    <div class="tc-metric-value">${valorPrincipal}</div>
+                </div>
+                <div class="tc-countdown">
+                    ${
+                        j.registroAberto
+                            ? `Faltam: <strong>${Utils.formatarDuracaoSegundosCompleta(j.segundosRestantes)}</strong>`
+                            : `Trabalhado hoje: <strong>${trabalhadoStr}</strong> · Faltam <strong>${Utils.formatarDuracaoMinutos(
+                                  Math.ceil(j.segundosRestantes / 60)
+                              )}</strong>`
+                    }
+                </div>
+            `;
+        }
+
+        const barraProgresso =
+            j.status !== 'sem_registros'
+                ? `
+                    <div class="tc-progress-wrap">
+                        <div class="tc-progress-meta">
+                            <span>${trabalhadoStr} cumpridos</span>
+                            <span>${j.percentual}% da meta (${metaStr})</span>
+                        </div>
+                        <div class="tc-progress-track">
+                            <div class="tc-progress-fill ${j.cumprida ? 'is-done' : ''}" style="width:${j.percentual}%"></div>
+                        </div>
+                    </div>
+                `
+                : '';
+
+        let blocoRegistros = '';
+        if (j.registrosHoje.length > 0) {
+            const itens = j.registrosHoje
+                .map((r, idx) => {
+                    const ehUltimo = idx === j.registrosHoje.length - 1;
+                    const ent = Utils.formatarHoraHM(r.entradaDate);
+                    const sai = r.saidaDate ? Utils.formatarHoraHM(r.saidaDate) : 'Em aberto';
+                    const tag = !r.saidaDate
+                        ? '<span class="tc-reg-tag is-open">Ativo</span>'
+                        : ehUltimo
+                        ? '<span class="tc-reg-tag">Último</span>'
+                        : '';
+                    return `
+                        <div class="tc-reg-item ${ehUltimo ? 'is-latest' : ''}">
+                            <span>${ent} → ${sai}</span>
+                            ${tag}
+                        </div>
+                    `;
+                })
+                .join('');
+
+            blocoRegistros = `
+                <div class="tc-registros">
+                    <div class="tc-registros-head">
+                        <span>Registros do dia (${j.registrosHoje.length})</span>
+                        <span>${Utils.formatarDataChave(agora)}</span>
+                    </div>
+                    ${itens}
+                </div>
+            `;
+        }
+
+        const avisoIntervalo = j.exibirAvisoIntervalo
+            ? `
+                <div class="tc-callout" role="note">
+                    ${Icons.alert}
+                    <div>
+                        <strong>Jornadas superiores a 7h exigem intervalo mínimo de 30 minutos.</strong>
+                        Este painel não considera eventuais descontos automáticos realizados pelo SIGESP.
+                    </div>
+                </div>
+            `
+            : '';
+
+        return {
+            badge,
+            html: `${blocoPrincipal}${barraProgresso}${blocoRegistros}${avisoIntervalo}`
+        };
+    }
+
+    function renderCorpoBanco() {
+        if (state.banco.loading) {
+            return { cardClass: '', html: renderSkeleton(4) };
+        }
+        if (state.banco.error) {
+            return {
+                cardClass: '',
+                html: renderErroCard(state.banco.error, 'banco')
+            };
+        }
+
+        const b = state.banco.data;
+        const temExpirar = Utils.ehMaiorQueZeroHoras(b.expirar);
+        const temDescontar = Utils.ehMaiorQueZeroHoras(b.descontar);
+        const temAlerta = temExpirar || temDescontar || b.tipoSaldo === 'negativo';
+
+        const classeSaldo =
+            b.tipoSaldo === 'negativo'
+                ? 'is-danger'
+                : b.tipoSaldo === 'positivo'
+                ? 'is-success'
+                : '';
+
+        const textoSaldo =
+            b.tipoSaldo === 'negativo' && !b.saldo.startsWith('-')
+                ? `-${b.saldo}`
+                : b.saldo;
+
+        const rodapeMensal = b.mesReferencia
+            ? `
+                <div class="tc-subtle-note">
+                    <span>Ref.: <strong>${Utils.escapeHtml(b.mesReferencia)}</strong></span>
+                    ${
+                        b.realizadasPositivas
+                            ? `<span>+${Utils.escapeHtml(b.realizadasPositivas)} mês · ${Utils.escapeHtml(
+                                  b.compensadasPositivas || '00h00m'
+                              )} comp.</span>`
+                            : ''
+                    }
+                </div>
+            `
+            : b.detalhesIndisponiveis
+            ? `<div class="tc-subtle-note"><span>Detalhamento mensal indisponível no momento.</span></div>`
+            : '';
+
+        return {
+            cardClass: temAlerta ? 'is-highlight-danger' : '',
+            html: `
+                <div class="tc-metric-label">Saldo Atual</div>
+                <div class="tc-metric-value ${classeSaldo}">${Utils.escapeHtml(textoSaldo)}</div>
+
+                <div class="tc-kpi-pair">
+                    <div class="tc-kpi-box ${temExpirar ? 'is-alert' : ''}">
+                        <div class="tc-kpi-label">
+                            ${temExpirar ? Icons.alert : ''} A Expirar
+                        </div>
+                        <div class="tc-kpi-val">${Utils.escapeHtml(b.expirar)}</div>
+                    </div>
+
+                    <div class="tc-kpi-box ${temDescontar ? 'is-alert' : ''}">
+                        <div class="tc-kpi-label">
+                            ${temDescontar ? Icons.alert : ''} A Descontar
+                        </div>
+                        <div class="tc-kpi-val">${Utils.escapeHtml(b.descontar)}</div>
+                    </div>
+                </div>
+
+                <div class="tc-card-foot">${rodapeMensal}</div>
+            `
+        };
+    }
+
+    function renderCorpoContracheque() {
+        if (state.contracheque.loading) {
+            return { badge: '', cardClass: '', html: renderSkeleton(3) };
+        }
+        if (state.contracheque.error) {
+            return {
+                badge: '<span class="tc-badge is-danger">Indisponível</span>',
+                cardClass: '',
+                html: renderErroCard(state.contracheque.error, 'contracheque')
+            };
+        }
+
+        const c = state.contracheque.data;
+        if (!c || !c.ultimo) {
+            return {
+                badge: '',
+                cardClass: '',
+                html: `
+                    <div class="tc-metric-label">Último contracheque</div>
+                    <div class="tc-metric-value is-muted">Nenhum encontrado</div>
+                    <div class="tc-card-foot">
+                        <a href="${URLS.contracheque}" class="tc-btn-primary">
+                            Consultar Contracheques ${Icons.external}
+                        </a>
+                    </div>
+                `
+            };
+        }
+
+        const badge = c.ultimo.mesAtual
+            ? `<span class="tc-badge is-warning">${Icons.bell} Disponível</span>`
+            : `<span class="tc-badge is-muted">Atualizado</span>`;
+
+        const historicoHtml =
+            c.anteriores.length > 0
+                ? `
+                    <div class="tc-history-list">
+                        ${c.anteriores
+                            .map(
+                                (item) => `
+                                    <div class="tc-history-item">
+                                        <span>${Utils.escapeHtml(item.competencia)}</span>
+                                        <span>${Utils.escapeHtml(item.codigo)}</span>
+                                    </div>
+                                `
+                            )
+                            .join('')}
+                    </div>
+                `
+                : '';
+
+        return {
+            badge,
+            cardClass: c.ultimo.mesAtual ? 'is-highlight-warning' : '',
+            html: `
+                <div class="tc-metric-label">Último contracheque</div>
+                <div class="tc-competencia">${Utils.escapeHtml(c.ultimo.competencia)}</div>
+                <div class="tc-codigo-folha">Folha ${Utils.escapeHtml(c.ultimo.codigo)}</div>
+                ${historicoHtml}
+                <div class="tc-card-foot">
+                    <a href="${URLS.contracheque}" class="tc-btn-primary">
+                        Consultar Contracheques ${Icons.external}
+                    </a>
+                </div>
+            `
+        };
+    }
+
+    /* =========================================================================
+       10. MONTAGEM E ATUALIZAÇÕES CIRÚRGICAS NO DOM
+    ========================================================================= */
+
+    let rootEl = null;
+    let fichaOriginalEl = null;
+
+    function montarEstruturaBase() {
+        const dadosFicha = document.querySelector('.dadosFicha');
+        fichaOriginalEl =
+            dadosFicha?.closest('.ui-panel') ||
+            document.querySelector('.divPrincipalFicha') ||
+            document.getElementById('formulario:divConteudo');
+
+        if (!fichaOriginalEl) {
+            return false;
+        }
+
+        state.perfil = Parsers.perfil(document);
+        injetarEstilos();
+
+        rootEl = document.createElement('section');
+        rootEl.id = ROOT_ID;
+        rootEl.setAttribute('aria-label', 'Dashboard Portal do Servidor TCEMG');
+
+        rootEl.innerHTML = `
+            <div id="tc-slot-hero">${renderHero(state.perfil)}</div>
+            <div class="tc-alerts-bar" id="tc-slot-alerts"></div>
+            <div class="tc-grid">
+                <article class="tc-card tc-card-jornada" id="tc-card-jornada" aria-label="Jornada de Hoje">
+                    <div class="tc-card-head">
+                        <div class="tc-card-title-wrap">
+                            <span class="tc-card-icon">${Icons.clock}</span>
+                            <h2 class="tc-card-title">Jornada de Hoje</h2>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span id="tc-badge-jornada"></span>
+                            <a class="tc-card-link" href="${URLS.ponto}" title="Abrir Relógio de Ponto">
+                                Ponto ${Icons.external}
+                            </a>
+                        </div>
+                    </div>
+                    <div class="tc-card-body" id="tc-body-jornada"></div>
+                </article>
+
+                <article class="tc-card" id="tc-card-banco" aria-label="Banco de Horas">
+                    <div class="tc-card-head">
+                        <div class="tc-card-title-wrap">
+                            <span class="tc-card-icon">${Icons.hourglass}</span>
+                            <h2 class="tc-card-title">Banco de Horas</h2>
+                        </div>
+                        <a class="tc-card-link" href="${URLS.banco}" title="Abrir Resumo do Banco de Horas">
+                            Detalhes ${Icons.external}
+                        </a>
+                    </div>
+                    <div class="tc-card-body" id="tc-body-banco"></div>
+                </article>
+
+                <article class="tc-card" id="tc-card-contracheque" aria-label="Contracheque">
+                    <div class="tc-card-head">
+                        <div class="tc-card-title-wrap">
+                            <span class="tc-card-icon">${Icons.receipt}</span>
+                            <h2 class="tc-card-title">Contracheque</h2>
+                        </div>
+                        <span id="tc-badge-contracheque"></span>
+                    </div>
+                    <div class="tc-card-body" id="tc-body-contracheque"></div>
+                </article>
+            </div>
+            <div class="tc-footer-status">
+                <span id="tc-last-updated">Carregando indicadores do portal...</span>
+                <span>Dashboard Portal do Servidor · v1.0</span>
+            </div>
+        `;
+
+        fichaOriginalEl.before(rootEl);
+        aplicarVisibilidadeFicha();
+        vincularEventos();
+        atualizarTodosCards();
+        return true;
+    }
+
+    function aplicarVisibilidadeFicha() {
+        if (!fichaOriginalEl) return;
+        fichaOriginalEl.classList.toggle('tcemg-ficha-hidden', state.fichaRecolhida);
+        const btn = rootEl?.querySelector('#tc-btn-toggle-ficha');
+        if (btn) {
+            btn.setAttribute('aria-expanded', String(!state.fichaRecolhida));
+            btn.innerHTML = `${Icons.chevronDown} ${state.fichaRecolhida ? 'Mostrar ficha' : 'Ocultar ficha'}`;
+        }
+    }
+
+    function atualizarCardJornada() {
+        if (!rootEl) return;
+        const { badge, html } = renderCorpoJornada();
+        const badgeEl = rootEl.querySelector('#tc-badge-jornada');
+        const bodyEl = rootEl.querySelector('#tc-body-jornada');
+        if (badgeEl) badgeEl.innerHTML = badge;
+        if (bodyEl) bodyEl.innerHTML = html;
+        sincronizarTimerJornada();
+    }
+
+    function atualizarCardBanco() {
+        if (!rootEl) return;
+        const { cardClass, html } = renderCorpoBanco();
+        const cardEl = rootEl.querySelector('#tc-card-banco');
+        const bodyEl = rootEl.querySelector('#tc-body-banco');
+        if (cardEl) {
+            cardEl.classList.toggle('is-highlight-danger', cardClass === 'is-highlight-danger');
+        }
+        if (bodyEl) bodyEl.innerHTML = html;
+    }
+
+    function atualizarCardContracheque() {
+        if (!rootEl) return;
+        const { badge, cardClass, html } = renderCorpoContracheque();
+        const cardEl = rootEl.querySelector('#tc-card-contracheque');
+        const badgeEl = rootEl.querySelector('#tc-badge-contracheque');
+        const bodyEl = rootEl.querySelector('#tc-body-contracheque');
+        if (cardEl) {
+            cardEl.classList.toggle('is-highlight-warning', cardClass === 'is-highlight-warning');
+        }
+        if (badgeEl) badgeEl.innerHTML = badge;
+        if (bodyEl) bodyEl.innerHTML = html;
+    }
+
+    function atualizarAlertasERodape() {
+        if (!rootEl) return;
+        const alertsEl = rootEl.querySelector('#tc-slot-alerts');
+        if (alertsEl) {
+            alertsEl.innerHTML = renderAlertasPrioritarios();
+        }
+        const statusEl = rootEl.querySelector('#tc-last-updated');
+        if (statusEl && state.ultimaAtualizacao) {
+            statusEl.textContent = `Atualizado às ${Utils.formatarHora(state.ultimaAtualizacao)}`;
+        }
+    }
+
+    function atualizarTodosCards() {
+        atualizarCardJornada();
+        atualizarCardBanco();
+        atualizarCardContracheque();
+        atualizarAlertasERodape();
+    }
+
+    function sincronizarTimerJornada() {
+        let modoDesejado = null;
+
+        if (!state.ponto.loading && !state.ponto.error) {
+            const j = Domain.calcularJornada(
+                state.ponto.registros,
+                new Date(),
+                state.jornadaDiariaMinutos
+            );
+            if (j.registroAberto) {
+                // Atualiza a cada 1s enquanto faltar tempo; após cumprir jornada, reduz para 15s (sem segundos exibidos)
+                modoDesejado = j.cumprida ? 'slow' : 'fast';
+            }
+        }
+
+        if (state.timerMode === modoDesejado) return;
+
+        if (state.timerId) {
+            clearInterval(state.timerId);
+            state.timerId = null;
+        }
+        state.timerMode = modoDesejado;
+
+        if (modoDesejado === 'fast') {
+            state.timerId = setInterval(atualizarCardJornada, 1000);
+        } else if (modoDesejado === 'slow') {
+            state.timerId = setInterval(atualizarCardJornada, 15000);
+        }
+    }
+
+    /* =========================================================================
+       11. CARREGAMENTO ASSÍNCRONO & EVENTOS
+    ========================================================================= */
+
+    async function carregarModulo(modulo) {
+        if (modulo === 'ponto') {
+            state.ponto.loading = true;
+            state.ponto.error = null;
+            atualizarCardJornada();
+            try {
+                state.ponto.registros = await PortalClient.carregarPonto();
+            } catch (err) {
+                state.ponto.error = err?.message || 'Erro ao consultar Relógio de Ponto.';
+            } finally {
+                state.ponto.loading = false;
+                atualizarCardJornada();
+            }
+            return;
+        }
+
+        if (modulo === 'banco') {
+            state.banco.loading = true;
+            state.banco.error = null;
+            atualizarCardBanco();
+            try {
+                state.banco.data = await PortalClient.carregarBancoHoras();
+            } catch (err) {
+                state.banco.error = err?.message || 'Erro ao consultar Banco de Horas.';
+            } finally {
+                state.banco.loading = false;
+                atualizarCardBanco();
+                atualizarAlertasERodape();
+            }
+            return;
+        }
+
+        if (modulo === 'contracheque') {
+            state.contracheque.loading = true;
+            state.contracheque.error = null;
+            atualizarCardContracheque();
+            try {
+                state.contracheque.data = await PortalClient.carregarContracheque();
+            } catch (err) {
+                state.contracheque.error = err?.message || 'Erro ao consultar Contracheque.';
+            } finally {
+                state.contracheque.loading = false;
+                atualizarCardContracheque();
+                atualizarAlertasERodape();
+            }
+        }
+    }
+
+    async function carregarTudo() {
+        const btnRefresh = rootEl?.querySelector('#tc-btn-refresh');
+        if (btnRefresh) btnRefresh.classList.add('is-spinning');
+
+        await Promise.allSettled([
+            carregarModulo('ponto'),
+            carregarModulo('banco'),
+            carregarModulo('contracheque')
+        ]);
+
+        state.ultimaAtualizacao = new Date();
+        atualizarAlertasERodape();
+
+        if (btnRefresh) btnRefresh.classList.remove('is-spinning');
+    }
+
+    function vincularEventos() {
+        if (!rootEl) return;
+
+        rootEl.addEventListener('click', (event) => {
+            const btnJornada = event.target.closest('[data-tc-jornada]');
+            if (btnJornada) {
+                const minutos = Number(btnJornada.getAttribute('data-tc-jornada'));
+                if (Number.isFinite(minutos) && minutos > 0) {
+                    state.jornadaDiariaMinutos = minutos;
+                    Storage.set(CONFIG.storageKeys.jornadaMinutos, minutos);
+                    rootEl.querySelectorAll('[data-tc-jornada]').forEach((b) => {
+                        b.classList.toggle(
+                            'is-active',
+                            Number(b.getAttribute('data-tc-jornada')) === minutos
+                        );
+                    });
+                    atualizarCardJornada();
+                }
+                return;
+            }
+
+            if (event.target.closest('#tc-btn-refresh')) {
+                carregarTudo();
+                return;
+            }
+
+            if (event.target.closest('#tc-btn-toggle-ficha')) {
+                state.fichaRecolhida = !state.fichaRecolhida;
+                Storage.set(CONFIG.storageKeys.fichaRecolhida, state.fichaRecolhida);
+                aplicarVisibilidadeFicha();
+                return;
+            }
+
+            const btnRetry = event.target.closest('[data-tc-retry]');
+            if (btnRetry) {
+                const modulo = btnRetry.getAttribute('data-tc-retry');
+                if (modulo) carregarModulo(modulo);
+            }
+        });
+    }
+
+    /* =========================================================================
+       12. BOOTSTRAP
+    ========================================================================= */
+
+    if (montarEstruturaBase()) {
+        carregarTudo();
+    }
+})();
