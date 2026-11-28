@@ -164,6 +164,7 @@
       <button class="mock-btn" data-scenario="extras_aviso">2. Extras + Aviso 6h30</button>
       <button class="mock-btn" data-scenario="alertas_novo">3. Alertas Banco + Novo Contracheque</button>
       <button class="mock-btn" data-scenario="negativo_sem_ponto">4. Saldo Negativo + Sem Ponto</button>
+      <button class="mock-btn" data-scenario="decimo_terceiro">5. 13º (13/AAAA) + Faltam 8m</button>
     </div>
     <div class="mock-bar-group">
       <a href="preview-subpagina.html" class="mock-btn" style="text-decoration:none;border-color:#F59E0B;color:#FCD34D;">Preview Subpágina (Slim) →</a>
@@ -279,6 +280,12 @@
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
           `;
+        } else if (scenario === 'decimo_terceiro') {
+          // 5h52 em aberto -> faltam ~8 min para sair (dispara aviso prévio <= 10 min)
+          const p1Ini = minusMinutes(now, 352);
+          linhasPonto = `
+            <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
+          `;
         } else {
           // Sem ponto hoje, apenas ontem
           linhasPonto = `
@@ -337,7 +344,9 @@
 
         // Contracheque por cenário
         const linhaPrimeiroContra =
-          scenario === 'alertas_novo'
+          scenario === 'decimo_terceiro'
+            ? `<tr data-rk="1056013"><td>13/${anoAtual}-001</td><td>Folha de Gratificação de Natal de ${anoAtual}</td></tr>`
+            : scenario === 'alertas_novo'
             ? `<tr data-rk="1055001"><td>${mesAtual}/${anoAtual}-001</td><td>Folha de ${nomeMesAtual} de ${anoAtual}</td></tr>`
             : `<tr data-rk="1053321"><td>${mesAnt}/${anoAnt}-001</td><td>Folha de ${nomeMesAnt} de ${anoAnt}</td></tr>`;
 

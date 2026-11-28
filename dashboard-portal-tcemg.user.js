@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.2.0
-// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente e adiciona navegação rápida e perfil slim nas demais telas.
+// @version      1.3.0
+// @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente com notificações desktop, navegação rápida e perfil slim.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/view/xhtml/*
-// @grant        none
+// @grant        GM_notification
+// @grant        window.focus
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -29,12 +30,31 @@
     const CONFIG = {
         jornadaDiariaMinutos: 360, // 6h padrão (configurável na UI e persistido em localStorage)
         limiarAvisoIntervaloMinutos: 390, // 6h30 conforme regra de aviso (>7h exige 30m de intervalo)
+        avisoPrevioSaidaMinutos: 10, // Notifica quando faltarem <= 10 min para cumprir a jornada
         opcoesJornadaMinutos: [360, 420, 480],
+        polling: {
+            pontoMs: 15 * 60 * 1000, // 15 min: ressincronização leve do ponto
+            contrachequeMs: 30 * 60 * 1000 // 30 min: verificação de novo contracheque / 13º
+        },
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
             fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
-            fichaSubpaginaRecolhida: 'tcemg_dash_ficha_subpagina_recolhida_v1'
+            fichaSubpaginaRecolhida: 'tcemg_dash_ficha_subpagina_recolhida_v1',
+            notifPrefs: 'tcemg_dash_notif_prefs_v1',
+            notifSent: 'tcemg_dash_notif_sent_v1',
+            ultimoContrachequeCodigo: 'tcemg_dash_ultimo_contracheque_v1'
         }
+    };
+
+    const DEFAULT_NOTIF_PREFS = {
+        enabled: true,
+        avisoPrevio: true,
+        jornadaCumprida: true,
+        intervalo630: true,
+        bancoCritico: true,
+        contrachequeNovo: true,
+        sessaoExpirada: true,
+        tabTitle: true
     };
 
     const URLS = {
@@ -67,6 +87,30 @@
                 return fallback;
             }
         },
+        getString(key, fallback = '') {
+            try {
+                const raw = window.localStorage.getItem(key);
+                return raw !== null ? raw : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        },
+        getJson(key, fallback) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                if (!raw) return fallback;
+                return JSON.parse(raw);
+            } catch (_) {
+                return fallback;
+            }
+        },
+        setJson(key, value) {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(value));
+            } catch (_) {
+                // Ignora indisponibilidade de storage
+            }
+        },
         set(key, value) {
             try {
                 window.localStorage.setItem(key, String(value));
@@ -76,19 +120,29 @@
         }
     };
 
+    const ORIGINAL_TITLE = document.title || 'SIGESP-TCEMG';
+
     const state = {
         jornadaDiariaMinutos: Storage.getNumber(
             CONFIG.storageKeys.jornadaMinutos,
             CONFIG.jornadaDiariaMinutos
         ),
         fichaRecolhida: Storage.getBoolean(CONFIG.storageKeys.fichaRecolhida, true),
+        notifPrefs: {
+            ...DEFAULT_NOTIF_PREFS,
+            ...(Storage.getJson(CONFIG.storageKeys.notifPrefs, {}) || {})
+        },
+        notifMenuOpen: false,
         perfil: null,
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
         contracheque: { loading: true, error: null, data: null },
         ultimaAtualizacao: null,
         timerId: null,
-        timerMode: null // 'fast' (1s) | 'slow' (15s) | null
+        timerMode: null, // 'fast' (1s) | 'slow' (15s) | null
+        pollPontoId: null,
+        pollContraId: null,
+        sessaoExpirada: false
     };
 
     /* =========================================================================
@@ -500,12 +554,21 @@
                 );
 
                 let mesAtual = false;
-                const match = codigo.match(/^(\d{2})\/(\d{4})/);
+                let ehDecimoTerceiro = false;
+                const match = codigo.match(/^(\d{2})\/(\d{4})(?:-(\d+))?/);
                 if (match) {
                     const mes = Number(match[1]);
                     const ano = Number(match[2]);
+                    const sufixo = match[3] || '';
                     const hoje = new Date();
-                    mesAtual = mes === hoje.getMonth() + 1 && ano === hoje.getFullYear();
+                    const mesHoje = hoje.getMonth() + 1;
+                    const anoHoje = hoje.getFullYear();
+
+                    // Em junho: 06/AAAA-013 (adiantamento); em novembro/dezembro: 13/AAAA-* (13º salário)
+                    ehDecimoTerceiro = mes === 13 || sufixo === '013';
+                    mesAtual =
+                        ano === anoHoje &&
+                        (mes === mesHoje || (mes === 13 && mesHoje >= 11));
                 }
 
                 return {
@@ -513,6 +576,7 @@
                     descricao,
                     competencia: competenciaLimpa,
                     mesAtual,
+                    ehDecimoTerceiro,
                     rowKey
                 };
             };
@@ -613,6 +677,300 @@
                 percentual,
                 exibirAvisoIntervalo
             };
+        }
+    };
+
+    /* =========================================================================
+       7B. NOTIFICAÇÕES DESKTOP (GM_notification + fallback) & TÍTULO DA ABA
+    ========================================================================= */
+
+    const Notifier = {
+        getGmNotify() {
+            if (typeof GM_notification === 'function') return GM_notification;
+            if (typeof window.__TCEMG_GM_NOTIFY__ === 'function') return window.__TCEMG_GM_NOTIFY__;
+            return null;
+        },
+
+        salvarPrefs() {
+            Storage.setJson(CONFIG.storageKeys.notifPrefs, state.notifPrefs);
+        },
+
+        lerHistorico() {
+            const mapa = Storage.getJson(CONFIG.storageKeys.notifSent, {}) || {};
+            const limite = Date.now() - 45 * 24 * 60 * 60 * 1000;
+            const limpo = {};
+            let alterado = false;
+            Object.entries(mapa).forEach(([k, ts]) => {
+                if (typeof ts === 'number' && ts >= limite) {
+                    limpo[k] = ts;
+                } else {
+                    alterado = true;
+                }
+            });
+            if (alterado) {
+                Storage.setJson(CONFIG.storageKeys.notifSent, limpo);
+            }
+            return limpo;
+        },
+
+        jaEnviada(key) {
+            if (!key) return false;
+            const hist = Notifier.lerHistorico();
+            return Boolean(hist[key]);
+        },
+
+        marcarEnviada(key) {
+            if (!key) return;
+            const hist = Notifier.lerHistorico();
+            hist[key] = Date.now();
+            Storage.setJson(CONFIG.storageKeys.notifSent, hist);
+        },
+
+        exibirToast(title, body, tipo = 'info') {
+            let stack = document.getElementById('tcemg-toast-stack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'tcemg-toast-stack';
+                document.body.appendChild(stack);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `tcemg-toast is-${tipo}`;
+            toast.setAttribute('role', 'status');
+            toast.innerHTML = `
+                <div class="tcemg-toast-body">
+                    <div class="tcemg-toast-title">${Utils.escapeHtml(title)}</div>
+                    <div class="tcemg-toast-text">${Utils.escapeHtml(body)}</div>
+                </div>
+                <button type="button" class="tcemg-toast-close" aria-label="Fechar aviso">×</button>
+            `;
+
+            const fechar = () => {
+                toast.classList.add('is-leaving');
+                setTimeout(() => toast.remove(), 220);
+            };
+
+            toast.querySelector('.tcemg-toast-close')?.addEventListener('click', fechar);
+            stack.appendChild(toast);
+            setTimeout(fechar, 7500);
+        },
+
+        disparar({ key, title, body, tipo = 'info', force = false }) {
+            if (!force && !state.notifPrefs.enabled) return false;
+            if (!force && key && Notifier.jaEnviada(key)) return false;
+
+            if (key && !force) {
+                Notifier.marcarEnviada(key);
+            }
+
+            let entregueOS = false;
+            const gmNotify = Notifier.getGmNotify();
+
+            if (gmNotify) {
+                try {
+                    gmNotify({
+                        title,
+                        text: body,
+                        timeout: 8000,
+                        onclick: () => {
+                            try {
+                                window.focus();
+                            } catch (_) {
+                                // Ignora se bloqueado
+                            }
+                        }
+                    });
+                    entregueOS = true;
+                } catch (_) {
+                    entregueOS = false;
+                }
+            }
+
+            if (!entregueOS && typeof window.Notification === 'function') {
+                try {
+                    if (window.Notification.permission === 'granted') {
+                        const n = new window.Notification(title, { body });
+                        n.onclick = () => {
+                            try {
+                                window.focus();
+                            } catch (_) {
+                                // Ignora
+                            }
+                        };
+                        entregueOS = true;
+                    }
+                } catch (_) {
+                    entregueOS = false;
+                }
+            }
+
+            // Fallback visual sempre visível se OS não entregou (ou em teste manual)
+            if (!entregueOS || force) {
+                Notifier.exibirToast(title, body, tipo);
+            }
+            return true;
+        },
+
+        atualizarTituloAba(jornada) {
+            if (!state.notifPrefs.tabTitle || !jornada || !jornada.registroAberto) {
+                if (document.title !== ORIGINAL_TITLE) {
+                    document.title = ORIGINAL_TITLE;
+                }
+                return;
+            }
+
+            let prefixo = '';
+            if (jornada.cumprida) {
+                prefixo = `(✓ +${Utils.formatarDuracaoMinutos(jornada.minutosExtras)})`;
+            } else {
+                const minsRestantes = Math.max(1, Math.ceil(jornada.segundosRestantes / 60));
+                if (minsRestantes >= 60) {
+                    const h = Math.floor(minsRestantes / 60);
+                    const m = minsRestantes % 60;
+                    prefixo = `(${h}h${Utils.pad(m)}m)`;
+                } else {
+                    prefixo = `(${minsRestantes}m)`;
+                }
+            }
+
+            const novoTitulo = `${prefixo} ${ORIGINAL_TITLE}`;
+            if (document.title !== novoTitulo) {
+                document.title = novoTitulo;
+            }
+        },
+
+        avaliarJornada(jornada, agora) {
+            Notifier.atualizarTituloAba(jornada);
+            if (!state.notifPrefs.enabled || !jornada) return;
+
+            const dataKey = `${agora.getFullYear()}-${Utils.pad(agora.getMonth() + 1)}-${Utils.pad(agora.getDate())}`;
+            const metaKey = String(state.jornadaDiariaMinutos);
+            const metaStr = Utils.formatarDuracaoMinutos(state.jornadaDiariaMinutos);
+
+            // 1. Aviso prévio de saída (<= 10 min e > 0, somente com batida em aberto e antes de cumprir)
+            if (
+                state.notifPrefs.avisoPrevio &&
+                jornada.registroAberto &&
+                !jornada.cumprida &&
+                jornada.segundosRestantes > 0 &&
+                jornada.segundosRestantes <= CONFIG.avisoPrevioSaidaMinutos * 60
+            ) {
+                const mins = Math.max(1, Math.ceil(jornada.segundosRestantes / 60));
+                Notifier.disparar({
+                    key: `jornada_previo_${dataKey}_${metaKey}`,
+                    title: 'Portal TCEMG · Fim da jornada próximo',
+                    body: `Faltam cerca de ${mins} min para completar sua jornada (${metaStr}). Saída prevista: ${Utils.formatarHora(jornada.saidaPrevista)}.`,
+                    tipo: 'info'
+                });
+            }
+
+            // 2. Jornada cumprida
+            if (
+                state.notifPrefs.jornadaCumprida &&
+                jornada.registroAberto &&
+                jornada.cumprida
+            ) {
+                Notifier.disparar({
+                    key: `jornada_cumprida_${dataKey}_${metaKey}`,
+                    title: 'Portal TCEMG · Jornada cumprida',
+                    body: `Você completou sua jornada diária de ${metaStr}.`,
+                    tipo: 'success'
+                });
+            }
+
+            // 3. Aviso de intervalo (6h30)
+            if (state.notifPrefs.intervalo630 && jornada.exibirAvisoIntervalo) {
+                Notifier.disparar({
+                    key: `intervalo_630_${dataKey}`,
+                    title: 'Portal TCEMG · Aviso de intervalo',
+                    body: 'Você atingiu 6h30 trabalhadas. Jornadas superiores a 7h exigem intervalo mínimo de 30 minutos.',
+                    tipo: 'warning'
+                });
+            }
+        },
+
+        avaliarBanco(banco) {
+            if (!state.notifPrefs.enabled || !state.notifPrefs.bancoCritico || !banco) return;
+
+            const temExpirar = Utils.ehMaiorQueZeroHoras(banco.expirar);
+            const temDescontar = Utils.ehMaiorQueZeroHoras(banco.descontar);
+            const ehNegativo = banco.tipoSaldo === 'negativo';
+
+            if (!temExpirar && !temDescontar && !ehNegativo) return;
+
+            const hoje = new Date();
+            const dataKey = `${hoje.getFullYear()}-${Utils.pad(hoje.getMonth() + 1)}-${Utils.pad(hoje.getDate())}`;
+            const assinatura = `${banco.expirar}_${banco.descontar}_${banco.tipoSaldo}_${banco.saldo}`;
+
+            const partes = [];
+            if (temExpirar) partes.push(`${banco.expirar} a expirar`);
+            if (temDescontar) partes.push(`${banco.descontar} a descontar`);
+            if (ehNegativo) partes.push(`saldo negativo (-${banco.saldo.replace(/^-/, '')})`);
+
+            Notifier.disparar({
+                key: `banco_critico_${dataKey}_${assinatura}`,
+                title: 'Portal TCEMG · Atenção ao Banco de Horas',
+                body: `Alerta no Banco de Horas: ${partes.join(' · ')}.`,
+                tipo: 'danger'
+            });
+        },
+
+        avaliarContracheque(contracheque) {
+            if (!contracheque?.ultimo?.codigo) return;
+
+            const { codigo, competencia, mesAtual, ehDecimoTerceiro } = contracheque.ultimo;
+            const ultimoSalvo = Storage.getString(CONFIG.storageKeys.ultimoContrachequeCodigo, '');
+            const mudouCodigo = Boolean(ultimoSalvo && ultimoSalvo !== codigo);
+
+            // Memoriza o último código visto
+            if (ultimoSalvo !== codigo) {
+                Storage.set(CONFIG.storageKeys.ultimoContrachequeCodigo, codigo);
+            }
+
+            if (!state.notifPrefs.enabled || !state.notifPrefs.contrachequeNovo) return;
+
+            if (mesAtual || mudouCodigo) {
+                const rotulo = ehDecimoTerceiro
+                    ? `13º / Gratificação disponível: ${competencia} (${codigo}).`
+                    : `Novo contracheque disponível: ${competencia} (${codigo}).`;
+
+                Notifier.disparar({
+                    key: `contracheque_${codigo}`,
+                    title: 'Portal TCEMG · Contracheque Disponível',
+                    body: rotulo,
+                    tipo: 'warning'
+                });
+            }
+        },
+
+        notificarSessaoExpirada() {
+            if (!state.notifPrefs.enabled || !state.notifPrefs.sessaoExpirada) return;
+            const agora = new Date();
+            const horaKey = `${agora.getFullYear()}-${Utils.pad(agora.getMonth() + 1)}-${Utils.pad(agora.getDate())}_${Utils.pad(agora.getHours())}`;
+
+            Notifier.disparar({
+                key: `sessao_expirada_${horaKey}`,
+                title: 'Portal TCEMG · Sessão expirada',
+                body: 'Sua sessão no Portal do Servidor expirou. Faça login novamente para continuar recebendo atualizações.',
+                tipo: 'warning'
+            });
+        },
+
+        testar() {
+            // Se não tiver GM_notification, tenta pedir permissão web nativa ao clicar no teste
+            if (!Notifier.getGmNotify() && typeof window.Notification === 'function' && window.Notification.permission === 'default') {
+                try {
+                    window.Notification.requestPermission();
+                } catch (_) {
+                    // Ignora
+                }
+            }
+            Notifier.disparar({
+                title: 'Dashboard Portal TCEMG',
+                body: 'Notificações desktop configuradas e funcionando corretamente!',
+                tipo: 'success',
+                force: true
+            });
         }
     };
 
@@ -937,6 +1295,162 @@
 
             #${ROOT_ID} .tc-btn-ghost.is-spinning svg {
                 animation: tc-spin 0.8s linear infinite;
+            }
+
+            /* --- Sino e Popover de Notificações --- */
+            #${ROOT_ID} .tc-notif-wrap {
+                position: relative;
+            }
+
+            #${ROOT_ID} .tc-notif-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #9CA3AF;
+                display: inline-block;
+            }
+
+            #${ROOT_ID} .tc-notif-dot.is-on {
+                background: var(--tc-success);
+            }
+
+            #${ROOT_ID} .tc-notif-popover {
+                position: absolute;
+                right: 0;
+                top: calc(100% + 8px);
+                width: 295px;
+                max-width: calc(100vw - 32px);
+                background: var(--tc-surface);
+                border: 1px solid var(--tc-border);
+                border-radius: 12px;
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+                padding: 14px;
+                z-index: 10050;
+                display: none;
+                text-align: left;
+            }
+
+            #${ROOT_ID} .tc-notif-popover.is-open {
+                display: block;
+            }
+
+            #${ROOT_ID} .tc-notif-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding-bottom: 10px;
+                margin-bottom: 10px;
+                border-bottom: 1px solid var(--tc-border);
+                font-size: 13px;
+                font-weight: 700;
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-notif-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            #${ROOT_ID} .tc-notif-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                font-size: 12px;
+                color: var(--tc-text-secondary);
+                cursor: pointer;
+                user-select: none;
+            }
+
+            #${ROOT_ID} .tc-notif-item.is-master {
+                font-weight: 700;
+                color: var(--tc-text);
+                padding-bottom: 8px;
+                border-bottom: 1px dashed var(--tc-border);
+            }
+
+            #${ROOT_ID} .tc-notif-item input[type="checkbox"] {
+                accent-color: var(--tc-brand);
+                width: 15px;
+                height: 15px;
+                cursor: pointer;
+                margin: 0;
+            }
+
+            #${ROOT_ID} .tc-notif-foot {
+                margin-top: 12px;
+                padding-top: 10px;
+                border-top: 1px solid var(--tc-border);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            #${ROOT_ID} .tc-notif-hint {
+                font-size: 10.5px;
+                color: var(--tc-text-muted);
+                line-height: 1.3;
+            }
+
+            /* --- Toast visual (fallback universal) --- */
+            #tcemg-toast-stack {
+                position: fixed;
+                right: 18px;
+                bottom: 18px;
+                z-index: 10100;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                max-width: min(360px, calc(100vw - 24px));
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            }
+
+            .tcemg-toast {
+                background: #FFFFFF;
+                color: #111827;
+                border: 1px solid #E5E7EB;
+                border-left: 4px solid #9A1E1E;
+                border-radius: 10px;
+                box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+                padding: 12px 14px;
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 10px;
+                transition: opacity 0.2s ease, transform 0.2s ease;
+            }
+
+            .tcemg-toast.is-success { border-left-color: #15803D; }
+            .tcemg-toast.is-warning { border-left-color: #D97706; }
+            .tcemg-toast.is-danger  { border-left-color: #DC2626; }
+            .tcemg-toast.is-leaving { opacity: 0; transform: translateY(8px); }
+
+            .tcemg-toast-title {
+                font-size: 12.5px;
+                font-weight: 700;
+                margin-bottom: 3px;
+            }
+
+            .tcemg-toast-text {
+                font-size: 12px;
+                color: #4B5563;
+                line-height: 1.4;
+            }
+
+            .tcemg-toast-close {
+                border: 0;
+                background: transparent;
+                color: #9CA3AF;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                padding: 0 2px;
+            }
+
+            .tcemg-toast-close:hover {
+                color: #111827;
             }
 
             /* --- Faixa de Alertas Prioritários --- */
@@ -1624,6 +2138,45 @@
         `;
     }
 
+    function renderPopoverNotificacoes() {
+        const p = state.notifPrefs;
+        const item = (chave, rotulo, extraClass = '') => `
+            <label class="tc-notif-item ${extraClass}">
+                <span>${rotulo}</span>
+                <input type="checkbox" data-tc-notif-pref="${chave}" ${p[chave] ? 'checked' : ''}>
+            </label>
+        `;
+
+        return `
+            <div class="tc-notif-wrap">
+                <button type="button" class="tc-btn-ghost" id="tc-btn-notif" aria-expanded="${String(state.notifMenuOpen)}" title="Configurar notificações desktop">
+                    ${Icons.bell}
+                    <span class="tc-notif-dot ${p.enabled ? 'is-on' : ''}" id="tc-notif-dot"></span>
+                </button>
+                <div class="tc-notif-popover ${state.notifMenuOpen ? 'is-open' : ''}" id="tc-notif-popover" role="dialog" aria-label="Preferências de notificações">
+                    <div class="tc-notif-head">
+                        <span>Notificações Desktop</span>
+                        <span style="font-size:11px;font-weight:600;color:var(--tc-text-muted);">${p.enabled ? 'Ativas' : 'Pausadas'}</span>
+                    </div>
+                    <div class="tc-notif-list">
+                        ${item('enabled', 'Ativar notificações', 'is-master')}
+                        ${item('avisoPrevio', `Aviso ${CONFIG.avisoPrevioSaidaMinutos} min antes da saída`)}
+                        ${item('jornadaCumprida', 'Jornada diária cumprida')}
+                        ${item('intervalo630', 'Aviso de intervalo (6h30)')}
+                        ${item('bancoCritico', 'Banco de horas crítico')}
+                        ${item('contrachequeNovo', 'Contracheque novo / 13º')}
+                        ${item('sessaoExpirada', 'Aviso de sessão expirada')}
+                        ${item('tabTitle', 'Tempo restante na aba')}
+                    </div>
+                    <div class="tc-notif-foot">
+                        <span class="tc-notif-hint">Ponto: 15m · Folha: 30m</span>
+                        <button type="button" class="tc-btn-ghost" id="tc-btn-notif-test">Testar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     function renderHero(perfil) {
         const agora = new Date();
         const saudacao = Utils.saudacao(agora);
@@ -1666,6 +2219,7 @@
                 <div class="tc-hero-actions">
                     <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
                     <div class="tc-toolbar">
+                        ${renderPopoverNotificacoes()}
                         <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
                             ${Icons.refresh} Atualizar
                         </button>
@@ -2091,7 +2645,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.2</span>
+                <span>Dashboard Portal do Servidor · v1.3</span>
             </div>
         `;
 
@@ -2119,6 +2673,17 @@
         const bodyEl = rootEl.querySelector('#tc-body-jornada');
         if (badgeEl) badgeEl.innerHTML = badge;
         if (bodyEl) bodyEl.innerHTML = html;
+
+        if (!state.ponto.loading && !state.ponto.error) {
+            const agora = new Date();
+            const jornada = Domain.calcularJornada(
+                state.ponto.registros,
+                agora,
+                state.jornadaDiariaMinutos
+            );
+            Notifier.avaliarJornada(jornada, agora);
+        }
+
         sincronizarTimerJornada();
     }
 
@@ -2199,30 +2764,86 @@
        11. CARREGAMENTO ASSÍNCRONO & EVENTOS
     ========================================================================= */
 
-    async function carregarModulo(modulo) {
+    function pararPollings() {
+        if (state.pollPontoId) {
+            clearInterval(state.pollPontoId);
+            state.pollPontoId = null;
+        }
+        if (state.pollContraId) {
+            clearInterval(state.pollContraId);
+            state.pollContraId = null;
+        }
+    }
+
+    function iniciarPollings() {
+        pararPollings();
+        state.sessaoExpirada = false;
+
+        // Ressincronização silenciosa do Ponto a cada 15 min
+        state.pollPontoId = setInterval(() => {
+            if (!state.sessaoExpirada) {
+                carregarModulo('ponto', { silencioso: true });
+            }
+        }, CONFIG.polling.pontoMs);
+
+        // Verificação silenciosa de Contracheque novo / 13º a cada 30 min
+        state.pollContraId = setInterval(() => {
+            if (!state.sessaoExpirada) {
+                carregarModulo('contracheque', { silencioso: true });
+            }
+        }, CONFIG.polling.contrachequeMs);
+    }
+
+    function tratarErroSessao(err) {
+        const msg = err?.message || '';
+        if (/sess[ãa]o expirada/i.test(msg)) {
+            state.sessaoExpirada = true;
+            pararPollings();
+            Notifier.notificarSessaoExpirada();
+            return true;
+        }
+        return false;
+    }
+
+    async function carregarModulo(modulo, { silencioso = false } = {}) {
         if (modulo === 'ponto') {
-            state.ponto.loading = true;
-            state.ponto.error = null;
-            atualizarCardJornada();
+            if (!silencioso) {
+                state.ponto.loading = true;
+                state.ponto.error = null;
+                atualizarCardJornada();
+            }
             try {
                 state.ponto.registros = await PortalClient.carregarPonto();
+                state.ponto.error = null;
+                state.ultimaAtualizacao = new Date();
             } catch (err) {
-                state.ponto.error = err?.message || 'Erro ao consultar Relógio de Ponto.';
+                tratarErroSessao(err);
+                if (!silencioso) {
+                    state.ponto.error = err?.message || 'Erro ao consultar Relógio de Ponto.';
+                }
             } finally {
                 state.ponto.loading = false;
                 atualizarCardJornada();
+                atualizarAlertasERodape();
             }
             return;
         }
 
         if (modulo === 'banco') {
-            state.banco.loading = true;
-            state.banco.error = null;
-            atualizarCardBanco();
+            if (!silencioso) {
+                state.banco.loading = true;
+                state.banco.error = null;
+                atualizarCardBanco();
+            }
             try {
                 state.banco.data = await PortalClient.carregarBancoHoras();
+                state.banco.error = null;
+                Notifier.avaliarBanco(state.banco.data);
             } catch (err) {
-                state.banco.error = err?.message || 'Erro ao consultar Banco de Horas.';
+                tratarErroSessao(err);
+                if (!silencioso) {
+                    state.banco.error = err?.message || 'Erro ao consultar Banco de Horas.';
+                }
             } finally {
                 state.banco.loading = false;
                 atualizarCardBanco();
@@ -2232,13 +2853,21 @@
         }
 
         if (modulo === 'contracheque') {
-            state.contracheque.loading = true;
-            state.contracheque.error = null;
-            atualizarCardContracheque();
+            if (!silencioso) {
+                state.contracheque.loading = true;
+                state.contracheque.error = null;
+                atualizarCardContracheque();
+            }
             try {
                 state.contracheque.data = await PortalClient.carregarContracheque();
+                state.contracheque.error = null;
+                state.ultimaAtualizacao = new Date();
+                Notifier.avaliarContracheque(state.contracheque.data);
             } catch (err) {
-                state.contracheque.error = err?.message || 'Erro ao consultar Contracheque.';
+                tratarErroSessao(err);
+                if (!silencioso) {
+                    state.contracheque.error = err?.message || 'Erro ao consultar Contracheque.';
+                }
             } finally {
                 state.contracheque.loading = false;
                 atualizarCardContracheque();
@@ -2260,7 +2889,28 @@
         state.ultimaAtualizacao = new Date();
         atualizarAlertasERodape();
 
+        if (!state.sessaoExpirada && !state.pollPontoId) {
+            iniciarPollings();
+        }
+
         if (btnRefresh) btnRefresh.classList.remove('is-spinning');
+    }
+
+    function atualizarUINotificacoes() {
+        if (!rootEl) return;
+        const dot = rootEl.querySelector('#tc-notif-dot');
+        if (dot) dot.classList.toggle('is-on', state.notifPrefs.enabled);
+
+        const pop = rootEl.querySelector('#tc-notif-popover');
+        if (pop) {
+            pop.classList.toggle('is-open', state.notifMenuOpen);
+            const statusSpan = pop.querySelector('.tc-notif-head span:last-child');
+            if (statusSpan) {
+                statusSpan.textContent = state.notifPrefs.enabled ? 'Ativas' : 'Pausadas';
+            }
+        }
+        const btn = rootEl.querySelector('#tc-btn-notif');
+        if (btn) btn.setAttribute('aria-expanded', String(state.notifMenuOpen));
     }
 
     function vincularEventos() {
@@ -2284,6 +2934,18 @@
                 return;
             }
 
+            if (event.target.closest('#tc-btn-notif')) {
+                event.stopPropagation();
+                state.notifMenuOpen = !state.notifMenuOpen;
+                atualizarUINotificacoes();
+                return;
+            }
+
+            if (event.target.closest('#tc-btn-notif-test')) {
+                Notifier.testar();
+                return;
+            }
+
             if (event.target.closest('#tc-btn-refresh')) {
                 carregarTudo();
                 return;
@@ -2300,6 +2962,41 @@
             if (btnRetry) {
                 const modulo = btnRetry.getAttribute('data-tc-retry');
                 if (modulo) carregarModulo(modulo);
+            }
+        });
+
+        rootEl.addEventListener('change', (event) => {
+            const cb = event.target.closest('[data-tc-notif-pref]');
+            if (!cb) return;
+            const chave = cb.getAttribute('data-tc-notif-pref');
+            if (!chave || !(chave in state.notifPrefs)) return;
+
+            state.notifPrefs[chave] = cb.checked;
+            Notifier.salvarPrefs();
+            atualizarUINotificacoes();
+
+            if (chave === 'tabTitle') {
+                if (!cb.checked) {
+                    document.title = ORIGINAL_TITLE;
+                } else {
+                    atualizarCardJornada();
+                }
+            }
+        });
+
+        // Fecha o popover de notificações ao clicar fora ou apertar Escape
+        document.addEventListener('click', (event) => {
+            if (!state.notifMenuOpen) return;
+            if (!event.target.closest('.tc-notif-wrap')) {
+                state.notifMenuOpen = false;
+                atualizarUINotificacoes();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && state.notifMenuOpen) {
+                state.notifMenuOpen = false;
+                atualizarUINotificacoes();
             }
         });
     }

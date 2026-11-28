@@ -4,6 +4,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-11-28
+
+### Adicionado
+- **Notificações Desktop** via `GM_notification` (`@grant GM_notification`, `@grant window.focus`) com fallback para `window.Notification` e Toast visual discreto.
+- **5 gatilhos inteligentes** com deduplicação em `localStorage`: aviso prévio de saída (`10 min` antes), jornada diária cumprida, aviso de intervalo (`6h30`), Banco de Horas crítico (*A Expirar* / *A Descontar* / saldo negativo) e novo contracheque / 13º salário, além de alerta de **sessão expirada**.
+- **Polling silencioso em background na Home:** Ponto a cada `15 min` e Contracheque a cada `30 min`, pausados automaticamente quando a sessão JSF expira.
+- **Título dinâmico da aba (`document.title`)** exibindo tempo restante ou horas extras enquanto houver expediente em aberto.
+- **Popover de preferências (botão 🔔)** no cabeçalho do Dashboard com toggles individuais e botão **Testar**.
+- **Suporte ao formato de 13º salário (`13/AAAA-*` em novembro/dezembro e `06/AAAA-013` em junho)** no parser e alertas de Contracheque (mais cenário #5 no `mocks/preview.html`).
+
 ## [1.2.0] - 2026-11-28
 
 ### Adicionado
