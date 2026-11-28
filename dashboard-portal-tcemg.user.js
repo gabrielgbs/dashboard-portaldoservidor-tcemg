@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.0.0
+// @version      1.1.0
 // @description  Transforma a página inicial do Portal do Servidor do TCEMG em um dashboard inteligente, moderno e responsivo.
 // @match        https://portalservidor.tce.mg.gov.br/*/paginaPrincipalPortal.jsf*
 // @grant        none
@@ -76,7 +76,7 @@
             CONFIG.storageKeys.jornadaMinutos,
             CONFIG.jornadaDiariaMinutos
         ),
-        fichaRecolhida: Storage.getBoolean(CONFIG.storageKeys.fichaRecolhida, false),
+        fichaRecolhida: Storage.getBoolean(CONFIG.storageKeys.fichaRecolhida, true),
         perfil: null,
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
@@ -617,7 +617,97 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
+            /* --- Correção de responsividade do shell legado (elimina overflow 1040px em todas as larguras) --- */
+            html, body {
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+
+            .page-content-wrapper,
+            .page-content {
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .page-content > table,
+            .page-content > table > tbody,
+            .page-content > table > tbody > tr,
+            .page-content > table > tbody > tr > td {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .page-bar {
+                width: auto !important;
+                max-width: 100% !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .page-bar .row,
+            #formulario\\:divConteudo .row {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+
+            .divPrincipal,
+            .divPrincipalSemMargem,
+            .divPrincipalFicha,
+            .divPrincipalFicha fieldset,
+            #formulario,
+            #formulario\\:divConteudo,
+            #formulario\\:divConteudo > .ui-panel {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            @media (max-width: 720px) {
+                .page-content {
+                    width: 100% !important;
+                    padding: 0 12px 24px 12px !important;
+                }
+
+                .page-bar {
+                    padding-left: 12px !important;
+                    padding-right: 12px !important;
+                }
+
+                .divPrincipalFicha .imagemFicha,
+                .divPrincipalFicha .dadosFicha {
+                    float: none !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    margin-right: 0 !important;
+                }
+
+                .divPrincipalFicha .imagemFicha {
+                    margin-bottom: 12px !important;
+                }
+
+                .divPrincipalFicha .dadosFicha table,
+                .divPrincipalFicha .dadosFicha td {
+                    display: block !important;
+                    width: 100% !important;
+                    word-break: break-word !important;
+                }
+
+                .divPrincipalFicha .cabecalhoFuncionarioNegritoGrande,
+                .divPrincipalFicha .cabecalhoFuncionarioGrande {
+                    font-size: 14px !important;
+                }
+            }
+
             #${ROOT_ID} {
+                container-type: inline-size;
+                container-name: tcemg-dash;
                 --tc-brand: #9A1E1E;
                 --tc-brand-dark: #7A1515;
                 --tc-brand-soft: #FDF2F2;
@@ -680,20 +770,21 @@
             }
 
             #${ROOT_ID} .tc-avatar {
-                width: 64px;
-                height: 64px;
+                width: 108px;
+                height: 136px;
                 border-radius: 14px;
                 overflow: hidden;
                 flex-shrink: 0;
                 background: var(--tc-brand-soft);
                 color: var(--tc-brand);
-                border: 1px solid var(--tc-border);
+                border: 2px solid var(--tc-surface);
+                outline: 1px solid var(--tc-border);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 font-weight: 700;
-                font-size: 20px;
-                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+                font-size: 28px;
+                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
             }
 
             #${ROOT_ID} .tc-avatar img {
@@ -928,7 +1019,8 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 10px;
+                flex-wrap: wrap;
+                gap: 8px 10px;
                 margin-bottom: 14px;
             }
 
@@ -1191,7 +1283,7 @@
             /* --- Banco de Horas KPIs --- */
             #${ROOT_ID} .tc-kpi-pair {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
                 gap: 10px;
                 margin-top: 16px;
             }
@@ -1204,6 +1296,8 @@
                 display: flex;
                 flex-direction: column;
                 gap: 4px;
+                min-width: 0;
+                overflow: hidden;
             }
 
             #${ROOT_ID} .tc-kpi-box.is-alert {
@@ -1238,6 +1332,23 @@
             #${ROOT_ID} .tc-card-foot {
                 margin-top: auto;
                 padding-top: 14px;
+            }
+
+            #${ROOT_ID} .tc-jornada-meta-bar {
+                margin-top: 12px;
+                padding-top: 10px;
+                border-top: 1px solid var(--tc-border);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            #${ROOT_ID} .tc-jornada-meta-label {
+                font-size: 11.5px;
+                font-weight: 600;
+                color: var(--tc-text-muted);
             }
 
             #${ROOT_ID} .tc-subtle-note {
@@ -1282,9 +1393,16 @@
             #${ROOT_ID} .tc-history-item {
                 display: flex;
                 justify-content: space-between;
-                gap: 8px;
+                align-items: baseline;
+                flex-wrap: wrap;
+                gap: 4px 10px;
                 font-size: 11.5px;
                 color: var(--tc-text-muted);
+            }
+
+            #${ROOT_ID} .tc-history-item span:last-child {
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
             }
 
             #${ROOT_ID} .tc-btn-primary {
@@ -1359,8 +1477,8 @@
                 50% { opacity: 0.45; transform: scale(0.85); }
             }
 
-            /* --- Responsividade --- */
-            @media (max-width: 1080px) {
+            /* --- Responsividade baseada na largura real disponível do dashboard (Container Queries) --- */
+            @container tcemg-dash (max-width: 960px) {
                 #${ROOT_ID} .tc-grid {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
                 }
@@ -1369,28 +1487,73 @@
                 }
             }
 
-            @media (max-width: 720px) {
+            @container tcemg-dash (max-width: 640px) {
                 #${ROOT_ID} .tc-hero {
                     padding: 16px;
+                    gap: 14px;
+                }
+                #${ROOT_ID} .tc-profile {
+                    align-items: flex-start;
+                    gap: 14px;
+                    flex: 1 1 100%;
+                }
+                #${ROOT_ID} .tc-avatar {
+                    width: 88px;
+                    height: 110px;
+                    border-radius: 12px;
+                    font-size: 24px;
+                }
+                #${ROOT_ID} .tc-pill {
+                    white-space: normal;
+                    line-height: 1.3;
+                    border-radius: 10px;
                 }
                 #${ROOT_ID} .tc-hero-actions {
                     width: 100%;
                     align-items: flex-start;
+                    padding-top: 10px;
+                    border-top: 1px solid var(--tc-border);
                 }
                 #${ROOT_ID} .tc-toolbar {
                     justify-content: flex-start;
+                    width: 100%;
+                }
+                #${ROOT_ID} .tc-btn-ghost {
+                    min-height: 34px;
                 }
                 #${ROOT_ID} .tc-grid {
                     grid-template-columns: 1fr;
+                    gap: 14px;
+                }
+                #${ROOT_ID} .tc-card {
+                    padding: 16px;
                 }
                 #${ROOT_ID} .tc-card-jornada {
                     grid-column: auto;
                 }
                 #${ROOT_ID} .tc-metric-value {
-                    font-size: 34px;
+                    font-size: 36px;
+                }
+                #${ROOT_ID} .tc-metric-value.is-muted {
+                    font-size: 24px;
                 }
                 #${ROOT_ID} .tc-name {
                     font-size: 17px;
+                }
+                #${ROOT_ID} .tc-btn-primary {
+                    padding: 12px 14px;
+                    font-size: 13.5px;
+                }
+                #${ROOT_ID} .tc-footer-status {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 4px;
+                }
+            }
+
+            @media (max-width: 720px) {
+                #${ROOT_ID} {
+                    margin: 10px 0 18px 0;
                 }
             }
         `;
@@ -1431,6 +1594,26 @@
         `;
     }
 
+    function renderSeletorJornada() {
+        const botoesJornada = CONFIG.opcoesJornadaMinutos
+            .map((min) => {
+                const ativo = state.jornadaDiariaMinutos === min ? 'is-active' : '';
+                return `<button type="button" class="tc-seg-btn ${ativo}" data-tc-jornada="${min}" title="Definir meta diária de ${min / 60} horas">${min / 60}h</button>`;
+            })
+            .join('');
+
+        return `
+            <div class="tc-card-foot">
+                <div class="tc-jornada-meta-bar">
+                    <span class="tc-jornada-meta-label">Jornada diária</span>
+                    <div class="tc-seg" role="group" aria-label="Meta de jornada diária" title="Selecionar jornada diária">
+                        ${botoesJornada}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     function renderHero(perfil) {
         const agora = new Date();
         const saudacao = Utils.saudacao(agora);
@@ -1440,13 +1623,6 @@
         const avatarHtml = perfil.fotoSrc
             ? `<img src="${Utils.escapeHtml(perfil.fotoSrc)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
             : `<span>${Utils.escapeHtml(iniciais)}</span>`;
-
-        const botoesJornada = CONFIG.opcoesJornadaMinutos
-            .map((min) => {
-                const ativo = state.jornadaDiariaMinutos === min ? 'is-active' : '';
-                return `<button type="button" class="tc-seg-btn ${ativo}" data-tc-jornada="${min}" title="Definir meta diária de ${min / 60} horas">${min / 60}h</button>`;
-            })
-            .join('');
 
         return `
             <section class="tc-hero" aria-label="Perfil do Servidor">
@@ -1480,9 +1656,6 @@
                 <div class="tc-hero-actions">
                     <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
                     <div class="tc-toolbar">
-                        <div class="tc-seg" role="group" aria-label="Meta de jornada diária" title="Jornada diária">
-                            ${botoesJornada}
-                        </div>
                         <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
                             ${Icons.refresh} Atualizar
                         </button>
@@ -1879,6 +2052,7 @@
                         </div>
                     </div>
                     <div class="tc-card-body" id="tc-body-jornada"></div>
+                    ${renderSeletorJornada()}
                 </article>
 
                 <article class="tc-card" id="tc-card-banco" aria-label="Banco de Horas">
@@ -1907,7 +2081,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.0</span>
+                <span>Dashboard Portal do Servidor · v1.1</span>
             </div>
         `;
 

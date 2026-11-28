@@ -4,7 +4,8 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## Arquivos do Projeto
 
-- `dashboard-portal-tcemg.user.js` — Userscript V1 autocontido pronto para instalar no Tampermonkey (Edge/Chrome/Chromium).
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.1.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium).
+- `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
   - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
   - `mocks/pesquisarFuncFreqPonto.html` — Tabela de registros do Relógio de Ponto.
@@ -21,9 +22,10 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## O que a V1 entrega
 
-- **Card Perfil (Hero):** Foto, saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além de seletor rápido de jornada (`6h` / `7h` / `8h` persistido em `localStorage`), botão **Atualizar** e toggle discreto para **Ocultar/Mostrar ficha** original.
+- **Card Perfil (Hero):** Foto em destaque (formato retrato 4:5), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
 - **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual.
 - **Card Jornada de Hoje:**
+  - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
   - Ordenação cronológica real das batidas do dia (a tabela do portal vem invertida).
   - Atualização a cada **1 segundo** enquanto faltar tempo para cumprir a jornada (`Saída Prevista` + `Faltam HHhMMmSSs` + barra de progresso).
   - Após cumprir a jornada, exibe **Horas Extras** sem segundos e reduz a frequência do timer automaticamente.
@@ -37,6 +39,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 - **Card Contracheque:**
   - Exibe a competência mais recente, histórico resumido e destaque visual quando o contracheque do mês atual está disponível.
   - Parser já captura `data-rk` da linha selecionável para facilitar o download direto de PDF na V2.
+- **Responsividade (Desktop, Tablet e Mobile):** CSS Container Queries baseadas na largura útil do dashboard (independente da sidebar) + overrides do shell legado (`1040px`) garantindo escala 1:1 no mobile e ausência de cortes horizontais em larguras intermediárias.
 - **Resiliência:** Skeletons de carregamento e tratamento de erro independente por card (`Promise.allSettled`) com botão *Tentar novamente*.
 
 ## Preview Local com Mocks
