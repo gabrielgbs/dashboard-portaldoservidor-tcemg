@@ -4,8 +4,9 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## Arquivos do Projeto
 
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.0`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.1`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
+- `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).
 - `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
   - `mocks/login.html` — Estrutura da tela de autenticação (`login.jsf` / `loginSessaoExpirada.jsf`).
   - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
@@ -26,7 +27,7 @@ Userscript autocontido (Tampermonkey) que transforma a página inicial do **Port
 
 ## O que a V1 entrega
 
-- **Card Perfil (Hero):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com`, inferida pelo login `<usuario>@tce.mg.gov.br` com cache de 24h e fallback automático para a foto original do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões 🔔, **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
+- **Card Perfil (Hero):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, inferida pelo login `<usuario>@tce.mg.gov.br` com cache de 7 dias e fallback silencioso para a foto original do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões 🔔, **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
 - **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual.
 - **Card Jornada de Hoje:**
   - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
@@ -61,6 +62,36 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `/mocks/preview.html` — Preview da Home (Dashboard) com 5 cenários interativos.
 - `/mocks/preview-subpagina.html` — Preview de subpágina (botão Início + Perfil Slim).
 - `/mocks/preview-login.html` — Preview da tela de login responsiva.
+
+## Screenshots dos Casos de Uso (Mocks)
+
+> Todas as capturas abaixo foram geradas a partir do servidor local de mocks com dados 100% fictícios.
+
+### 1. Dashboard — Em expediente (Desktop)
+![Dashboard em expediente](docs/screenshots/home-expediente.png)
+
+### 2. Dashboard — Horas Extras + Aviso de Intervalo (≥ 6h30)
+![Dashboard horas extras e aviso de intervalo](docs/screenshots/home-extras-aviso.png)
+
+### 3. Dashboard — Alertas Críticos de Banco de Horas + Contracheque Novo
+![Dashboard alertas banco e contracheque novo](docs/screenshots/home-alertas-contracheque.png)
+
+### 4. Dashboard — Saldo Negativo no Banco de Horas + Sem Registros Hoje
+![Dashboard saldo negativo e sem ponto hoje](docs/screenshots/home-negativo-sem-ponto.png)
+
+### 5. Dashboard — 13º Salário (`13/AAAA`) + Aviso Prévio de Saída (Toast)
+![Dashboard décimo terceiro e aviso prévio](docs/screenshots/home-decimo-terceiro.png)
+
+### 6. Dashboard — Responsivo Mobile (393px)
+![Dashboard mobile](docs/screenshots/home-mobile.png)
+
+### 7. Subpáginas — Botão Início + Faixa Perfil Slim
+![Subpágina com perfil slim](docs/screenshots/subpagina-slim.png)
+
+### 8. Tela de Login Responsiva — Desktop e Mobile
+![Login desktop](docs/screenshots/login-desktop.png)
+
+![Login mobile](docs/screenshots/login-mobile.png)
 
 ## Roadmap / Melhorias Futuras
 

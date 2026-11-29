@@ -4,6 +4,15 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.5.1] - 2026-11-28
+
+### Melhorado
+- **Cache da foto do Microsoft 365** ampliado de 24 horas para **7 dias** em `localStorage` (mantendo revalidação manual ao clicar em **Atualizar**), melhorando a resiliência em dispositivos móveis.
+- **Fallback intermediário do SharePoint:** caso `tcemggovbr-my.sharepoint.com` retorne `401`/erro, o script tenta automaticamente `tcemggovbr.sharepoint.com/_layouts/15/userphoto.aspx` antes de cair para a foto original do SIGESP.
+
+### Documentação
+- Adicionada galeria completa de screenshots (`docs/screenshots/`) cobrindo todos os 9 casos de uso mockados (Home em 5 cenários, Home Mobile, Subpágina Perfil Slim e Login Desktop/Mobile) no `README.md`.
+
 ## [1.5.0] - 2026-11-28
 
 ### Adicionado

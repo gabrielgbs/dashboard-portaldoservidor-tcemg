@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.5.0
+// @version      1.5.1
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -45,9 +45,12 @@
             contrachequeMs: 30 * 60 * 1000 // 30 min: verificação de novo contracheque / 13º
         },
         m365: {
-            photoBaseUrl: 'https://tcemggovbr-my.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname=',
+            photoBaseUrls: [
+                'https://tcemggovbr-my.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname=',
+                'https://tcemggovbr.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname='
+            ],
             dominioEmail: 'tce.mg.gov.br',
-            cacheTtlMs: 24 * 60 * 60 * 1000 // 24h
+            cacheTtlMs: 7 * 24 * 60 * 60 * 1000 // 7 dias (revalidado manualmente ao clicar em Atualizar)
         },
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
@@ -1031,16 +1034,8 @@
             });
         },
 
-        buscarRemota(email) {
+        buscarEmUrl(gmXhr, url, email) {
             return new Promise((resolve) => {
-                const gmXhr = M365Photo.getGmXhr();
-                if (!gmXhr || !email) {
-                    console.debug('[TCEMG M365Photo] Indisponível:', { temGmXhr: Boolean(gmXhr), email });
-                    resolve(null);
-                    return;
-                }
-
-                const url = `${CONFIG.m365.photoBaseUrl}${encodeURIComponent(email)}`;
                 try {
                     gmXhr({
                         method: 'GET',
@@ -1061,7 +1056,8 @@
                                 /^image\//i.test(mime);
 
                             if (!isImage) {
-                                console.debug('[TCEMG M365Photo] Resposta não-imagem (fallback SIGESP):', {
+                                console.debug('[TCEMG M365Photo] Resposta não-imagem:', {
+                                    url,
                                     status: res.status,
                                     mime,
                                     size: blob?.size,
@@ -1087,16 +1083,31 @@
                             reader.readAsDataURL(blob);
                         },
                         onerror: (err) => {
-                            console.debug('[TCEMG M365Photo] Erro XHR (fallback SIGESP):', err);
+                            console.debug('[TCEMG M365Photo] Erro XHR:', { url, err });
                             resolve(null);
                         },
                         ontimeout: () => resolve(null)
                     });
                 } catch (err) {
-                    console.debug('[TCEMG M365Photo] Exceção (fallback SIGESP):', err);
+                    console.debug('[TCEMG M365Photo] Exceção:', { url, err });
                     resolve(null);
                 }
             });
+        },
+
+        async buscarRemota(email) {
+            const gmXhr = M365Photo.getGmXhr();
+            if (!gmXhr || !email) {
+                console.debug('[TCEMG M365Photo] Indisponível:', { temGmXhr: Boolean(gmXhr), email });
+                return null;
+            }
+
+            const emailEnc = encodeURIComponent(email);
+            for (const baseUrl of CONFIG.m365.photoBaseUrls) {
+                const dataUrl = await M365Photo.buscarEmUrl(gmXhr, `${baseUrl}${emailEnc}`, email);
+                if (dataUrl) return dataUrl;
+            }
+            return null;
         },
 
         async obterDataUrl({ forceRefresh = false } = {}) {
