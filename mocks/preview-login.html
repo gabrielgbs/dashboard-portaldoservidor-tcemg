@@ -78,6 +78,12 @@
     </div>
   </div>
 
+  <script>
+    if (new URLSearchParams(location.search).get('clean') === '1') {
+      const bar = document.querySelector('.mock-bar');
+      if (bar) bar.style.display = 'none';
+    }
+  </script>
   <script src="../dashboard-portal-tcemg.user.js"></script>
 </body>
 </html>

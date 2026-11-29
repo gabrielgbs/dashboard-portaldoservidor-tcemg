@@ -240,8 +240,13 @@
       const fmtDate = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
       const fmtDateTime = (d) => `${fmtDate(d)} ${pad(d.getHours())}h${pad(d.getMinutes())}m`;
       const minusMinutes = (base, mins) => new Date(base.getTime() - mins * 60000);
+      const params = new URLSearchParams(location.search);
+      if (params.get('clean') === '1') {
+        const bar = document.querySelector('.mock-bar');
+        if (bar) bar.style.display = 'none';
+      }
 
-      let currentScenario = new URLSearchParams(location.search).get('scenario') || 'expediente';
+      let currentScenario = params.get('scenario') || 'expediente';
 
       function buildMockResponses(scenario) {
         const now = new Date();

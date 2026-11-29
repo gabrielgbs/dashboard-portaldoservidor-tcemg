@@ -2,28 +2,14 @@
 
 Userscript autocontido (Tampermonkey) que transforma a página inicial do **Portal do Servidor do TCEMG** (`paginaPrincipalPortal.jsf`) em um dashboard corporativo moderno, responsivo e integrado ao sistema original — reutilizando exclusivamente os endpoints e requisições JSF/PrimeFaces já existentes.
 
-## Arquivos do Projeto
+## Instalação no Tampermonkey (Edge Desktop e Edge Android)
 
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.1`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
-- `CHANGELOG.md` — Histórico de versões e alterações do projeto.
-- `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).
-- `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
-  - `mocks/login.html` — Estrutura da tela de autenticação (`login.jsf` / `loginSessaoExpirada.jsf`).
-  - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
-  - `mocks/subpaginaAposentadoria.html` — Estrutura da ficha de subpágina (`#formulario:divCabecalho` + `fieldset.fieldsetFicha`).
-  - `mocks/pesquisarFuncFreqPonto.html` — Tabela de registros do Relógio de Ponto.
-  - `mocks/resumoBancoHorasResolucao2018.html` — Resumo do Banco de Horas (GET inicial).
-  - `mocks/resumoBancoHorasResolucao2018_dlgBanco.xml` — `<partial-response>` AJAX do diálogo `formulario:dlgBanco`.
-  - `mocks/pesquisarFolhaContracheque.html` — Lista de contracheques (inclui `data-rk` e botão `#formulario:j_idt421` mapeados para a V2).
-  - `mocks/preview.html` — Ambiente local de preview da Home com 5 cenários interativos.
-  - `mocks/preview-subpagina.html` — Ambiente local de preview de subpágina (botão Início + Perfil Slim).
-  - `mocks/preview-login.html` — Ambiente local de preview da tela de login responsiva.
+1. Baixe o arquivo `dashboard-portal-tcemg.user.js`.
+2. Abra o painel do **Tampermonkey** e acesse a aba **Utilitários** (*Utilities*).
+3. Na opção **Importar do arquivo** (*Import from file*), clique em **Escolher arquivo** (*Choose File*) e selecione o `dashboard-portal-tcemg.user.js` baixado.
+4. Confirme a instalação e acesse o Portal do Servidor (`https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf`).
 
-## Instalação no Tampermonkey (Edge / Chrome)
-
-1. Abra o painel do **Tampermonkey** e clique em **Criar novo script**.
-2. Substitua todo o conteúdo pelo código de `dashboard-portal-tcemg.user.js`.
-3. Salve (`Ctrl + S`) e acesse a página inicial do Portal do Servidor após o login.
+> **Dica (Foto do Microsoft 365 no Edge Android):** se a foto corporativa do O365 ainda não aparecer no celular, abra `https://tcemggovbr-my.sharepoint.com` uma única vez no Edge Android para gravar o cookie de sessão SSO — depois disso ela fica em cache local por 7 dias.
 
 ## O que a V1 entrega
 
@@ -98,3 +84,20 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - **Distribuição facilitada e auto-update:** empacotamento/publicação para instalação simplificada e atualizações automáticas (avaliando `@updateURL`/`@downloadURL` via GitHub, Extensão Microsoft Edge MV3 e/ou abordagem mobile).
 - **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
 - **Alertas avançados e indicadores históricos.**
+
+## Arquivos do Projeto
+
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.1`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
+- `CHANGELOG.md` — Histórico de versões e alterações do projeto.
+- `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).
+- `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
+  - `mocks/login.html` — Estrutura da tela de autenticação (`login.jsf` / `loginSessaoExpirada.jsf`).
+  - `mocks/paginaPrincipalPortal.html` — Estrutura da Home (`.imagemFicha`, `.dadosFicha`, `.ui-panel`).
+  - `mocks/subpaginaAposentadoria.html` — Estrutura da ficha de subpágina (`#formulario:divCabecalho` + `fieldset.fieldsetFicha`).
+  - `mocks/pesquisarFuncFreqPonto.html` — Tabela de registros do Relógio de Ponto.
+  - `mocks/resumoBancoHorasResolucao2018.html` — Resumo do Banco de Horas (GET inicial).
+  - `mocks/resumoBancoHorasResolucao2018_dlgBanco.xml` — `<partial-response>` AJAX do diálogo `formulario:dlgBanco`.
+  - `mocks/pesquisarFolhaContracheque.html` — Lista de contracheques (inclui `data-rk` e botão `#formulario:j_idt421` mapeados para a V2).
+  - `mocks/preview.html` — Ambiente local de preview da Home com 5 cenários interativos (suporta `?clean=1`).
+  - `mocks/preview-subpagina.html` — Ambiente local de preview de subpágina (botão Início + Perfil Slim; suporta `?clean=1`).
+  - `mocks/preview-login.html` — Ambiente local de preview da tela de login responsiva (suporta `?clean=1`).
