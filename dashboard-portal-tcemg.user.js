@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.5.1
+// @version      1.6.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -34,6 +34,70 @@
     ) {
         return;
     }
+
+    /* =========================================================================
+       1B. PONTE DE AMBIENTE (Extensão MV3 vs. Userscript Tampermonkey)
+    ========================================================================= */
+
+    const RuntimeBridge = {
+        isExtension:
+            typeof chrome !== 'undefined' &&
+            Boolean(chrome.runtime && chrome.runtime.id && chrome.runtime.sendMessage),
+
+        sendMessage(message) {
+            return new Promise((resolve) => {
+                if (!RuntimeBridge.isExtension) {
+                    resolve(null);
+                    return;
+                }
+                try {
+                    chrome.runtime.sendMessage(message, (response) => {
+                        if (chrome.runtime.lastError) {
+                            resolve(null);
+                            return;
+                        }
+                        resolve(response || null);
+                    });
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        },
+
+        syncBackground(payload) {
+            if (!RuntimeBridge.isExtension) return;
+            RuntimeBridge.sendMessage({
+                type: 'TCEMG_SYNC_STATE',
+                payload
+            });
+        },
+
+        sincronizarJornadaBackground() {
+            if (!RuntimeBridge.isExtension || state.ponto.loading || state.ponto.error) return;
+            const agora = new Date();
+            const j = Domain.calcularJornada(
+                state.ponto.registros,
+                agora,
+                state.jornadaDiariaMinutos
+            );
+            const segAte630 = Math.max(
+                0,
+                CONFIG.limiarAvisoIntervaloMinutos * 60 - j.segundosTrabalhados
+            );
+            const horario630Ms =
+                j.registroAberto && segAte630 > 0 ? agora.getTime() + segAte630 * 1000 : null;
+
+            RuntimeBridge.syncBackground({
+                jornadaDiariaMinutos: state.jornadaDiariaMinutos,
+                prefs: state.notifPrefs,
+                jornada: {
+                    registroAberto: Boolean(j.registroAberto),
+                    saidaPrevistaMs: j.saidaPrevista ? j.saidaPrevista.getTime() : null,
+                    horario630Ms
+                }
+            });
+        }
+    };
 
     const CONFIG = {
         jornadaDiariaMinutos: 360, // 6h padrão (configurável na UI e persistido em localStorage)
@@ -781,25 +845,36 @@
             }
 
             let entregueOS = false;
-            const gmNotify = Notifier.getGmNotify();
 
-            if (gmNotify) {
-                try {
-                    gmNotify({
-                        title,
-                        text: body,
-                        timeout: 8000,
-                        onclick: () => {
-                            try {
-                                window.focus();
-                            } catch (_) {
-                                // Ignora se bloqueado
+            if (RuntimeBridge.isExtension) {
+                RuntimeBridge.sendMessage({
+                    type: 'TCEMG_NOTIFY',
+                    key,
+                    title,
+                    body,
+                    force
+                });
+                entregueOS = true;
+            } else {
+                const gmNotify = Notifier.getGmNotify();
+                if (gmNotify) {
+                    try {
+                        gmNotify({
+                            title,
+                            text: body,
+                            timeout: 8000,
+                            onclick: () => {
+                                try {
+                                    window.focus();
+                                } catch (_) {
+                                    // Ignora se bloqueado
+                                }
                             }
-                        }
-                    });
-                    entregueOS = true;
-                } catch (_) {
-                    entregueOS = false;
+                        });
+                        entregueOS = true;
+                    } catch (_) {
+                        entregueOS = false;
+                    }
                 }
             }
 
@@ -1096,9 +1171,27 @@
         },
 
         async buscarRemota(email) {
+            if (!email) return null;
+
+            // Em modo Extensão MV3, usa o Service Worker com host_permissions (sem GM_xmlhttpRequest)
+            if (RuntimeBridge.isExtension) {
+                const resp = await RuntimeBridge.sendMessage({
+                    type: 'TCEMG_FETCH_M365_PHOTO',
+                    email
+                });
+                const dataUrl =
+                    resp && typeof resp.dataUrl === 'string' && resp.dataUrl.startsWith('data:image/')
+                        ? resp.dataUrl
+                        : null;
+                if (dataUrl) {
+                    M365Photo.salvarCache(email, dataUrl);
+                }
+                return dataUrl;
+            }
+
             const gmXhr = M365Photo.getGmXhr();
-            if (!gmXhr || !email) {
-                console.debug('[TCEMG M365Photo] Indisponível:', { temGmXhr: Boolean(gmXhr), email });
+            if (!gmXhr) {
+                console.debug('[TCEMG M365Photo] Indisponível:', { temGmXhr: false, email });
                 return null;
             }
 
@@ -2840,7 +2933,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>Dashboard Portal do Servidor · v1.5</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.6</span>
             </div>
         `;
 
@@ -2998,6 +3091,7 @@
         if (/sess[ãa]o expirada/i.test(msg)) {
             state.sessaoExpirada = true;
             pararPollings();
+            RuntimeBridge.syncBackground({ sessaoExpirada: true });
             Notifier.notificarSessaoExpirada();
             return true;
         }
@@ -3015,6 +3109,7 @@
                 state.ponto.registros = await PortalClient.carregarPonto();
                 state.ponto.error = null;
                 state.ultimaAtualizacao = new Date();
+                RuntimeBridge.sincronizarJornadaBackground();
             } catch (err) {
                 tratarErroSessao(err);
                 if (!silencioso) {
@@ -3062,6 +3157,12 @@
                 state.contracheque.error = null;
                 state.ultimaAtualizacao = new Date();
                 Notifier.avaliarContracheque(state.contracheque.data);
+                if (state.contracheque.data?.ultimo?.codigo) {
+                    RuntimeBridge.syncBackground({
+                        ultimoContrachequeCodigo: state.contracheque.data.ultimo.codigo,
+                        prefs: state.notifPrefs
+                    });
+                }
             } catch (err) {
                 tratarErroSessao(err);
                 if (!silencioso) {
@@ -3134,6 +3235,7 @@
                         );
                     });
                     atualizarCardJornada();
+                    RuntimeBridge.sincronizarJornadaBackground();
                 }
                 return;
             }
@@ -3177,6 +3279,7 @@
 
             state.notifPrefs[chave] = cb.checked;
             Notifier.salvarPrefs();
+            RuntimeBridge.syncBackground({ prefs: state.notifPrefs });
             atualizarUINotificacoes();
 
             if (chave === 'tabTitle') {

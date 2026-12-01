@@ -1,0 +1,13 @@
+// ==UserScript==
+// @name         Dashboard Portal do Servidor TCEMG
+// @namespace    tcemg.portalservidor.dashboard
+// @version      1.6.0
+// @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
+// @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
+// @grant        GM_notification
+// @grant        GM_xmlhttpRequest
+// @grant        window.focus
+// @connect      tcemggovbr-my.sharepoint.com
+// @connect      tcemggovbr.sharepoint.com
+// @run-at       document-idle
+// ==/UserScript==

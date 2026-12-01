@@ -4,6 +4,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] - 2026-11-30
+
+### Adicionado
+- **Extensão oficial Manifest V3 para Microsoft Edge** (`src/extension/manifest.json`, `src/extension/background.js`) pronta para publicação na Microsoft Edge Add-ons Store em modo **Hidden (Oculto)** com atualização automática.
+- **Arquitetura de base única compartilhada (`src/dashboard-core.js` + `scripts/build.cjs`):** gera a partir do mesmo código-fonte tanto o userscript autocontido (`dashboard-portal-tcemg.user.js`) quanto a extensão MV3 (`dist/edge-extension/` e `.zip` pronto para upload no Partner Center).
+- **Notificações em segundo plano mesmo com a aba fechada:** Service Worker MV3 usando `chrome.alarms` + `chrome.notifications` (alarmes precisos de fim de jornada, aviso prévio de 10 min e intervalo de 6h30 + polling leve de Ponto a cada 15 min e Contracheque/13º a cada 30 min, pausados automaticamente se a sessão expirar).
+- **Clique no ícone da barra do Edge:** abre imediatamente uma nova aba no Portal do Servidor.
+- **Ícone original** inspirado em duas figuras geométricas formando um coração em paleta bordô institucional (`assets/icons/icon-{16,32,48,128,300}.png`).
+- **Política de Privacidade (`PRIVACY.md`)** e **Guia de Submissão na Edge Store (`docs/EDGE_STORE_SUBMISSION.md`)**.
+
 ## [1.5.1] - 2026-11-28
 
 ### Melhorado
