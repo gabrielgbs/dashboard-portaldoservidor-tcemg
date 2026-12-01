@@ -2,14 +2,22 @@
 
 Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tampermonkey)** — gerados a partir da mesma base de código — que transformam o **Portal do Servidor do TCEMG** em uma experiência moderna, responsiva e integrada ao sistema original, reutilizando exclusivamente os endpoints JSF/PrimeFaces já existentes.
 
-## Instalação como Extensão do Microsoft Edge (Local / Desenvolvimento)
+## Instalação como Extensão do Microsoft Edge (Recomendado)
+
+1. Acesse diretamente a página da extensão na **Microsoft Edge Add-ons Store** (publicação em modo *Hidden*, acessível apenas por link direto):
+   **[Instalar Dashboard Portal do Servidor TCE-MG no Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/dgkdffnhoianjfplkgjagifhljdfpaan)**
+2. Clique em **Obter** (*Get*) e confirme **Adicionar extensão**.
+3. Clique no ícone da extensão na barra do Edge para abrir uma nova aba direto no Portal do Servidor — com **atualizações automáticas** e **notificações em segundo plano** mesmo com a aba fechada.
+
+<details>
+<summary><strong>Instalação local / modo desenvolvedor (Edge)</strong></summary>
 
 1. Clone ou baixe este repositório e execute `node scripts/build.cjs` na raiz do projeto (gera `dist/edge-extension/` e o `.zip` de distribuição).
 2. No Microsoft Edge, abra `edge://extensions/` e ative o **Modo de desenvolvedor**.
 3. Clique em **Carregar sem pacote** (*Load unpacked*) e selecione a pasta `dist/edge-extension`.
-4. Clique no ícone da extensão na barra do Edge para abrir uma nova aba direto no Portal do Servidor (com suporte a notificações em segundo plano mesmo com a aba fechada).
 
-*(Para publicação na Microsoft Edge Add-ons Store em modo Oculto/Hidden, consulte `docs/EDGE_STORE_SUBMISSION.md` e `PRIVACY.md`.)*
+*(Para detalhes de publicação e atualização no Partner Center, consulte `docs/EDGE_STORE_SUBMISSION.md` e `PRIVACY.md`.)*
+</details>
 
 ## Instalação via Tampermonkey (Edge Desktop, Edge Android e Safari iOS)
 
@@ -90,7 +98,6 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 
 ## Roadmap / Melhorias Futuras
 
-- **Link da Microsoft Edge Add-ons Store (modo Hidden):** adicionar o link direto de instalação em 1 clique no README assim que a certificação da loja for concluída.
 - **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
 - **Alertas avançados e indicadores históricos.**
 

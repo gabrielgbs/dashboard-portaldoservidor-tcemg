@@ -2,6 +2,9 @@
 
 Este guia resume como testar a extensão localmente e publicá-la na **Microsoft Edge Add-ons Store** em modo **Hidden (Oculto)** — ficando acessível **apenas por link direto** (fora das buscas públicas) e com **atualização automática**.
 
+- **URL publicada (modo Hidden):** https://microsoftedge.microsoft.com/addons/detail/dgkdffnhoianjfplkgjagifhljdfpaan
+- **Extension ID:** `dgkdffnhoianjfplkgjagifhljdfpaan`
+
 ---
 
 ## 1. Gerar o pacote da extensão
