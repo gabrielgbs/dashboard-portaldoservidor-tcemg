@@ -2,16 +2,14 @@
 
 Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tampermonkey)** — gerados a partir da mesma base de código — que transformam o **Portal do Servidor do TCEMG** em uma experiência moderna, responsiva e integrada ao sistema original, reutilizando exclusivamente os endpoints JSF/PrimeFaces já existentes.
 
-## Instalação como Extensão do Microsoft Edge (Recomendado)
+## Instalação como Extensão do Microsoft Edge (Local / Desenvolvimento)
 
-### Opção 1 — Microsoft Edge Add-ons Store (modo Oculto / auto-update)
-- Pacote pronto para publicação em modo **Hidden** (acessível apenas via link direto, fora das buscas públicas) com **atualização automática**. Veja o guia completo em `docs/EDGE_STORE_SUBMISSION.md` e a política em `PRIVACY.md`.
-
-### Opção 2 — Carregar localmente no Edge (Desenvolvimento / Teste)
-1. Gere o pacote executando `node scripts/build.cjs` na raiz do projeto.
-2. Abra `edge://extensions/`, ative o **Modo de desenvolvedor** e clique em **Carregar sem pacote** (*Load unpacked*).
-3. Selecione a pasta `dist/edge-extension`.
+1. Clone ou baixe este repositório e execute `node scripts/build.cjs` na raiz do projeto (gera `dist/edge-extension/` e o `.zip` de distribuição).
+2. No Microsoft Edge, abra `edge://extensions/` e ative o **Modo de desenvolvedor**.
+3. Clique em **Carregar sem pacote** (*Load unpacked*) e selecione a pasta `dist/edge-extension`.
 4. Clique no ícone da extensão na barra do Edge para abrir uma nova aba direto no Portal do Servidor (com suporte a notificações em segundo plano mesmo com a aba fechada).
+
+*(Para publicação na Microsoft Edge Add-ons Store em modo Oculto/Hidden, consulte `docs/EDGE_STORE_SUBMISSION.md` e `PRIVACY.md`.)*
 
 ## Instalação via Tampermonkey (Edge Desktop, Edge Android e Safari iOS)
 
@@ -92,7 +90,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 
 ## Roadmap / Melhorias Futuras
 
-- **Distribuição facilitada e auto-update:** empacotamento/publicação para instalação simplificada e atualizações automáticas (avaliando `@updateURL`/`@downloadURL` via GitHub, Extensão Microsoft Edge MV3 e/ou abordagem mobile).
+- **Link da Microsoft Edge Add-ons Store (modo Hidden):** adicionar o link direto de instalação em 1 clique no README assim que a certificação da loja for concluída.
 - **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
 - **Alertas avançados e indicadores históricos.**
 
