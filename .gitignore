@@ -9,6 +9,9 @@ desktop.ini
 *.swp
 *.swo
 
+# Build output
+dist/
+
 # Logs & temp
 *.log
 tmp/

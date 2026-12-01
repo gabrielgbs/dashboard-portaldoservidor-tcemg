@@ -1,8 +1,19 @@
 # Dashboard Portal do Servidor TCEMG
 
-Userscript autocontido (Tampermonkey) que transforma a página inicial do **Portal do Servidor do TCEMG** (`paginaPrincipalPortal.jsf`) em um dashboard corporativo moderno, responsivo e integrado ao sistema original — reutilizando exclusivamente os endpoints e requisições JSF/PrimeFaces já existentes.
+Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tampermonkey)** — gerados a partir da mesma base de código — que transformam o **Portal do Servidor do TCEMG** em uma experiência moderna, responsiva e integrada ao sistema original, reutilizando exclusivamente os endpoints JSF/PrimeFaces já existentes.
 
-## Instalação no Tampermonkey (Edge Desktop e Edge Android)
+## Instalação como Extensão do Microsoft Edge (Recomendado)
+
+### Opção 1 — Microsoft Edge Add-ons Store (modo Oculto / auto-update)
+- Pacote pronto para publicação em modo **Hidden** (acessível apenas via link direto, fora das buscas públicas) com **atualização automática**. Veja o guia completo em `docs/EDGE_STORE_SUBMISSION.md` e a política em `PRIVACY.md`.
+
+### Opção 2 — Carregar localmente no Edge (Desenvolvimento / Teste)
+1. Gere o pacote executando `node scripts/build.cjs` na raiz do projeto.
+2. Abra `edge://extensions/`, ative o **Modo de desenvolvedor** e clique em **Carregar sem pacote** (*Load unpacked*).
+3. Selecione a pasta `dist/edge-extension`.
+4. Clique no ícone da extensão na barra do Edge para abrir uma nova aba direto no Portal do Servidor (com suporte a notificações em segundo plano mesmo com a aba fechada).
+
+## Instalação via Tampermonkey (Edge Desktop, Edge Android e Safari iOS)
 
 1. Baixe o arquivo `dashboard-portal-tcemg.user.js`.
 2. Abra o painel do **Tampermonkey** e acesse a aba **Utilitários** (*Utilities*).
@@ -87,7 +98,13 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 
 ## Arquivos do Projeto
 
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido (`v1.5.1`) pronto para instalar no Tampermonkey (Edge/Chrome/Chromium). Atua em `/sightWebPortal/*` (Login responsivo, Dashboard completo com foto M365 e notificações desktop na Home, e Botão Início + Perfil Slim nas demais telas).
+- `src/dashboard-core.js` — Código-fonte único compartilhado entre a Extensão Edge MV3 e o Userscript (com `RuntimeBridge` automática).
+- `src/extension/manifest.json` e `src/extension/background.js` — Manifest V3 e Service Worker (clique no ícone abre nova aba, `chrome.alarms`, `chrome.notifications` com aba fechada e proxy M365).
+- `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
+- `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
+- `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.6.0`), pronto para Tampermonkey.
+- `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).
 - `mocks/` — Capturas estruturais **sanitizadas** (sem dados pessoais reais) dos endpoints do portal, usadas como referência técnica e base de testes offline:
