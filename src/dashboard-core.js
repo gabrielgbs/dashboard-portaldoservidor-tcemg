@@ -1078,20 +1078,26 @@
             return /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) ? email : null;
         },
 
-        lerCache(email) {
+        lerCacheEntrada(email) {
             if (!email) return null;
             const cached = Storage.getJson(CONFIG.storageKeys.m365Photo, null);
             if (!cached || cached.email !== email || !cached.dataUrl) return null;
-            if (Date.now() - (cached.ts || 0) > CONFIG.m365.cacheTtlMs) return null;
-            return cached.dataUrl;
+            const ts = typeof cached.ts === 'number' ? cached.ts : 0;
+            const fresh = Date.now() - ts <= CONFIG.m365.cacheTtlMs;
+            return { dataUrl: cached.dataUrl, ts, fresh };
         },
 
-        salvarCache(email, dataUrl) {
+        // Retorna a foto salva mesmo após o TTL (Stale-While-Revalidate: fallback permanente no storage local)
+        lerCache(email) {
+            return M365Photo.lerCacheEntrada(email)?.dataUrl || null;
+        },
+
+        salvarCache(email, dataUrl, ts = Date.now()) {
             if (!email || !dataUrl || dataUrl.length > 450000) return;
             Storage.setJson(CONFIG.storageKeys.m365Photo, {
                 email,
                 dataUrl,
-                ts: Date.now()
+                ts
             });
         },
 
@@ -1193,11 +1199,13 @@
             const email = M365Photo.extrairEmailUsuario();
             if (!email) return null;
 
-            if (!forceRefresh) {
-                const cached = M365Photo.lerCache(email);
-                if (cached) return cached;
+            const entrada = M365Photo.lerCacheEntrada(email);
+            if (!forceRefresh && entrada?.fresh) {
+                return entrada.dataUrl;
             }
-            return M365Photo.buscarRemota(email);
+            const remota = await M365Photo.buscarRemota(email);
+            // Stale-While-Revalidate: se falhar (ex.: 401 no Android), mantém a última foto O365 salva
+            return remota || entrada?.dataUrl || null;
         },
 
         aplicarNoElemento(avatarEl, dataUrl, nome) {
@@ -1205,7 +1213,7 @@
             avatarEl.classList.add('is-m365');
             const imgAtual = avatarEl.querySelector('img');
             if (imgAtual) {
-                imgAtual.src = dataUrl;
+                if (imgAtual.src !== dataUrl) imgAtual.src = dataUrl;
             } else {
                 const img = document.createElement('img');
                 img.src = dataUrl;
@@ -1217,9 +1225,39 @@
 
         async enriquecerAvatar(avatarEl, nome, { forceRefresh = false } = {}) {
             if (!avatarEl) return;
-            const dataUrl = await M365Photo.obterDataUrl({ forceRefresh });
-            if (dataUrl) {
-                M365Photo.aplicarNoElemento(avatarEl, dataUrl, nome);
+            const email = M365Photo.extrairEmailUsuario();
+            if (!email) return;
+
+            let entrada = M365Photo.lerCacheEntrada(email);
+
+            // Em modo Extensão MV3, recupera backup persistente do chrome.storage.local se localStorage foi limpo
+            if (!entrada && RuntimeBridge.isExtension) {
+                const backup = await RuntimeBridge.sendMessage({
+                    type: 'TCEMG_GET_CACHED_M365_PHOTO',
+                    email
+                });
+                if (backup?.dataUrl) {
+                    const ts = typeof backup.ts === 'number' ? backup.ts : 0;
+                    M365Photo.salvarCache(email, backup.dataUrl, ts);
+                    entrada = {
+                        dataUrl: backup.dataUrl,
+                        ts,
+                        fresh: Date.now() - ts <= CONFIG.m365.cacheTtlMs
+                    };
+                }
+            }
+
+            // Aplica imediatamente a foto em cache (mesmo vencida, evitando regressão para SIGESP)
+            if (entrada?.dataUrl) {
+                M365Photo.aplicarNoElemento(avatarEl, entrada.dataUrl, nome);
+            }
+
+            // Revalida silenciosamente em background se estiver vencida, ausente ou em refresh manual
+            if (!entrada || !entrada.fresh || forceRefresh) {
+                const novaDataUrl = await M365Photo.buscarRemota(email);
+                if (novaDataUrl) {
+                    M365Photo.aplicarNoElemento(avatarEl, novaDataUrl, nome);
+                }
             }
         }
     };

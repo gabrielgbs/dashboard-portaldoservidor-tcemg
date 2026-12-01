@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dashboard Portal do Servidor TCE-MG",
   "short_name": "Portal TCEMG",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Extensão não oficial para o Portal do Servidor TCE-MG com dashboard, alertas de jornada/banco/contracheque e login responsivo.",
   "icons": {
     "16": "icons/icon-16.png",

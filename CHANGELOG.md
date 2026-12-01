@@ -4,6 +4,11 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.6.1] - 2026-11-30
+
+### Melhorado
+- **Cache persistente (*Stale-While-Revalidate*) da foto do Microsoft 365:** a última foto válida do O365 agora fica salva permanentemente como fallback local (`localStorage` + espelhada em `chrome.storage.local` na extensão). Se a sessão do SharePoint expirar (muito comum no Edge Android), a foto salva continua sendo exibida sem regredir para a foto do SIGESP, revalidando silenciosamente em segundo plano a cada 7 dias ou ao clicar em **Atualizar**.
+
 ## [1.6.0] - 2026-11-30
 
 ### Adicionado

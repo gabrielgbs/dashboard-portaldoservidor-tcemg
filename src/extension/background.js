@@ -31,6 +31,7 @@ const ALARMS = {
 
 const STORAGE_KEY = 'tcemg_ext_state_v1';
 const SENT_KEY = 'tcemg_ext_notif_sent_v1';
+const M365_PHOTO_KEY = 'tcemg_ext_m365_photo_v1';
 const AVISO_PREVIO_MIN = 10;
 const LIMIAR_INTERVALO_MIN = 390; // 6h30
 
@@ -460,6 +461,21 @@ async function executarVerificacaoContrachequeBg() {
    PROXY DA FOTO MICROSOFT 365 (SharePoint com fallback)
 ============================================================================ */
 
+async function lerFotoM365Cache(email) {
+    if (!email) return null;
+    const res = await chrome.storage.local.get(M365_PHOTO_KEY);
+    const cached = res[M365_PHOTO_KEY];
+    if (!cached || cached.email !== email || !cached.dataUrl) return null;
+    return { dataUrl: cached.dataUrl, ts: cached.ts || 0 };
+}
+
+async function salvarFotoM365Cache(email, dataUrl) {
+    if (!email || !dataUrl || dataUrl.length > 450000) return;
+    await chrome.storage.local.set({
+        [M365_PHOTO_KEY]: { email, dataUrl, ts: Date.now() }
+    });
+}
+
 async function buscarFotoM365(email) {
     if (!email || !/^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
         return null;
@@ -481,7 +497,9 @@ async function buscarFotoM365(email) {
             if (!buffer || buffer.byteLength <= 500) continue;
 
             const b64 = arrayBufferToBase64(buffer);
-            return `data:${ct};base64,${b64}`;
+            const dataUrl = `data:${ct};base64,${b64}`;
+            await salvarFotoM365Cache(email, dataUrl);
+            return dataUrl;
         } catch (_) {
             // Tenta próximo subdomínio SharePoint
         }
@@ -541,6 +559,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         buscarFotoM365(message.email)
             .then((dataUrl) => sendResponse({ dataUrl }))
             .catch(() => sendResponse({ dataUrl: null }));
+        return true;
+    }
+
+    if (message.type === 'TCEMG_GET_CACHED_M365_PHOTO') {
+        lerFotoM365Cache(message.email)
+            .then((cached) => sendResponse(cached || { dataUrl: null, ts: 0 }))
+            .catch(() => sendResponse({ dataUrl: null, ts: 0 }));
         return true;
     }
 
