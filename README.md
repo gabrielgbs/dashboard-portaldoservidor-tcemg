@@ -18,11 +18,11 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 3. Na opção **Importar do arquivo** (*Import from file*), clique em **Escolher arquivo** (*Choose File*) e selecione o `dashboard-portal-tcemg.user.js` baixado.
 4. Confirme a instalação e acesse o Portal do Servidor (`https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf`).
 
-> **Dica (Foto do Microsoft 365 no Edge Android):** se a foto corporativa do O365 ainda não aparecer no celular, abra `https://tcemggovbr-my.sharepoint.com` uma única vez no Edge Android para gravar o cookie de sessão SSO — depois disso ela fica em cache local por 7 dias.
+> **Dica (Foto do Microsoft 365 no Edge Android):** se a foto corporativa do O365 ainda não aparecer no celular, abra `https://tcemggovbr-my.sharepoint.com` uma única vez no Edge Android para gravar o cookie de sessão SSO — depois disso ela fica salva permanentemente em cache local (*Stale-While-Revalidate*), sem regredir para a foto do SIGESP mesmo quando a sessão do SharePoint expirar.
 
 ## O que a V1 entrega
 
-- **Card Perfil (Hero):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, inferida pelo login `<usuario>@tce.mg.gov.br` com cache de 7 dias e fallback silencioso para a foto original do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação lidos diretamente da ficha original sem modificá-la, além dos botões 🔔, **Atualizar** e **Mostrar/Ocultar ficha** (inicia oculta por padrão).
+- **Card Perfil (Hero) com Gaveta Expansível:** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, cache persistente *Stale-While-Revalidate* para evitar regressão no Edge Android e fallback silencioso para a foto do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação, botões 🔔, **Atualizar** e **Ver dados completos / Ocultar detalhes**. O card legado do SIGESP fica oculto permanentemente e todos os seus campos preenchidos são exibidos em uma gaveta interna organizada em **Dados Funcionais** e **Dados Pessoais** (com **CPF mascarado por padrão** e botão 👁 para revelar, além do seletor nativo *"Disponibilizar dia e mês de aniversário na Intranet"* realocado discretamente no rodapé da gaveta).
 - **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual.
 - **Card Jornada de Hoje:**
   - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
@@ -47,7 +47,7 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 - **Tela de Login Responsiva (`/sightWebPortal/login/*`):** injeção automática de `<meta name="viewport">` + card moderno alinhado ao design do dashboard (desktop e mobile), preservando 100% do formulário nativo, preenchimento automático de senhas, PrimeFaces (*Esqueci minha senha*) e Google reCAPTCHA.
 - **Navegação Global e Perfil Slim (Subpáginas):**
   - Botão **Início** visível em 1 toque na barra superior vermelha (desktop e mobile) e logo clicável, acionando o link nativo `"Meus Dados"` (com fallback direto para `paginaPrincipalPortal.jsf`).
-  - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), recolhendo a ficha antiga por padrão (com botão *Mostrar ficha* e trava automática caso exista algum controle interativo).
+  - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), ocultando permanentemente a ficha legada e oferecendo a mesma gaveta expansível (**Ver dados completos / Ocultar detalhes**, com CPF mascarado e botão 👁 — preservando trava automática caso exista algum controle interativo nativo).
 - **Responsividade (Desktop, Tablet e Mobile):** CSS Container Queries baseadas na largura útil do dashboard (independente da sidebar) + overrides do shell legado (`1040px`) garantindo escala 1:1 no mobile e ausência de cortes horizontais em larguras intermediárias.
 - **Resiliência:** Skeletons de carregamento e tratamento de erro independente por card (`Promise.allSettled`) com botão *Tentar novamente*.
 
@@ -101,7 +101,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.6.0`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.7.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

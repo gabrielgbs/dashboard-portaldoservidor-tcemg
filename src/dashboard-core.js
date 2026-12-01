@@ -348,7 +348,9 @@
         idBadge: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M15 10h3"/><path d="M15 14h3"/><path d="M7 16c.5-1.2 1.5-2 2-2s1.5.8 2 2"/></svg>',
         chevronDown: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
         bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
-        home: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>'
+        home: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
+        eye: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+        eyeOff: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
     };
 
     /* =========================================================================
@@ -456,26 +458,74 @@
             const dadosEl = rootDoc.querySelector('.dadosFicha');
 
             const campos = {};
+            const listaCampos = [];
 
             if (dadosEl) {
                 // Pares de cabeçalho grande (Nome, Matrícula)
                 dadosEl.querySelectorAll('.cabecalhoFuncionarioNegritoGrande').forEach((labelEl) => {
-                    const chave = labelEl.textContent.replace(':', '').trim().toLowerCase();
+                    const rotulo = labelEl.textContent.replace(/:\s*$/, '').trim();
+                    const chave = rotulo.toLowerCase();
                     const valorEl = labelEl.nextElementSibling;
                     if (chave && valorEl) {
-                        campos[chave] = valorEl.textContent.trim();
+                        const valor = valorEl.textContent.trim();
+                        campos[chave] = valor;
                     }
                 });
 
-                // Pares de campos padrão (Lotação, Cargo Efetivo Atual, Função/Cargo Comissionado, etc.)
+                // Pares de campos padrão (todos os dados pessoais e funcionais da ficha original)
                 dadosEl.querySelectorAll('.cabecalhoFuncionarioNegrito').forEach((labelEl) => {
-                    const chave = labelEl.textContent.replace(':', '').trim().toLowerCase();
+                    const rotulo = labelEl.textContent.replace(/:\s*$/, '').trim();
+                    const chave = rotulo.toLowerCase();
                     const valorEl = labelEl.nextElementSibling;
                     if (chave && valorEl) {
-                        campos[chave] = valorEl.textContent.trim();
+                        const valor = valorEl.textContent.trim();
+                        campos[chave] = valor;
+                        if (valor) {
+                            listaCampos.push({ chave, rotulo, valor });
+                        }
                     }
                 });
             }
+
+            const chavesFuncionais = new Set([
+                'vínculo',
+                'vinculo',
+                'vínculo selecionado',
+                'vinculo selecionado',
+                'forma ingresso',
+                'ingresso',
+                'divisão',
+                'divisao',
+                'situação',
+                'situacao',
+                'lotação',
+                'lotacao',
+                'cargo efetivo atual',
+                'nome categoria funcional',
+                'cargo',
+                'função/cargo comissionado',
+                'funcao/cargo comissionado',
+                'padrão',
+                'padrao',
+                'classe',
+                'nomeação',
+                'nomeacao',
+                'posse',
+                'exercício',
+                'exercicio',
+                'escolaridade',
+                'desligado'
+            ]);
+
+            const funcionais = [];
+            const pessoais = [];
+            listaCampos.forEach((item) => {
+                if (chavesFuncionais.has(item.chave)) {
+                    funcionais.push(item);
+                } else {
+                    pessoais.push(item);
+                }
+            });
 
             const nome = campos['nome'] || 'Servidor(a) TCEMG';
             const matricula = campos['matrícula'] || campos['matricula'] || '';
@@ -497,7 +547,11 @@
                 cargoComissionado:
                     cargoComissionado && cargoComissionado !== cargoEfetivo
                         ? cargoComissionado
-                        : ''
+                        : '',
+                detalhes: {
+                    funcionais,
+                    pessoais
+                }
             };
         },
 
@@ -1409,11 +1463,159 @@
                 box-shadow: var(--tc-shadow);
                 padding: 18px 22px;
                 display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+                margin-bottom: 16px;
+            }
+
+            #${ROOT_ID} .tc-hero-top {
+                display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 20px;
                 flex-wrap: wrap;
-                margin-bottom: 16px;
+                width: 100%;
+            }
+
+            #${ROOT_ID} #tc-btn-toggle-ficha svg {
+                transition: transform 0.2s ease;
+            }
+
+            #${ROOT_ID} #tc-btn-toggle-ficha[aria-expanded="true"] svg {
+                transform: rotate(180deg);
+            }
+
+            #${ROOT_ID} .tc-details-drawer {
+                width: 100%;
+                margin-top: 16px;
+                padding-top: 16px;
+                border-top: 1px solid var(--tc-border);
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            #${ROOT_ID} .tc-details-drawer.is-collapsed {
+                display: none !important;
+            }
+
+            #${ROOT_ID} .tc-details-section-title {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--tc-brand);
+                margin-bottom: 9px;
+            }
+
+            #${ROOT_ID} .tc-details-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 10px 12px;
+            }
+
+            #${ROOT_ID} .tc-detail-item {
+                background: var(--tc-bg);
+                border: 1px solid var(--tc-border);
+                border-radius: 9px;
+                padding: 9px 12px;
+                min-width: 0;
+                transition: border-color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-detail-item:hover {
+                border-color: var(--tc-border-strong);
+            }
+
+            #${ROOT_ID} .tc-detail-label {
+                font-size: 10.5px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: var(--tc-text-muted);
+                margin-bottom: 3px;
+            }
+
+            #${ROOT_ID} .tc-detail-val {
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--tc-text);
+                word-break: break-word;
+                line-height: 1.35;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            #${ROOT_ID} .tc-cpf-val {
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.02em;
+            }
+
+            #${ROOT_ID} .tc-cpf-toggle {
+                border: 1px solid var(--tc-border);
+                background: var(--tc-surface);
+                color: var(--tc-text-secondary);
+                border-radius: 6px;
+                width: 26px;
+                height: 26px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-cpf-toggle:hover {
+                border-color: var(--tc-brand);
+                color: var(--tc-brand);
+                background: var(--tc-brand-soft);
+            }
+
+            #${ROOT_ID} .tc-aniversario-slot {
+                padding: 12px 14px;
+                background: var(--tc-bg);
+                border: 1px dashed var(--tc-border-strong);
+                border-radius: 10px;
+                font-size: 12.5px;
+                color: var(--tc-text-secondary);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            #${ROOT_ID} .tc-aniversario-slot.is-empty {
+                display: none !important;
+            }
+
+            #${ROOT_ID} .tc-aniversario-slot .divSeparadorFicha {
+                display: none !important;
+            }
+
+            #${ROOT_ID} .tc-aniversario-slot label,
+            #${ROOT_ID} .tc-aniversario-slot .ui-outputlabel {
+                font-family: inherit !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                color: var(--tc-text-secondary) !important;
+                margin: 0 !important;
+            }
+
+            #${ROOT_ID} .tc-aniversario-slot select {
+                font-family: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: var(--tc-text);
+                background: var(--tc-surface);
+                border: 1px solid var(--tc-border-strong);
+                border-radius: 7px;
+                padding: 5px 10px;
             }
 
             #${ROOT_ID} .tc-profile {
@@ -2312,7 +2514,13 @@
             @container tcemg-dash (max-width: 640px) {
                 #${ROOT_ID} .tc-hero {
                     padding: 16px;
+                    gap: 0;
+                }
+                #${ROOT_ID} .tc-hero-top {
                     gap: 14px;
+                }
+                #${ROOT_ID} .tc-details-grid {
+                    grid-template-columns: 1fr;
                 }
                 #${ROOT_ID} .tc-profile {
                     align-items: flex-start;
@@ -2383,9 +2591,136 @@
                 }
             }
 
+            /* --- Gaveta Expansível de Dados Completos (Home + Subpáginas) --- */
+            #${ROOT_ID} .tc-hero-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            #${ROOT_ID} .tc-btn-ghost[aria-expanded="true"] svg,
+            #${SLIM_ID} .tc-slim-btn[aria-expanded="true"] svg {
+                transform: rotate(180deg);
+            }
+
+            #${ROOT_ID} .tc-btn-ghost svg,
+            #${SLIM_ID} .tc-slim-btn svg {
+                transition: transform 0.2s ease;
+            }
+
+            .tc-details-drawer {
+                width: 100%;
+                margin-top: 16px;
+                padding-top: 16px;
+                border-top: 1px solid #E5E7EB;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .tc-details-drawer.is-collapsed {
+                display: none !important;
+            }
+
+            .tc-details-section-title {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: #9A1E1E;
+                margin-bottom: 10px;
+            }
+
+            .tc-details-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 10px 14px;
+            }
+
+            .tc-detail-item {
+                background: #F9FAFB;
+                border: 1px solid #ECEFF3;
+                border-radius: 9px;
+                padding: 9px 12px;
+                min-width: 0;
+            }
+
+            .tc-detail-label {
+                font-size: 10.5px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #6B7280;
+                margin-bottom: 3px;
+            }
+
+            .tc-detail-val {
+                font-size: 12.8px;
+                font-weight: 600;
+                color: #111827;
+                word-break: break-word;
+                line-height: 1.35;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .tc-cpf-val {
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.02em;
+            }
+
+            .tc-cpf-toggle {
+                border: 1px solid #E5E7EB;
+                background: #FFFFFF;
+                color: #4B5563;
+                border-radius: 6px;
+                width: 26px;
+                height: 26px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+            }
+
+            .tc-cpf-toggle:hover {
+                border-color: #9A1E1E;
+                color: #9A1E1E;
+                background: #FDF2F2;
+            }
+
+            .tc-aniversario-slot {
+                background: #F9FAFB;
+                border: 1px solid #ECEFF3;
+                border-radius: 10px;
+                padding: 12px 14px;
+                font-size: 12.5px;
+                color: #374151;
+            }
+
+            .tc-aniversario-slot.is-empty {
+                display: none !important;
+            }
+
+            .tc-aniversario-slot .ui-selectonemenu {
+                margin-top: 6px !important;
+                max-width: 100% !important;
+            }
+
             @media (max-width: 720px) {
                 #${ROOT_ID} {
                     margin: 10px 0 18px 0;
+                }
+                .tc-details-grid {
+                    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                    gap: 8px 10px;
                 }
             }
         `;
@@ -2485,6 +2820,129 @@
         `;
     }
 
+    function renderDetalhesPerfilHtml(perfil, { incluirSlotAniversario = false, colapsado = true, drawerId = 'tc-hero-drawer' } = {}) {
+        const grupos = [];
+        const renderItem = (item) => {
+            if (item.chave === 'cpf') {
+                return `
+                    <div class="tc-detail-item">
+                        <div class="tc-detail-label">${Utils.escapeHtml(item.rotulo)}</div>
+                        <div class="tc-detail-val">
+                            <span class="tc-cpf-val" data-tc-cpf-real="${Utils.escapeHtml(item.valor)}" data-tc-cpf-visible="false">•••.•••.•••-••</span>
+                            <button type="button" class="tc-cpf-toggle" data-tc-toggle-cpf aria-label="Mostrar CPF" title="Mostrar CPF">
+                                ${Icons.eye}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            return `
+                <div class="tc-detail-item">
+                    <div class="tc-detail-label">${Utils.escapeHtml(item.rotulo)}</div>
+                    <div class="tc-detail-val">${Utils.escapeHtml(item.valor)}</div>
+                </div>
+            `;
+        };
+
+        if (perfil?.detalhes?.funcionais?.length) {
+            grupos.push(`
+                <div class="tc-details-section">
+                    <div class="tc-details-section-title">Dados Funcionais</div>
+                    <div class="tc-details-grid">
+                        ${perfil.detalhes.funcionais.map(renderItem).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        if (perfil?.detalhes?.pessoais?.length) {
+            grupos.push(`
+                <div class="tc-details-section">
+                    <div class="tc-details-section-title">Dados Pessoais</div>
+                    <div class="tc-details-grid">
+                        ${perfil.detalhes.pessoais.map(renderItem).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        const slotAniversarioHtml = incluirSlotAniversario
+            ? '<div class="tc-aniversario-slot is-empty" id="tc-aniversario-slot"></div>'
+            : '';
+
+        if (grupos.length === 0 && !incluirSlotAniversario) {
+            return '';
+        }
+
+        return `
+            <div class="tc-details-drawer ${colapsado ? 'is-collapsed' : ''}" id="${Utils.escapeHtml(drawerId)}">
+                ${grupos.join('')}
+                ${slotAniversarioHtml}
+            </div>
+        `;
+    }
+
+    function alternarVisibilidadeCpf(btnEl) {
+        const container = btnEl?.closest('.tc-detail-val');
+        const valEl = container?.querySelector('[data-tc-cpf-real]');
+        if (!valEl) return;
+        const visivel = valEl.getAttribute('data-tc-cpf-visible') === 'true';
+        const novoVisivel = !visivel;
+        valEl.setAttribute('data-tc-cpf-visible', String(novoVisivel));
+        valEl.textContent = novoVisivel
+            ? valEl.getAttribute('data-tc-cpf-real') || ''
+            : '•••.•••.•••-••';
+        btnEl.innerHTML = novoVisivel ? Icons.eyeOff : Icons.eye;
+        btnEl.setAttribute('aria-label', novoVisivel ? 'Ocultar CPF' : 'Mostrar CPF');
+        btnEl.setAttribute('title', novoVisivel ? 'Ocultar CPF' : 'Mostrar CPF');
+    }
+
+    function moverControleAniversario(panelOriginal, destinoRoot) {
+        if (!panelOriginal || !destinoRoot) return;
+        const slot = destinoRoot.querySelector('#tc-aniversario-slot');
+        if (!slot) return;
+
+        const content = panelOriginal.querySelector('.ui-panel-content') || panelOriginal;
+        const dadosFicha = content.querySelector('.dadosFicha');
+        const fichaRow =
+            dadosFicha?.closest('.row') ||
+            content.querySelector('.divPrincipalFicha');
+
+        let blocoAniversario = Array.from(content.children).find(
+            (el) =>
+                el !== fichaRow &&
+                (!dadosFicha || !el.contains(dadosFicha)) &&
+                (/anivers[áa]rio/i.test(el.textContent || '') ||
+                    Boolean(el.querySelector('.ui-selectonemenu, select')))
+        );
+
+        if (!blocoAniversario) {
+            const selectEl = content.querySelector('.ui-selectonemenu, select');
+            if (selectEl && (!dadosFicha || !dadosFicha.contains(selectEl))) {
+                let cand = selectEl.parentElement;
+                while (cand && cand !== content && (!dadosFicha || !cand.contains(dadosFicha))) {
+                    if (/anivers[áa]rio/i.test(cand.textContent || '')) {
+                        blocoAniversario = cand;
+                        break;
+                    }
+                    cand = cand.parentElement;
+                }
+                if (
+                    !blocoAniversario &&
+                    selectEl.parentElement &&
+                    (!dadosFicha || !selectEl.parentElement.contains(dadosFicha))
+                ) {
+                    blocoAniversario = selectEl.parentElement;
+                }
+            }
+        }
+
+        if (blocoAniversario) {
+            slot.appendChild(blocoAniversario);
+            slot.classList.remove('is-empty');
+        }
+    }
+
     function renderHero(perfil) {
         const agora = new Date();
         const saudacao = Utils.saudacao(agora);
@@ -2501,45 +2959,52 @@
 
         return `
             <section class="tc-hero" aria-label="Perfil do Servidor">
-                <div class="tc-profile">
-                    <div class="tc-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-hero-avatar" aria-hidden="true">${avatarHtml}</div>
-                    <div class="tc-profile-info">
-                        <div class="tc-greeting">${Utils.escapeHtml(saudacao)}, ${Utils.escapeHtml(primeiroNome)}</div>
-                        <h1 class="tc-name">${Utils.escapeHtml(perfil.nome)}</h1>
-                        <div class="tc-role">
-                            ${Utils.escapeHtml(perfil.cargo)}${
-                                perfil.cargoComissionado
-                                    ? ` · ${Utils.escapeHtml(perfil.cargoComissionado)}`
-                                    : ''
-                            }
-                        </div>
-                        <div class="tc-meta-pills">
-                            ${
-                                perfil.matricula
-                                    ? `<span class="tc-pill">${Icons.idBadge} Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
-                                    : ''
-                            }
-                            ${
-                                perfil.lotacao
-                                    ? `<span class="tc-pill">${Icons.building} ${Utils.escapeHtml(perfil.lotacao)}</span>`
-                                    : ''
-                            }
+                <div class="tc-hero-top">
+                    <div class="tc-profile">
+                        <div class="tc-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-hero-avatar" aria-hidden="true">${avatarHtml}</div>
+                        <div class="tc-profile-info">
+                            <div class="tc-greeting">${Utils.escapeHtml(saudacao)}, ${Utils.escapeHtml(primeiroNome)}</div>
+                            <h1 class="tc-name">${Utils.escapeHtml(perfil.nome)}</h1>
+                            <div class="tc-role">
+                                ${Utils.escapeHtml(perfil.cargo)}${
+                                    perfil.cargoComissionado
+                                        ? ` · ${Utils.escapeHtml(perfil.cargoComissionado)}`
+                                        : ''
+                                }
+                            </div>
+                            <div class="tc-meta-pills">
+                                ${
+                                    perfil.matricula
+                                        ? `<span class="tc-pill">${Icons.idBadge} Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
+                                        : ''
+                                }
+                                ${
+                                    perfil.lotacao
+                                        ? `<span class="tc-pill">${Icons.building} ${Utils.escapeHtml(perfil.lotacao)}</span>`
+                                        : ''
+                                }
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="tc-hero-actions">
-                    <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
-                    <div class="tc-toolbar">
-                        ${renderPopoverNotificacoes()}
-                        <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
-                            ${Icons.refresh} Atualizar
-                        </button>
-                        <button type="button" class="tc-btn-ghost" id="tc-btn-toggle-ficha" aria-expanded="${String(!state.fichaRecolhida)}">
-                            ${Icons.chevronDown} ${state.fichaRecolhida ? 'Mostrar ficha' : 'Ocultar ficha'}
-                        </button>
+                    <div class="tc-hero-actions">
+                        <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
+                        <div class="tc-toolbar">
+                            ${renderPopoverNotificacoes()}
+                            <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
+                                ${Icons.refresh} Atualizar
+                            </button>
+                            <button type="button" class="tc-btn-ghost" id="tc-btn-toggle-ficha" aria-expanded="${String(!state.fichaRecolhida)}">
+                                ${Icons.chevronDown} ${state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes'}
+                            </button>
+                        </div>
                     </div>
                 </div>
+                ${renderDetalhesPerfilHtml(perfil, {
+                    incluirSlotAniversario: true,
+                    colapsado: state.fichaRecolhida,
+                    drawerId: 'tc-hero-drawer'
+                })}
             </section>
         `;
     }
@@ -2957,11 +3422,14 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.6</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.7</span>
             </div>
         `;
 
         fichaOriginalEl.before(rootEl);
+        // Oculta visualmente o painel original definitivamente (mantendo-o no DOM p/ ViewState) e realoca o dropdown de aniversário
+        fichaOriginalEl.classList.add('tcemg-ficha-hidden');
+        moverControleAniversario(fichaOriginalEl, rootEl);
         aplicarVisibilidadeFicha();
         vincularEventos();
         atualizarTodosCards();
@@ -2973,12 +3441,14 @@
     }
 
     function aplicarVisibilidadeFicha() {
-        if (!fichaOriginalEl) return;
-        fichaOriginalEl.classList.toggle('tcemg-ficha-hidden', state.fichaRecolhida);
+        const drawer = rootEl?.querySelector('#tc-hero-drawer');
+        if (drawer) {
+            drawer.classList.toggle('is-collapsed', state.fichaRecolhida);
+        }
         const btn = rootEl?.querySelector('#tc-btn-toggle-ficha');
         if (btn) {
             btn.setAttribute('aria-expanded', String(!state.fichaRecolhida));
-            btn.innerHTML = `${Icons.chevronDown} ${state.fichaRecolhida ? 'Mostrar ficha' : 'Ocultar ficha'}`;
+            btn.innerHTML = `${Icons.chevronDown} ${state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes'}`;
         }
     }
 
@@ -3281,6 +3751,12 @@
                 return;
             }
 
+            const btnCpf = event.target.closest('[data-tc-toggle-cpf]');
+            if (btnCpf) {
+                alternarVisibilidadeCpf(btnCpf);
+                return;
+            }
+
             if (event.target.closest('#tc-btn-toggle-ficha')) {
                 state.fichaRecolhida = !state.fichaRecolhida;
                 Storage.set(CONFIG.storageKeys.fichaRecolhida, state.fichaRecolhida);
@@ -3509,10 +3985,9 @@
                 border-radius: 10px;
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
                 display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 14px;
-                flex-wrap: wrap;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
                 box-sizing: border-box;
                 color: #111827;
             }
@@ -3642,6 +4117,109 @@
                 color: #FFFFFF;
             }
 
+            #${SLIM_ID} .tc-slim-top-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            #${SLIM_ID} .tc-details-drawer {
+                width: 100%;
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px solid #E5E7EB;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            #${SLIM_ID} .tc-details-drawer.is-collapsed {
+                display: none !important;
+            }
+
+            #${SLIM_ID} .tc-details-section-title {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: #9A1E1E;
+                margin-bottom: 8px;
+            }
+
+            #${SLIM_ID} .tc-details-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+                gap: 8px 12px;
+            }
+
+            #${SLIM_ID} .tc-detail-item {
+                background: #F9FAFB;
+                border: 1px solid #ECEFF3;
+                border-radius: 8px;
+                padding: 8px 11px;
+                min-width: 0;
+            }
+
+            #${SLIM_ID} .tc-detail-label {
+                font-size: 10px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #6B7280;
+                margin-bottom: 2px;
+            }
+
+            #${SLIM_ID} .tc-detail-val {
+                font-size: 12.5px;
+                font-weight: 600;
+                color: #111827;
+                word-break: break-word;
+                line-height: 1.35;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            #${SLIM_ID} .tc-cpf-toggle {
+                border: 1px solid #E5E7EB;
+                background: #FFFFFF;
+                color: #4B5563;
+                border-radius: 6px;
+                width: 24px;
+                height: 24px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+            }
+
+            #${SLIM_ID} .tc-cpf-toggle:hover {
+                border-color: #9A1E1E;
+                color: #9A1E1E;
+                background: #FDF2F2;
+            }
+
+            #${SLIM_ID} .tc-slim-btn[aria-expanded="true"] svg {
+                transform: rotate(180deg);
+            }
+
+            #${SLIM_ID} .tc-slim-btn svg {
+                transition: transform 0.2s ease;
+            }
+
+            @media (max-width: 640px) {
+                #${SLIM_ID} .tc-details-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
             body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
             .tcemg-ficha-hidden {
                 display: none !important;
@@ -3729,61 +4307,80 @@
 
         const detalhesLinha = [perfil.cargo, perfil.lotacao].filter(Boolean).join(' · ');
 
-        let recolhida = temControles
-            ? false
-            : Storage.getBoolean(CONFIG.storageKeys.fichaSubpaginaRecolhida, true);
+        const temDetalhes =
+            (perfil.detalhes?.funcionais?.length || 0) + (perfil.detalhes?.pessoais?.length || 0) > 0;
+
+        let recolhida = Storage.getBoolean(CONFIG.storageKeys.fichaSubpaginaRecolhida, true);
+
+        // Oculta visualmente a ficha antiga da subpágina definitivamente (salvo se houver inputs interativos)
+        if (!temControles) {
+            fichaWrap.classList.add('tcemg-ficha-hidden');
+            blocosVaziosCabecalho.forEach((el) => el.classList.add('tcemg-ficha-hidden'));
+        }
 
         const slimEl = document.createElement('section');
         slimEl.id = SLIM_ID;
         slimEl.setAttribute('aria-label', 'Perfil do Servidor');
         slimEl.innerHTML = `
-            <div class="tc-slim-left">
-                <div class="tc-slim-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-slim-avatar" aria-hidden="true">${avatarHtml}</div>
-                <div class="tc-slim-info">
-                    <div class="tc-slim-top">
-                        <span class="tc-slim-name">${Utils.escapeHtml(perfil.nome)}</span>
+            <div class="tc-slim-top-row">
+                <div class="tc-slim-left">
+                    <div class="tc-slim-avatar ${cachedM365 ? 'is-m365' : ''}" id="tc-slim-avatar" aria-hidden="true">${avatarHtml}</div>
+                    <div class="tc-slim-info">
+                        <div class="tc-slim-top">
+                            <span class="tc-slim-name">${Utils.escapeHtml(perfil.nome)}</span>
+                            ${
+                                perfil.matricula
+                                    ? `<span class="tc-slim-mat">Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
+                                    : ''
+                            }
+                        </div>
                         ${
-                            perfil.matricula
-                                ? `<span class="tc-slim-mat">Matrícula ${Utils.escapeHtml(perfil.matricula)}</span>`
+                            detalhesLinha
+                                ? `<div class="tc-slim-sub">${Utils.escapeHtml(detalhesLinha)}</div>`
                                 : ''
                         }
                     </div>
+                </div>
+                <div class="tc-slim-actions">
+                    <button type="button" class="tc-slim-btn is-home" data-tc-go-home>
+                        ${Icons.home} Início
+                    </button>
                     ${
-                        detalhesLinha
-                            ? `<div class="tc-slim-sub">${Utils.escapeHtml(detalhesLinha)}</div>`
+                        temDetalhes
+                            ? `<button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
+                                   ${Icons.chevronDown} ${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}
+                               </button>`
                             : ''
                     }
                 </div>
             </div>
-            <div class="tc-slim-actions">
-                <button type="button" class="tc-slim-btn is-home" data-tc-go-home>
-                    ${Icons.home} Início
-                </button>
-                ${
-                    !temControles
-                        ? `<button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
-                               ${Icons.chevronDown} ${recolhida ? 'Mostrar ficha' : 'Ocultar ficha'}
-                           </button>`
-                        : ''
-                }
-            </div>
+            ${renderDetalhesPerfilHtml(perfil, {
+                incluirSlotAniversario: false,
+                colapsado: recolhida,
+                drawerId: 'tc-slim-drawer'
+            })}
         `;
 
         const aplicarEstadoSlim = () => {
-            fichaWrap.classList.toggle('tcemg-ficha-hidden', recolhida);
-            blocosVaziosCabecalho.forEach((el) =>
-                el.classList.toggle('tcemg-ficha-hidden', recolhida)
-            );
+            const drawer = slimEl.querySelector('#tc-slim-drawer');
+            if (drawer) {
+                drawer.classList.toggle('is-collapsed', recolhida);
+            }
             const btnToggle = slimEl.querySelector('#tc-slim-toggle-ficha');
             if (btnToggle) {
                 btnToggle.setAttribute('aria-expanded', String(!recolhida));
-                btnToggle.innerHTML = `${Icons.chevronDown} ${recolhida ? 'Mostrar ficha' : 'Ocultar ficha'}`;
+                btnToggle.innerHTML = `${Icons.chevronDown} ${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}`;
             }
         };
 
         slimEl.addEventListener('click', (event) => {
             if (event.target.closest('[data-tc-go-home]')) {
                 voltarParaInicio();
+                return;
+            }
+            const btnCpf = event.target.closest('[data-tc-toggle-cpf]');
+            if (btnCpf) {
+                alternarVisibilidadeCpf(btnCpf);
                 return;
             }
             if (event.target.closest('#tc-slim-toggle-ficha')) {

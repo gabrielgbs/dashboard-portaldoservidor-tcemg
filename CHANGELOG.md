@@ -4,6 +4,14 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-11-30
+
+### Alterado
+- **Substituição definitiva da ficha cadastral antiga por gaveta expansível no Card Perfil (Home) e na Faixa Slim (Subpáginas):** o painel legado de dados pessoais do SIGESP permanece sempre oculto via CSS (preservando os campos ocultos e `ViewState` do JSF no DOM).
+- **Layout moderno e fluido de dados completos:** clicar em **Ver dados completos / Ocultar detalhes** expande a gaveta interna do próprio card, organizando automaticamente todos os campos preenchidos em **Dados Funcionais** e **Dados Pessoais** (grade responsiva adaptada para desktop e mobile).
+- **Privacidade do CPF por padrão:** o campo CPF inicia mascarado (`•••.•••.•••-••`) com botão de olho (👁) para revelar ou ocultar sob demanda.
+- **Preferência de aniversário preservada na Home:** o controle nativo *"Disponibilizar dia e mês de aniversário na Intranet"* é realocado discretamente dentro da gaveta expandida do Card Perfil (mantendo-se dentro de `<form id="formulario">` para preservar 100% do AJAX PrimeFaces).
+
 ## [1.6.1] - 2026-11-30
 
 ### Melhorado
