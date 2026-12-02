@@ -4,6 +4,17 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.8.0] - 2026-12-01
+
+### Adicionado
+- **Modal de Hierarquia da Unidade (Organograma Parcial via SISORG):** clicar no botão elevado da lotação/unidade — tanto no **Card Perfil (Home)** quanto na **Faixa Perfil Slim (Subpáginas)** — abre um modal limpo exibindo toda a cadeia hierárquica até a unidade do servidor, com nomes das unidades, chefias e fotos públicas das chefias.
+- **Descoberta automática do organograma vigente (`sisorg.tce.mg.gov.br`):** identifica automaticamente a versão mais recente do `data.js` e o prefixo das fotos a partir da página pública do SISORG (com cache local de 24h e fallback offline), funcionando também fora da rede institucional.
+- **Filtro de órgãos institucionais:** por padrão exibe os níveis com chefia física (omitindo nós institucionais como *Pleno* e *Presidência*), com checkbox no topo do modal (**Exibir órgãos institucionais**) para alternar sob demanda (preferência persistida em `localStorage`).
+- **Link direto para o SISORG completo** (`https://sisorg.tce.mg.gov.br/organograma/organograma-2025-2026/`) no rodapé do modal e aviso amigável caso a lotação não seja encontrada automaticamente.
+- **Botão `×` para fechar avisos prioritários:** permite dispensar individualmente os banners de novo contracheque (por código da folha, voltando automaticamente na próxima folha) e de Banco de Horas (por tipo, valor e mês atual, reaparecendo se o valor mudar ou virar o mês).
+- **Documentação e capturas atualizadas:** adicionadas novas capturas mockadas (`docs/screenshots/home-organograma-modal.png` e `docs/screenshots/home-dados-completos.png`) no `README.md`.
+- **Permissão adicionada:** `https://sisorg.tce.mg.gov.br/*` em `host_permissions` (`src/extension/manifest.json`), `@connect sisorg.tce.mg.gov.br` (`src/userscript-header.txt`) e documentação correspondente em `PRIVACY.md`.
+
 ## [1.7.0] - 2026-11-30
 
 ### Alterado

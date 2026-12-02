@@ -1,6 +1,6 @@
 # Política de Privacidade — Dashboard Portal do Servidor TCE-MG
 
-**Última atualização:** 30 de novembro de 2026
+**Última atualização:** 1º de dezembro de 2026
 
 A extensão **Dashboard Portal do Servidor TCE-MG** é uma ferramenta complementar, independente e não oficial, desenvolvida para melhorar a usabilidade da página do Portal do Servidor do TCE-MG (`portalservidor.tce.mg.gov.br`).
 
@@ -13,7 +13,8 @@ A extensão **Dashboard Portal do Servidor TCE-MG** é uma ferramenta complement
 ## 2. Como as Permissões São Utilizadas
 - **`https://portalservidor.tce.mg.gov.br/*`:** consulta, usando a sessão já autenticada pelo próprio usuário, as páginas internas de Relógio de Ponto, Banco de Horas e Contracheque para exibir o resumo na página inicial e disparar alertas configurados pelo usuário.
 - **`https://tcemggovbr-my.sharepoint.com/*` e `https://tcemggovbr.sharepoint.com/*`:** busca opcionalmente a foto corporativa de perfil do servidor no Microsoft 365 (usando a sessão já logada no navegador) para exibição no card de perfil. Caso indisponível, mantém a foto original do Portal.
-- **`storage`:** armazena **apenas localmente** no dispositivo do usuário suas preferências (meta de jornada diária, toggles de notificações, visibilidade da ficha, cache local da foto de perfil e controle anti-duplicidade de notificações).
+- **`https://sisorg.tce.mg.gov.br/*`:** consulta, sob demanda quando o usuário clica no nome da sua unidade/lotação, os dados públicos do organograma oficial do TCE-MG (`data.js` e fotos públicas de chefias) para exibir a cadeia hierárquica até a unidade do servidor em um modal local.
+- **`storage`:** armazena **apenas localmente** no dispositivo do usuário suas preferências (meta de jornada diária, toggles de notificações, visibilidade da ficha, cache local da foto de perfil, cache do organograma público e controle anti-duplicidade de notificações).
 - **`notifications` e `alarms`:** exibem notificações locais no sistema operacional (ex.: proximidade do fim da jornada, jornada cumprida, aviso de intervalo de 6h30, banco de horas crítico e novo contracheque), inclusive com a aba do portal fechada enquanto o navegador estiver aberto e a sessão ativa.
 
 ## 3. Exclusão de Dados
@@ -28,5 +29,5 @@ https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg
 ## Privacy Policy Summary (English — for Store Review)
 **Dashboard Portal do Servidor TCE-MG** is an unofficial, client-side productivity companion extension for employees using `portalservidor.tce.mg.gov.br`.
 - **Zero external servers / zero telemetry:** No personal data, credentials, or browsing history is ever collected or transmitted to third parties.
-- **Local-only processing:** All requests go strictly to the official portal (`portalservidor.tce.mg.gov.br`) and optionally the organization's Microsoft 365 SharePoint photo endpoint (`tcemggovbr-my.sharepoint.com` / `tcemggovbr.sharepoint.com`) using the user's existing browser session.
-- **Local storage only:** User preferences, notification deduplication keys, and an optional cached profile image are stored strictly locally in the browser (`localStorage` / `chrome.storage.local`).
+- **Local-only processing:** All requests go strictly to the official portal (`portalservidor.tce.mg.gov.br`), the public institutional org-chart site (`sisorg.tce.mg.gov.br`, on user click to display unit hierarchy and public manager photos), and optionally the organization's Microsoft 365 SharePoint photo endpoint (`tcemggovbr-my.sharepoint.com` / `tcemggovbr.sharepoint.com`) using the user's existing browser session.
+- **Local storage only:** User preferences, notification deduplication keys, public org-chart cache, and an optional cached profile image are stored strictly locally in the browser (`localStorage` / `chrome.storage.local`).

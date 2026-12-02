@@ -167,6 +167,61 @@
       const bar = document.querySelector('.mock-bar');
       if (bar) bar.style.display = 'none';
     }
+    const makeMockAvatar = (txt, bg, fg) =>
+      `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'><rect width='88' height='88' fill='${bg}'/><text x='44' y='52' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='26' fill='${fg}'>${txt}</text></svg>`)}`;
+    window.__TCEMG_MOCK_SISORG__ = {
+      updatedOn: '28/10/2026',
+      orgPageUrl: 'https://sisorg.tce.mg.gov.br/organograma/organograma-2025-2026/',
+      chart: {
+        id: '1',
+        name: 'Pleno',
+        manager_id: 'B01',
+        children: [
+          {
+            id: '2',
+            name: 'Presidência',
+            manager_id: 'presidencia',
+            children: [
+              {
+                id: '3',
+                name: 'CONSELHEIRO PRESIDENTE',
+                manager_id: 'pres_mock',
+                children: [
+                  {
+                    id: '4',
+                    name: 'Diretoria-Geral',
+                    manager_id: 'dg_mock',
+                    children: [
+                      {
+                        id: '5',
+                        name: 'SUPERINTENDÊNCIA DE GESTÃO E FINANÇAS',
+                        manager_id: 'sgf_mock',
+                        children: [
+                          {
+                            id: '6',
+                            name: 'DIRETORIA DE TECNOLOGIA Da INFORMAÇÃO',
+                            manager_id: 'dti_mock',
+                            children: []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      people: [
+        { id: 'B01', name: 'Pleno', photo: '', fields: { Template: 'unidades' } },
+        { id: 'presidencia', name: 'Presidência', photo: '', fields: { Template: 'unidades' } },
+        { id: 'pres_mock', name: 'Antônio Carlos Mendes', photo: makeMockAvatar('AM', '#FDF2F2', '#9A1E1E'), fields: { Template: 'vertical' } },
+        { id: 'dg_mock', name: 'Ricardo Henrique Oliveira', photo: makeMockAvatar('RO', '#EEF2FF', '#3730A3'), fields: { Template: 'vertical' } },
+        { id: 'sgf_mock', name: 'Patrícia Almeida Costa', photo: makeMockAvatar('PC', '#ECFDF5', '#065F46'), fields: { Template: 'vertical' } },
+        { id: 'dti_mock', name: 'Fernando Augusto Lima', photo: makeMockAvatar('FL', '#FFFBEB', '#92400E'), fields: { Template: 'vertical' } }
+      ]
+    };
   </script>
   <script src="../dashboard-portal-tcemg.user.js"></script>
 </body>

@@ -30,8 +30,8 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 
 ## O que a V1 entrega
 
-- **Card Perfil (Hero) com Gaveta Expansível:** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, cache persistente *Stale-While-Revalidate* para evitar regressão no Edge Android e fallback silencioso para a foto do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e Lotação, botões 🔔, **Atualizar** e **Ver dados completos / Ocultar detalhes**. O card legado do SIGESP fica oculto permanentemente e todos os seus campos preenchidos são exibidos em uma gaveta interna organizada em **Dados Funcionais** e **Dados Pessoais** (com **CPF mascarado por padrão** e botão 👁 para revelar, além do seletor nativo *"Disponibilizar dia e mês de aniversário na Intranet"* realocado discretamente no rodapé da gaveta).
-- **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual.
+- **Card Perfil (Hero) com Gaveta Expansível e Hierarquia da Unidade (SISORG):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, cache persistente *Stale-While-Revalidate* para evitar regressão no Edge Android e fallback silencioso para a foto do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e **Lotação clicável** (abre um modal com a cadeia hierárquica até a unidade do servidor, chefias e fotos públicas obtidas do SISORG — com opção de exibir/ocultar órgãos institucionais e link para o SISORG completo), botões 🔔, **Atualizar** e **Ver dados completos / Ocultar detalhes**. O card legado do SIGESP fica oculto permanentemente e todos os seus campos preenchidos são exibidos em uma gaveta interna organizada em **Dados Funcionais** e **Dados Pessoais** (com **CPF mascarado por padrão** e botão 👁 para revelar, além do seletor nativo *"Disponibilizar dia e mês de aniversário na Intranet"* realocado discretamente no rodapé da gaveta).
+- **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual (ou 13º salário), com **botão `×` para dispensar cada aviso individualmente** (por código da folha no contracheque e por tipo/valor/mês no Banco de Horas).
 - **Card Jornada de Hoje:**
   - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
   - Ordenação cronológica real das batidas do dia (a tabela do portal vem invertida).
@@ -55,7 +55,7 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 - **Tela de Login Responsiva (`/sightWebPortal/login/*`):** injeção automática de `<meta name="viewport">` + card moderno alinhado ao design do dashboard (desktop e mobile), preservando 100% do formulário nativo, preenchimento automático de senhas, PrimeFaces (*Esqueci minha senha*) e Google reCAPTCHA.
 - **Navegação Global e Perfil Slim (Subpáginas):**
   - Botão **Início** visível em 1 toque na barra superior vermelha (desktop e mobile) e logo clicável, acionando o link nativo `"Meus Dados"` (com fallback direto para `paginaPrincipalPortal.jsf`).
-  - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), ocultando permanentemente a ficha legada e oferecendo a mesma gaveta expansível (**Ver dados completos / Ocultar detalhes**, com CPF mascarado e botão 👁 — preservando trava automática caso exista algum controle interativo nativo).
+  - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), ocultando permanentemente a ficha legada, oferecendo **Lotação clicável** (mesmo modal de hierarquia SISORG da Home) e a mesma gaveta expansível (**Ver dados completos / Ocultar detalhes**, com CPF mascarado e botão 👁 — preservando trava automática caso exista algum controle interativo nativo).
 - **Responsividade (Desktop, Tablet e Mobile):** CSS Container Queries baseadas na largura útil do dashboard (independente da sidebar) + overrides do shell legado (`1040px`) garantindo escala 1:1 no mobile e ausência de cortes horizontais em larguras intermediárias.
 - **Resiliência:** Skeletons de carregamento e tratamento de erro independente por card (`Promise.allSettled`) com botão *Tentar novamente*.
 
@@ -88,10 +88,16 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 ### 6. Dashboard — Responsivo Mobile (393px)
 ![Dashboard mobile](docs/screenshots/home-mobile.png)
 
-### 7. Subpáginas — Botão Início + Faixa Perfil Slim
+### 7. Card Perfil — Dados Completos Expandidos (CPF Mascarado + Aniversário)
+![Card perfil expandido com dados completos e CPF mascarado](docs/screenshots/home-dados-completos.png)
+
+### 8. Hierarquia da Unidade — Modal de Organograma (SISORG)
+![Modal de hierarquia da unidade via SISORG](docs/screenshots/home-organograma-modal.png)
+
+### 9. Subpáginas — Botão Início + Faixa Perfil Slim
 ![Subpágina com perfil slim](docs/screenshots/subpagina-slim.png)
 
-### 8. Tela de Login Responsiva — Desktop e Mobile
+### 10. Tela de Login Responsiva — Desktop e Mobile
 ![Login desktop](docs/screenshots/login-desktop.png)
 
 ![Login mobile](docs/screenshots/login-mobile.png)
@@ -108,7 +114,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.7.0`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.8.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

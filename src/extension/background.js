@@ -21,6 +21,14 @@ const M365_PHOTO_URLS = [
     'https://tcemggovbr.sharepoint.com/_layouts/15/userphoto.aspx?size=L&accountname='
 ];
 
+const SISORG_ORIGIN = 'https://sisorg.tce.mg.gov.br';
+const SISORG_DEFAULTS = {
+    homeUrl: `${SISORG_ORIGIN}/`,
+    orgPageUrl: `${SISORG_ORIGIN}/organograma/organograma-2025-2026/`,
+    dataJsUrl: `${SISORG_ORIGIN}/wp-content/themes/organograma/dados_json/organograma-2025-2026/2026/outubro/28_10_2026_10_09_36/data.js`,
+    photoPrefix: `${SISORG_ORIGIN}/wp-content/uploads/organograma-2025-2026/`
+};
+
 const ALARMS = {
     POLL_PONTO: 'tcemg_poll_ponto',
     POLL_CONTRACHEQUE: 'tcemg_poll_contracheque',
@@ -508,6 +516,134 @@ async function buscarFotoM365(email) {
 }
 
 /* ============================================================================
+   PROXY SISORG (Organograma público do TCE-MG + fotos das chefias)
+============================================================================ */
+
+function normalizarUrlSisorg(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return null;
+    try {
+        const u = new URL(rawUrl, SISORG_ORIGIN);
+        if (u.origin !== SISORG_ORIGIN) return null;
+        return u.href;
+    } catch (_) {
+        return null;
+    }
+}
+
+async function buscarSisorgData() {
+    let orgPageUrl = SISORG_DEFAULTS.orgPageUrl;
+    let dataJsUrl = SISORG_DEFAULTS.dataJsUrl;
+    let photoPrefix = SISORG_DEFAULTS.photoPrefix;
+
+    // 1. Descobre dinamicamente a página do biênio vigente na home do SISORG
+    try {
+        const homeResp = await fetch(SISORG_DEFAULTS.homeUrl, {
+            method: 'GET',
+            credentials: 'omit'
+        });
+        if (homeResp.ok) {
+            const homeHtml = await homeResp.text();
+            const matchOrg = homeHtml.match(
+                /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/organograma\/organograma-[^"'\s<>]+/i
+            );
+            if (matchOrg) {
+                const candidate = normalizarUrlSisorg(
+                    matchOrg[0].endsWith('/') ? matchOrg[0] : `${matchOrg[0]}/`
+                );
+                if (candidate) orgPageUrl = candidate;
+            }
+        }
+    } catch (_) {
+        // Segue com URL padrão vigente
+    }
+
+    // 2. Extrai do HTML do organograma o data.js mais recente e o prefixo das fotos
+    try {
+        const orgResp = await fetch(orgPageUrl, {
+            method: 'GET',
+            credentials: 'omit'
+        });
+        if (orgResp.ok) {
+            const orgHtml = await orgResp.text();
+            const matchData = orgHtml.match(
+                /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/wp-content\/themes\/organograma\/dados_json\/[^"'\s<>]*data\.js/i
+            );
+            if (matchData) {
+                const candidate = normalizarUrlSisorg(matchData[0]);
+                if (candidate) dataJsUrl = candidate;
+            }
+            const matchPrefix = orgHtml.match(
+                /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/wp-content\/uploads\/organograma[^"'\s<>]*\//i
+            );
+            if (matchPrefix) {
+                const candidate = normalizarUrlSisorg(matchPrefix[0]);
+                if (candidate) photoPrefix = candidate;
+            }
+        }
+    } catch (_) {
+        // Segue com fallbacks conhecidos
+    }
+
+    // 3. Baixa o data.js (com fallback para URL padrão se a descoberta falhar)
+    const candidatos =
+        dataJsUrl === SISORG_DEFAULTS.dataJsUrl
+            ? [dataJsUrl]
+            : [dataJsUrl, SISORG_DEFAULTS.dataJsUrl];
+
+    for (const url of candidatos) {
+        try {
+            const resp = await fetch(url, {
+                method: 'GET',
+                credentials: 'omit'
+            });
+            if (!resp.ok) continue;
+            const text = await resp.text();
+            if (text && text.includes('INPUT_DATA')) {
+                return {
+                    ok: true,
+                    text,
+                    dataJsUrl: url,
+                    photoPrefix,
+                    orgPageUrl
+                };
+            }
+        } catch (_) {
+            // Tenta próximo candidato
+        }
+    }
+
+    return {
+        ok: false,
+        error: 'Não foi possível carregar o organograma do SISORG.',
+        orgPageUrl
+    };
+}
+
+async function buscarFotoSisorg(photoUrl) {
+    const safeUrl = normalizarUrlSisorg(photoUrl);
+    if (!safeUrl) return null;
+
+    try {
+        const resp = await fetch(safeUrl, {
+            method: 'GET',
+            credentials: 'omit'
+        });
+        if (!resp.ok) return null;
+
+        const ct = (resp.headers.get('content-type') || '').split(';')[0].trim();
+        if (!/^image\//i.test(ct)) return null;
+
+        const buffer = await resp.arrayBuffer();
+        if (!buffer || buffer.byteLength <= 200) return null;
+
+        const b64 = arrayBufferToBase64(buffer);
+        return `data:${ct};base64,${b64}`;
+    } catch (_) {
+        return null;
+    }
+}
+
+/* ============================================================================
    LISTENERS DO SERVICE WORKER
 ============================================================================ */
 
@@ -566,6 +702,26 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         lerFotoM365Cache(message.email)
             .then((cached) => sendResponse(cached || { dataUrl: null, ts: 0 }))
             .catch(() => sendResponse({ dataUrl: null, ts: 0 }));
+        return true;
+    }
+
+    if (message.type === 'TCEMG_FETCH_SISORG_DATA') {
+        buscarSisorgData()
+            .then((result) => sendResponse(result))
+            .catch(() =>
+                sendResponse({
+                    ok: false,
+                    error: 'Erro interno ao consultar o SISORG.',
+                    orgPageUrl: SISORG_DEFAULTS.orgPageUrl
+                })
+            );
+        return true;
+    }
+
+    if (message.type === 'TCEMG_FETCH_SISORG_PHOTO') {
+        buscarFotoSisorg(message.photoUrl)
+            .then((dataUrl) => sendResponse({ dataUrl }))
+            .catch(() => sendResponse({ dataUrl: null }));
         return true;
     }
 

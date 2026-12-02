@@ -9,8 +9,10 @@
     const ROOT_ID = 'tcemg-dash-root';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
+    const ORG_MODAL_ID = 'tcemg-org-modal';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
+    const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
     const STYLE_ID = 'tcemg-dash-styles';
 
     if (
@@ -102,6 +104,16 @@
             dominioEmail: 'tce.mg.gov.br',
             cacheTtlMs: 7 * 24 * 60 * 60 * 1000 // 7 dias (revalidado manualmente ao clicar em Atualizar)
         },
+        sisorg: {
+            origin: 'https://sisorg.tce.mg.gov.br',
+            homeUrl: 'https://sisorg.tce.mg.gov.br/',
+            orgPageUrl: 'https://sisorg.tce.mg.gov.br/organograma/organograma-2025-2026/',
+            fallbackDataJsUrl:
+                'https://sisorg.tce.mg.gov.br/wp-content/themes/organograma/dados_json/organograma-2025-2026/2026/outubro/28_10_2026_10_09_36/data.js',
+            fallbackPhotoPrefix:
+                'https://sisorg.tce.mg.gov.br/wp-content/uploads/organograma-2025-2026/',
+            cacheTtlMs: 24 * 60 * 60 * 1000 // 24h (com fallback stale se offline)
+        },
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
             fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
@@ -109,7 +121,10 @@
             notifPrefs: 'tcemg_dash_notif_prefs_v1',
             notifSent: 'tcemg_dash_notif_sent_v1',
             ultimoContrachequeCodigo: 'tcemg_dash_ultimo_contracheque_v1',
-            m365Photo: 'tcemg_dash_m365_photo_v1'
+            m365Photo: 'tcemg_dash_m365_photo_v1',
+            sisorgData: 'tcemg_dash_sisorg_data_v1',
+            sisorgShowInst: 'tcemg_dash_sisorg_show_inst_v1',
+            alertsDismissed: 'tcemg_dash_alerts_dismissed_v1'
         }
     };
 
@@ -350,7 +365,9 @@
         bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
         home: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
         eye: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-        eyeOff: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>'
+        eyeOff: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+        orgTree: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
+        close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
     };
 
     /* =========================================================================
@@ -1317,6 +1334,1135 @@
     };
 
     /* =========================================================================
+       7D. ORGANOGRAMA DA UNIDADE (SISORG — HIERARQUIA DO TOPO ATÉ A LOTAÇÃO)
+    ========================================================================= */
+
+    const SisorgOrg = {
+        photoMemCache: new Map(),
+        modalEl: null,
+        keydownBound: false,
+        modalState: {
+            aberto: false,
+            loading: false,
+            erro: null,
+            unidadeAlvo: '',
+            cadeia: null,
+            updatedOn: '',
+            photoPrefix: CONFIG.sisorg.fallbackPhotoPrefix,
+            orgPageUrl: CONFIG.sisorg.orgPageUrl,
+            mostrarInstitucionais: Storage.getBoolean(CONFIG.storageKeys.sisorgShowInst, false)
+        },
+
+        normalizarTexto(texto) {
+            return String(texto || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[-_/.,;:()]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        },
+
+        normalizarSemStopWords(texto) {
+            const stop = new Set([
+                'de',
+                'da',
+                'do',
+                'das',
+                'dos',
+                'e',
+                'em',
+                'na',
+                'no',
+                'nas',
+                'nos',
+                'para',
+                'por',
+                'a',
+                'o',
+                'as',
+                'os',
+                'ao',
+                'aos',
+                'com'
+            ]);
+            return SisorgOrg.normalizarTexto(texto)
+                .split(' ')
+                .filter((w) => w && !stop.has(w))
+                .join(' ');
+        },
+
+        formatarNomeUnidade(nome) {
+            const limpo = String(nome || '').replace(/\s+/g, ' ').trim();
+            if (!limpo) return '';
+
+            const minusculas = new Set([
+                'de',
+                'da',
+                'do',
+                'das',
+                'dos',
+                'e',
+                'em',
+                'na',
+                'no',
+                'nas',
+                'nos',
+                'para',
+                'por',
+                'a',
+                'o',
+                'as',
+                'os',
+                'ao',
+                'aos',
+                'à',
+                'às',
+                'com'
+            ]);
+            const siglas = new Set([
+                'TCE',
+                'MG',
+                'TCEMG',
+                'TI',
+                'RH',
+                'MPC',
+                'CGM',
+                'DTI',
+                'DGP',
+                'DAF',
+                'DGE',
+                'EG',
+                'SEI',
+                'SIGESP',
+                'SISORG',
+                'LGPD',
+                'SURICATO',
+                'I',
+                'II',
+                'III',
+                'IV',
+                'V',
+                'VI',
+                'VII',
+                'VIII',
+                'IX',
+                'X'
+            ]);
+
+            const formatarParte = (palavra, idxGlobal) => {
+                if (!palavra) return '';
+                const upper = palavra.toUpperCase();
+                if (siglas.has(upper)) return upper;
+                if (/^\d+[ªº]$/i.test(palavra)) return palavra.toLowerCase();
+                const lower = palavra.toLowerCase();
+                if (idxGlobal > 0 && minusculas.has(lower)) return lower;
+                return lower.charAt(0).toUpperCase() + lower.slice(1);
+            };
+
+            return limpo
+                .split(' ')
+                .map((token, idx) =>
+                    token
+                        .split('-')
+                        .map((sub, subIdx) => formatarParte(sub, idx + subIdx))
+                        .join('-')
+                )
+                .join(' ');
+        },
+
+        distanciaLevenshtein(a, b) {
+            if (a === b) return 0;
+            const m = a.length;
+            const n = b.length;
+            if (m === 0) return n;
+            if (n === 0) return m;
+            let prev = new Array(n + 1);
+            let curr = new Array(n + 1);
+            for (let j = 0; j <= n; j++) prev[j] = j;
+            for (let i = 1; i <= m; i++) {
+                curr[0] = i;
+                for (let j = 1; j <= n; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+                }
+                const tmp = prev;
+                prev = curr;
+                curr = tmp;
+            }
+            return prev[n];
+        },
+
+        extrairInputData(jsText) {
+            if (!jsText || typeof jsText !== 'string') return null;
+            const markerIdx = jsText.indexOf('INPUT_DATA');
+            if (markerIdx === -1) return null;
+            const startIdx = jsText.indexOf('{', markerIdx);
+            if (startIdx === -1) return null;
+
+            let depth = 0;
+            let inStr = false;
+            let esc = false;
+            let endIdx = -1;
+
+            for (let i = startIdx; i < jsText.length; i++) {
+                const ch = jsText[i];
+                if (inStr) {
+                    if (esc) {
+                        esc = false;
+                    } else if (ch === '\\') {
+                        esc = true;
+                    } else if (ch === '"') {
+                        inStr = false;
+                    }
+                } else if (ch === '"') {
+                    inStr = true;
+                } else if (ch === '{') {
+                    depth++;
+                } else if (ch === '}') {
+                    depth--;
+                    if (depth === 0) {
+                        endIdx = i;
+                        break;
+                    }
+                }
+            }
+
+            if (endIdx === -1) return null;
+
+            const parsed = JSON.parse(jsText.slice(startIdx, endIdx + 1));
+            const updMatch = jsText.match(/UPDATED_ON\s*=\s*["']([^"']+)["']/);
+            const updatedRaw = updMatch ? updMatch[1].trim() : '';
+            const updatedOn = updatedRaw.replace(/^(\d{2})-(\d{2})-(\d{4})$/, '$1/$2/$3');
+
+            return {
+                chart: parsed.chart || null,
+                people: Array.isArray(parsed.people) ? parsed.people : [],
+                updatedOn
+            };
+        },
+
+        normalizarUrlSisorg(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return null;
+            try {
+                const u = new URL(rawUrl, CONFIG.sisorg.origin);
+                if (u.origin !== CONFIG.sisorg.origin) return null;
+                return u.href;
+            } catch (_) {
+                return null;
+            }
+        },
+
+        gmFetchText(gmXhr, url) {
+            return new Promise((resolve) => {
+                try {
+                    gmXhr({
+                        method: 'GET',
+                        url,
+                        anonymous: true,
+                        timeout: 12000,
+                        onload: (res) => {
+                            resolve(res.status === 200 ? res.responseText || '' : null);
+                        },
+                        onerror: () => resolve(null),
+                        ontimeout: () => resolve(null)
+                    });
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        },
+
+        gmFetchImageDataUrl(gmXhr, url) {
+            return new Promise((resolve) => {
+                try {
+                    gmXhr({
+                        method: 'GET',
+                        url,
+                        responseType: 'blob',
+                        anonymous: true,
+                        timeout: 10000,
+                        onload: (res) => {
+                            const blob = res.response;
+                            const headerCt =
+                                (res.responseHeaders || '').match(/content-type:\s*([^\r\n;]+)/i)?.[1] || '';
+                            const mime = (blob && blob.type) || headerCt || '';
+                            if (
+                                res.status !== 200 ||
+                                !blob ||
+                                typeof blob.size !== 'number' ||
+                                blob.size <= 200 ||
+                                !/^image\//i.test(mime)
+                            ) {
+                                resolve(null);
+                                return;
+                            }
+                            const reader = new FileReader();
+                            reader.onloadend = () => {
+                                const dataUrl =
+                                    typeof reader.result === 'string' &&
+                                    reader.result.startsWith('data:image/')
+                                        ? reader.result
+                                        : null;
+                                resolve(dataUrl);
+                            };
+                            reader.onerror = () => resolve(null);
+                            reader.readAsDataURL(blob);
+                        },
+                        onerror: () => resolve(null),
+                        ontimeout: () => resolve(null)
+                    });
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        },
+
+        async buscarRemotoUserscript() {
+            const gmXhr = M365Photo.getGmXhr();
+            if (!gmXhr) {
+                return {
+                    ok: false,
+                    error: 'Acesso externo ao SISORG indisponível neste ambiente.',
+                    orgPageUrl: CONFIG.sisorg.orgPageUrl
+                };
+            }
+
+            let orgPageUrl = CONFIG.sisorg.orgPageUrl;
+            let dataJsUrl = CONFIG.sisorg.fallbackDataJsUrl;
+            let photoPrefix = CONFIG.sisorg.fallbackPhotoPrefix;
+
+            const homeHtml = await SisorgOrg.gmFetchText(gmXhr, CONFIG.sisorg.homeUrl);
+            if (homeHtml) {
+                const matchOrg = homeHtml.match(
+                    /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/organograma\/organograma-[^"'\s<>]+/i
+                );
+                if (matchOrg) {
+                    const cand = SisorgOrg.normalizarUrlSisorg(
+                        matchOrg[0].endsWith('/') ? matchOrg[0] : `${matchOrg[0]}/`
+                    );
+                    if (cand) orgPageUrl = cand;
+                }
+            }
+
+            const orgHtml = await SisorgOrg.gmFetchText(gmXhr, orgPageUrl);
+            if (orgHtml) {
+                const matchData = orgHtml.match(
+                    /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/wp-content\/themes\/organograma\/dados_json\/[^"'\s<>]*data\.js/i
+                );
+                if (matchData) {
+                    const cand = SisorgOrg.normalizarUrlSisorg(matchData[0]);
+                    if (cand) dataJsUrl = cand;
+                }
+                const matchPrefix = orgHtml.match(
+                    /(?:https:\/\/sisorg\.tce\.mg\.gov\.br)?\/wp-content\/uploads\/organograma[^"'\s<>]*\//i
+                );
+                if (matchPrefix) {
+                    const cand = SisorgOrg.normalizarUrlSisorg(matchPrefix[0]);
+                    if (cand) photoPrefix = cand;
+                }
+            }
+
+            const candidatos =
+                dataJsUrl === CONFIG.sisorg.fallbackDataJsUrl
+                    ? [dataJsUrl]
+                    : [dataJsUrl, CONFIG.sisorg.fallbackDataJsUrl];
+
+            for (const url of candidatos) {
+                const text = await SisorgOrg.gmFetchText(gmXhr, url);
+                if (text && text.includes('INPUT_DATA')) {
+                    return { ok: true, text, dataJsUrl: url, photoPrefix, orgPageUrl };
+                }
+            }
+
+            return {
+                ok: false,
+                error: 'Não foi possível carregar o organograma do SISORG.',
+                orgPageUrl
+            };
+        },
+
+        lerCache() {
+            const saved = Storage.getJson(CONFIG.storageKeys.sisorgData, null);
+            if (!saved || !saved.chart || !Array.isArray(saved.people)) return null;
+            const ts = typeof saved.ts === 'number' ? saved.ts : 0;
+            return {
+                ...saved,
+                fresh: ts > 0 && Date.now() - ts <= CONFIG.sisorg.cacheTtlMs
+            };
+        },
+
+        async carregarDados({ forceRefresh = false } = {}) {
+            // Suporte offline para mocks/preview.html sem chamadas de rede
+            if (window.__TCEMG_MOCK_SISORG__) {
+                const mock = window.__TCEMG_MOCK_SISORG__;
+                return {
+                    chart: mock.chart,
+                    people: mock.people || [],
+                    updatedOn: mock.updatedOn || '28/10/2026',
+                    photoPrefix: mock.photoPrefix || CONFIG.sisorg.fallbackPhotoPrefix,
+                    orgPageUrl: mock.orgPageUrl || CONFIG.sisorg.orgPageUrl
+                };
+            }
+
+            const cached = SisorgOrg.lerCache();
+            if (!forceRefresh && cached?.fresh) {
+                return cached;
+            }
+
+            const resp = RuntimeBridge.isExtension
+                ? await RuntimeBridge.sendMessage({ type: 'TCEMG_FETCH_SISORG_DATA' })
+                : await SisorgOrg.buscarRemotoUserscript();
+
+            if (resp?.ok && resp.text) {
+                const extracted = SisorgOrg.extrairInputData(resp.text);
+                if (extracted?.chart) {
+                    const payload = {
+                        chart: extracted.chart,
+                        people: extracted.people,
+                        updatedOn: extracted.updatedOn || '',
+                        photoPrefix: resp.photoPrefix || CONFIG.sisorg.fallbackPhotoPrefix,
+                        orgPageUrl: resp.orgPageUrl || CONFIG.sisorg.orgPageUrl,
+                        ts: Date.now()
+                    };
+                    Storage.setJson(CONFIG.storageKeys.sisorgData, payload);
+                    return payload;
+                }
+            }
+
+            if (cached) {
+                return cached;
+            }
+
+            throw new Error(
+                resp?.error || 'Não foi possível consultar o organograma no SISORG neste momento.'
+            );
+        },
+
+        encontrarCaminhoUnidade(data, nomeUnidade) {
+            if (!data?.chart || !nomeUnidade) return null;
+
+            const alvoNorm = SisorgOrg.normalizarTexto(nomeUnidade);
+            const alvoStop = SisorgOrg.normalizarSemStopWords(nomeUnidade);
+            if (!alvoNorm) return null;
+
+            const todosCaminhos = [];
+            const percorrer = (node, caminho) => {
+                if (!node) return;
+                const nomeNorm = SisorgOrg.normalizarTexto(node.name);
+                if (nomeNorm === 'vazio') return;
+                const atual = [...caminho, node];
+                todosCaminhos.push({
+                    node,
+                    caminho: atual,
+                    norm: nomeNorm,
+                    stop: SisorgOrg.normalizarSemStopWords(node.name)
+                });
+                if (Array.isArray(node.children)) {
+                    node.children.forEach((filho) => percorrer(filho, atual));
+                }
+            };
+            percorrer(data.chart, []);
+
+            let match = todosCaminhos.find((item) => item.norm === alvoNorm) || null;
+            if (!match && alvoStop) {
+                match = todosCaminhos.find((item) => item.stop === alvoStop) || null;
+            }
+            if (!match && alvoStop && alvoStop.length >= 8) {
+                let melhorScore = 0;
+                let melhorItem = null;
+                todosCaminhos.forEach((item) => {
+                    if (!item.stop || item.stop.length < 6) return;
+                    const maxLen = Math.max(alvoStop.length, item.stop.length);
+                    const dist = SisorgOrg.distanciaLevenshtein(alvoStop, item.stop);
+                    const sim = 1 - dist / maxLen;
+                    if (sim > melhorScore) {
+                        melhorScore = sim;
+                        melhorItem = item;
+                    }
+                });
+                if (melhorScore >= 0.86) {
+                    match = melhorItem;
+                }
+            }
+
+            if (!match) return null;
+
+            const peopleById = new Map();
+            const peopleByNameNorm = new Map();
+            (data.people || []).forEach((p) => {
+                if (!p) return;
+                if (p.id) {
+                    peopleById.set(String(p.id).trim(), p);
+                    peopleById.set(String(p.id).trim().toLowerCase(), p);
+                }
+                if (p.name) {
+                    peopleByNameNorm.set(SisorgOrg.normalizarTexto(p.name), p);
+                }
+            });
+
+            return match.caminho.map((node) => {
+                const mgrId = String(node.manager_id || '').trim();
+                const pessoa =
+                    peopleById.get(mgrId) ||
+                    peopleById.get(mgrId.toLowerCase()) ||
+                    peopleByNameNorm.get(SisorgOrg.normalizarTexto(mgrId)) ||
+                    null;
+
+                const photo = String(pessoa?.photo || '').trim();
+                const chefeNome = String(pessoa?.name || '').trim();
+                const template = String(pessoa?.fields?.Template || '').toLowerCase();
+                const unitNorm = SisorgOrg.normalizarTexto(node.name);
+                const chefeNorm = SisorgOrg.normalizarTexto(chefeNome);
+
+                const isInstitucional =
+                    template === 'unidades' ||
+                    (!photo && (!chefeNorm || chefeNorm === unitNorm));
+
+                return {
+                    id: node.id || unitNorm,
+                    unidadeRaw: node.name || '',
+                    unidade: SisorgOrg.formatarNomeUnidade(node.name || ''),
+                    chefeNome: isInstitucional ? '' : chefeNome,
+                    photo: isInstitucional ? '' : photo,
+                    isInstitucional
+                };
+            });
+        },
+
+        construirUrlFoto(photo, photoPrefix) {
+            if (!photo) return null;
+            if (photo.startsWith('data:image/')) return photo;
+            const prefix = (photoPrefix || CONFIG.sisorg.fallbackPhotoPrefix).replace(/\/?$/, '/');
+            const temExt = /\.(jpe?g|png|webp)$/i.test(photo);
+            const nomeArquivo = temExt ? photo : `${photo}.jpg`;
+            return `${prefix}${encodeURIComponent(nomeArquivo)}`;
+        },
+
+        async buscarFotoDataUrl(photoUrl) {
+            if (!photoUrl) return null;
+            if (photoUrl.startsWith('data:image/')) return photoUrl;
+            if (SisorgOrg.photoMemCache.has(photoUrl)) {
+                return SisorgOrg.photoMemCache.get(photoUrl);
+            }
+
+            let dataUrl = null;
+            if (RuntimeBridge.isExtension) {
+                const resp = await RuntimeBridge.sendMessage({
+                    type: 'TCEMG_FETCH_SISORG_PHOTO',
+                    photoUrl
+                });
+                dataUrl =
+                    resp && typeof resp.dataUrl === 'string' && resp.dataUrl.startsWith('data:image/')
+                        ? resp.dataUrl
+                        : null;
+            } else {
+                const gmXhr = M365Photo.getGmXhr();
+                if (gmXhr) {
+                    dataUrl = await SisorgOrg.gmFetchImageDataUrl(gmXhr, photoUrl);
+                }
+            }
+
+            SisorgOrg.photoMemCache.set(photoUrl, dataUrl);
+            return dataUrl;
+        },
+
+        injetarEstilosModal() {
+            if (document.getElementById(STYLE_ORG_MODAL_ID)) return;
+            const style = document.createElement('style');
+            style.id = STYLE_ORG_MODAL_ID;
+            style.textContent = `
+                #${ORG_MODAL_ID} {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 10200;
+                    display: none;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 16px;
+                    background: rgba(15, 23, 42, 0.52);
+                    backdrop-filter: blur(2px);
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    box-sizing: border-box;
+                }
+
+                #${ORG_MODAL_ID}.is-open {
+                    display: flex;
+                }
+
+                #${ORG_MODAL_ID} *, #${ORG_MODAL_ID} *::before, #${ORG_MODAL_ID} *::after {
+                    box-sizing: border-box;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-dialog {
+                    width: min(560px, 100%);
+                    max-height: min(86vh, 720px);
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EB;
+                    border-top: 3.5px solid #9A1E1E;
+                    border-radius: 14px;
+                    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                    color: #111827;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-head {
+                    padding: 14px 18px;
+                    border-bottom: 1px solid #E5E7EB;
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 12px;
+                    background: linear-gradient(180deg, #FFFFFF 0%, #FAFAFB 100%);
+                }
+
+                #${ORG_MODAL_ID} .tc-org-title {
+                    margin: 0;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: #111827;
+                    line-height: 1.3;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-subtitle {
+                    margin-top: 2px;
+                    font-size: 12px;
+                    color: #6B7280;
+                    line-height: 1.35;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-close {
+                    border: 1px solid #E5E7EB;
+                    background: #FFFFFF;
+                    color: #4B5563;
+                    border-radius: 8px;
+                    width: 32px;
+                    height: 32px;
+                    padding: 0;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    flex-shrink: 0;
+                    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-close:hover {
+                    border-color: #9A1E1E;
+                    color: #9A1E1E;
+                    background: #FDF2F2;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-toolbar {
+                    padding: 9px 18px;
+                    background: #F9FAFB;
+                    border-bottom: 1px solid #ECEFF3;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                    font-size: 12px;
+                    color: #4B5563;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-toggle-label {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    user-select: none;
+                    margin: 0;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-toggle-label input[type="checkbox"] {
+                    accent-color: #9A1E1E;
+                    width: 14px;
+                    height: 14px;
+                    margin: 0;
+                    cursor: pointer;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-body {
+                    padding: 16px 18px;
+                    overflow-y: auto;
+                    overscroll-behavior: contain;
+                    flex: 1;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-tree {
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-connector {
+                    display: flex;
+                    align-items: center;
+                    padding-left: 26px;
+                    height: 16px;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-connector-line {
+                    width: 2px;
+                    height: 100%;
+                    background: #D1D5DB;
+                    position: relative;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-connector-line::after {
+                    content: '';
+                    position: absolute;
+                    bottom: -2px;
+                    left: -3px;
+                    border-left: 4px solid transparent;
+                    border-right: 4px solid transparent;
+                    border-top: 5px solid #9CA3AF;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 10px 13px;
+                    border-radius: 10px;
+                    border: 1px solid #E5E7EB;
+                    background: #F9FAFB;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-inst {
+                    background: #F3F4F6;
+                    border-style: dashed;
+                    padding: 8px 13px;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-current {
+                    background: #FDF2F2;
+                    border: 1.5px solid #9A1E1E;
+                    box-shadow: 0 2px 10px rgba(154, 30, 30, 0.10);
+                }
+
+                #${ORG_MODAL_ID} .tc-org-avatar {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 10px;
+                    overflow: hidden;
+                    flex-shrink: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 13px;
+                    font-weight: 700;
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EB;
+                    color: #9A1E1E;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-inst .tc-org-avatar {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 8px;
+                    color: #6B7280;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-avatar img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    object-position: top center;
+                    display: block;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-info {
+                    min-width: 0;
+                    flex: 1;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-unit {
+                    font-size: 12.5px;
+                    font-weight: 700;
+                    color: #111827;
+                    line-height: 1.3;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    flex-wrap: wrap;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-current .tc-org-unit {
+                    color: #9A1E1E;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-badge {
+                    font-size: 9.5px;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.04em;
+                    background: #9A1E1E;
+                    color: #FFFFFF;
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-mgr {
+                    margin-top: 2px;
+                    font-size: 12px;
+                    color: #4B5563;
+                    line-height: 1.35;
+                    word-break: break-word;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-notice {
+                    padding: 14px;
+                    border-radius: 10px;
+                    background: #FFFBEB;
+                    border: 1px solid #FCD34D;
+                    color: #92400E;
+                    font-size: 12.5px;
+                    line-height: 1.5;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-error {
+                    padding: 14px;
+                    border-radius: 10px;
+                    background: #FEF2F2;
+                    border: 1px solid #FCA5A5;
+                    color: #DC2626;
+                    font-size: 12.5px;
+                    line-height: 1.5;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-retry {
+                    align-self: flex-start;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 6px 11px;
+                    border-radius: 8px;
+                    border: 1px solid #FCA5A5;
+                    background: #FFFFFF;
+                    color: #DC2626;
+                    font-family: inherit;
+                    font-size: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-skel {
+                    height: 58px;
+                    border-radius: 10px;
+                    background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+                    background-size: 200% 100%;
+                    animation: tc-org-shimmer 1.3s ease-in-out infinite;
+                }
+
+                @keyframes tc-org-shimmer {
+                    0% { background-position: 200% 0; }
+                    100% { background-position: -200% 0; }
+                }
+
+                #${ORG_MODAL_ID} .tc-org-foot {
+                    padding: 10px 18px;
+                    border-top: 1px solid #E5E7EB;
+                    background: #F9FAFB;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                    font-size: 11.5px;
+                    color: #6B7280;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-foot a {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    color: #9A1E1E;
+                    font-weight: 700;
+                    text-decoration: none;
+                    white-space: nowrap;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-foot a:hover {
+                    text-decoration: underline;
+                }
+
+                @media (max-width: 520px) {
+                    #${ORG_MODAL_ID} {
+                        padding: 10px;
+                    }
+                    #${ORG_MODAL_ID} .tc-org-head,
+                    #${ORG_MODAL_ID} .tc-org-body,
+                    #${ORG_MODAL_ID} .tc-org-toolbar,
+                    #${ORG_MODAL_ID} .tc-org-foot {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        },
+
+        garantirModalDom() {
+            SisorgOrg.injetarEstilosModal();
+            if (SisorgOrg.modalEl && document.body.contains(SisorgOrg.modalEl)) {
+                return SisorgOrg.modalEl;
+            }
+
+            const el = document.createElement('div');
+            el.id = ORG_MODAL_ID;
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-modal', 'true');
+            el.setAttribute('aria-labelledby', 'tc-org-modal-title');
+            document.body.appendChild(el);
+            SisorgOrg.modalEl = el;
+
+            el.addEventListener('click', (event) => {
+                if (event.target === el || event.target.closest('[data-tc-org-close]')) {
+                    SisorgOrg.fechar();
+                    return;
+                }
+                if (event.target.closest('[data-tc-org-retry]')) {
+                    SisorgOrg.abrir(SisorgOrg.modalState.unidadeAlvo, { forceRefresh: true });
+                }
+            });
+
+            el.addEventListener('change', (event) => {
+                const cb = event.target.closest('[data-tc-org-toggle-inst]');
+                if (!cb) return;
+                SisorgOrg.modalState.mostrarInstitucionais = cb.checked;
+                Storage.set(CONFIG.storageKeys.sisorgShowInst, cb.checked);
+                SisorgOrg.renderizarModal();
+                SisorgOrg.carregarFotosVisiveis();
+            });
+
+            if (!SisorgOrg.keydownBound) {
+                SisorgOrg.keydownBound = true;
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && SisorgOrg.modalState.aberto) {
+                        SisorgOrg.fechar();
+                    }
+                });
+            }
+
+            return el;
+        },
+
+        renderizarModal() {
+            const el = SisorgOrg.garantirModalDom();
+            const st = SisorgOrg.modalState;
+            el.classList.toggle('is-open', st.aberto);
+            if (!st.aberto) return;
+
+            const cadeia = Array.isArray(st.cadeia) ? st.cadeia : null;
+            const temInstitucionais = Boolean(
+                cadeia && cadeia.some((item, idx) => idx < cadeia.length - 1 && item.isInstitucional)
+            );
+
+            let toolbarHtml = '';
+            let bodyHtml = '';
+
+            if (st.loading) {
+                bodyHtml = `
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <div class="tc-org-skel"></div>
+                        <div class="tc-org-skel"></div>
+                        <div class="tc-org-skel"></div>
+                        <div class="tc-org-skel"></div>
+                    </div>
+                `;
+            } else if (st.erro) {
+                bodyHtml = `
+                    <div class="tc-org-error">
+                        <div><strong>Não foi possível carregar a hierarquia da unidade.</strong></div>
+                        <div>${Utils.escapeHtml(st.erro)}</div>
+                        <button type="button" class="tc-org-retry" data-tc-org-retry>
+                            ${Icons.refresh} Tentar novamente
+                        </button>
+                    </div>
+                `;
+            } else if (!cadeia || cadeia.length === 0) {
+                bodyHtml = `
+                    <div class="tc-org-notice">
+                        <div><strong>Unidade não localizada no SISORG</strong></div>
+                        <div>
+                            Não encontramos a lotação <strong>${Utils.escapeHtml(st.unidadeAlvo)}</strong> no organograma público do SISORG.
+                            Você pode consultar a estrutura completa clicando no link abaixo.
+                        </div>
+                    </div>
+                `;
+            } else {
+                const visiveis = st.mostrarInstitucionais
+                    ? cadeia
+                    : cadeia.filter((item, idx) => idx === cadeia.length - 1 || !item.isInstitucional);
+
+                if (temInstitucionais) {
+                    toolbarHtml = `
+                        <div class="tc-org-toolbar">
+                            <label class="tc-org-toggle-label">
+                                <input type="checkbox" data-tc-org-toggle-inst ${st.mostrarInstitucionais ? 'checked' : ''}>
+                                <span>Exibir órgãos institucionais (ex.: Pleno, Presidência)</span>
+                            </label>
+                            <span>${visiveis.length} ${visiveis.length === 1 ? 'nível' : 'níveis'}</span>
+                        </div>
+                    `;
+                }
+
+                bodyHtml = `
+                    <div class="tc-org-tree">
+                        ${visiveis
+                            .map((item, idx) => {
+                                const ehAtual = idx === visiveis.length - 1;
+                                const conector =
+                                    idx > 0
+                                        ? '<div class="tc-org-connector"><div class="tc-org-connector-line"></div></div>'
+                                        : '';
+                                const photoUrl = SisorgOrg.construirUrlFoto(item.photo, st.photoPrefix);
+                                const cachedPhoto = photoUrl ? SisorgOrg.photoMemCache.get(photoUrl) : null;
+                                const iniciais = Utils.iniciais(item.chefeNome || item.unidade);
+
+                                const avatarContent = item.isInstitucional
+                                    ? Icons.building
+                                    : cachedPhoto
+                                    ? `<img src="${Utils.escapeHtml(cachedPhoto)}" alt="${Utils.escapeHtml(item.chefeNome || item.unidade)}">`
+                                    : `<span>${Utils.escapeHtml(iniciais)}</span>`;
+
+                                const mgrHtml = item.isInstitucional
+                                    ? '<div class="tc-org-mgr" style="font-size:11px;color:#6B7280;">Órgão colegiado / unidade superior</div>'
+                                    : item.chefeNome
+                                    ? `<div class="tc-org-mgr">Chefia: <strong>${Utils.escapeHtml(item.chefeNome)}</strong></div>`
+                                    : '<div class="tc-org-mgr" style="color:#6B7280;">Chefia não informada</div>';
+
+                                return `
+                                    <div>
+                                        ${conector}
+                                        <div class="tc-org-node ${item.isInstitucional ? 'is-inst' : ''} ${ehAtual ? 'is-current' : ''}">
+                                            <div class="tc-org-avatar" ${
+                                                !item.isInstitucional && photoUrl && !cachedPhoto
+                                                    ? `data-tc-org-photo-url="${Utils.escapeHtml(photoUrl)}" data-tc-org-alt="${Utils.escapeHtml(item.chefeNome || item.unidade)}"`
+                                                    : ''
+                                            }>
+                                                ${avatarContent}
+                                            </div>
+                                            <div class="tc-org-info">
+                                                <div class="tc-org-unit">
+                                                    <span>${Utils.escapeHtml(item.unidade)}</span>
+                                                    ${ehAtual ? '<span class="tc-org-badge">Sua lotação</span>' : ''}
+                                                </div>
+                                                ${mgrHtml}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            })
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            const fonteTexto = st.updatedOn
+                ? `Fonte: SISORG · Atualizado em ${st.updatedOn}`
+                : 'Fonte: SISORG · Organograma TCE-MG';
+
+            el.innerHTML = `
+                <div class="tc-org-dialog">
+                    <div class="tc-org-head">
+                        <div>
+                            <h2 class="tc-org-title" id="tc-org-modal-title">Hierarquia da Unidade</h2>
+                            <div class="tc-org-subtitle">${Utils.escapeHtml(st.unidadeAlvo)}</div>
+                        </div>
+                        <button type="button" class="tc-org-close" data-tc-org-close aria-label="Fechar modal" title="Fechar (Esc)">
+                            ${Icons.close}
+                        </button>
+                    </div>
+                    ${toolbarHtml}
+                    <div class="tc-org-body">${bodyHtml}</div>
+                    <div class="tc-org-foot">
+                        <span>${Utils.escapeHtml(fonteTexto)}</span>
+                        <a href="${Utils.escapeHtml(st.orgPageUrl || CONFIG.sisorg.orgPageUrl)}" target="_blank" rel="noopener noreferrer">
+                            Abrir SISORG completo ${Icons.external}
+                        </a>
+                    </div>
+                </div>
+            `;
+        },
+
+        async carregarFotosVisiveis() {
+            if (!SisorgOrg.modalEl || !SisorgOrg.modalState.aberto) return;
+            const avatares = Array.from(
+                SisorgOrg.modalEl.querySelectorAll('[data-tc-org-photo-url]')
+            );
+            if (avatares.length === 0) return;
+
+            await Promise.allSettled(
+                avatares.map(async (avatarEl) => {
+                    const url = avatarEl.getAttribute('data-tc-org-photo-url');
+                    const alt = avatarEl.getAttribute('data-tc-org-alt') || 'Foto da chefia';
+                    const dataUrl = await SisorgOrg.buscarFotoDataUrl(url);
+                    if (!dataUrl || !SisorgOrg.modalState.aberto || !document.body.contains(avatarEl)) {
+                        return;
+                    }
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.alt = alt;
+                    avatarEl.innerHTML = '';
+                    avatarEl.appendChild(img);
+                    avatarEl.removeAttribute('data-tc-org-photo-url');
+                })
+            );
+        },
+
+        async abrir(nomeUnidade, { forceRefresh = false } = {}) {
+            const alvo = String(nomeUnidade || '').trim();
+            if (!alvo) return;
+
+            SisorgOrg.modalState.aberto = true;
+            SisorgOrg.modalState.unidadeAlvo = alvo;
+            SisorgOrg.modalState.loading = true;
+            SisorgOrg.modalState.erro = null;
+            SisorgOrg.modalState.cadeia = null;
+            SisorgOrg.renderizarModal();
+
+            try {
+                const dados = await SisorgOrg.carregarDados({ forceRefresh });
+                if (!SisorgOrg.modalState.aberto) return;
+
+                SisorgOrg.modalState.updatedOn = dados.updatedOn || '';
+                SisorgOrg.modalState.photoPrefix =
+                    dados.photoPrefix || CONFIG.sisorg.fallbackPhotoPrefix;
+                SisorgOrg.modalState.orgPageUrl =
+                    dados.orgPageUrl || CONFIG.sisorg.orgPageUrl;
+                SisorgOrg.modalState.cadeia = SisorgOrg.encontrarCaminhoUnidade(dados, alvo);
+                SisorgOrg.modalState.loading = false;
+                SisorgOrg.renderizarModal();
+                SisorgOrg.carregarFotosVisiveis();
+            } catch (err) {
+                if (!SisorgOrg.modalState.aberto) return;
+                SisorgOrg.modalState.loading = false;
+                SisorgOrg.modalState.erro =
+                    err?.message || 'Erro ao consultar os dados do organograma no SISORG.';
+                SisorgOrg.renderizarModal();
+            }
+        },
+
+        fechar() {
+            SisorgOrg.modalState.aberto = false;
+            if (SisorgOrg.modalEl) {
+                SisorgOrg.modalEl.classList.remove('is-open');
+            }
+        }
+    };
+
+    /* =========================================================================
        8. ESTILOS SCOPED (Paleta TCEMG + Microsoft 365 / LinkedIn)
     ========================================================================= */
 
@@ -1693,6 +2839,7 @@
 
             #${ROOT_ID} .tc-meta-pills {
                 display: flex;
+                align-items: center !important;
                 flex-wrap: wrap;
                 gap: 8px;
                 margin-top: 8px;
@@ -1701,20 +2848,65 @@
             #${ROOT_ID} .tc-pill {
                 display: inline-flex;
                 align-items: center;
+                align-self: center;
                 gap: 5px;
                 padding: 3px 10px;
+                margin: 0 !important;
                 border-radius: 999px;
                 font-size: 11.5px;
                 font-weight: 500;
+                line-height: 1.25;
                 color: var(--tc-text-secondary);
                 background: var(--tc-bg);
                 border: 1px solid var(--tc-border);
                 max-width: 100%;
+                vertical-align: middle;
             }
 
             #${ROOT_ID} .tc-pill svg {
                 flex-shrink: 0;
                 color: var(--tc-text-muted);
+            }
+
+            #${ROOT_ID} .tc-pill.is-clickable {
+                font-family: inherit;
+                cursor: pointer;
+                padding: 6px 14px;
+                margin: 0 !important;
+                font-size: 12.5px;
+                font-weight: 700;
+                line-height: 1.25;
+                color: #111827;
+                background: #FFFFFF;
+                border: 1.5px solid #CBD5E1;
+                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.11);
+                gap: 7px;
+                transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+                text-align: left;
+            }
+
+            #${ROOT_ID} .tc-pill.is-clickable svg {
+                color: #4B5563;
+                transition: color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-pill.is-clickable svg:last-child {
+                color: var(--tc-brand);
+            }
+
+            #${ROOT_ID} .tc-pill.is-clickable:hover,
+            #${ROOT_ID} .tc-pill.is-clickable:focus-visible {
+                background: #FFFFFF;
+                border-color: var(--tc-brand);
+                color: var(--tc-brand);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 10px rgba(154, 30, 30, 0.16);
+                outline: none;
+            }
+
+            #${ROOT_ID} .tc-pill.is-clickable:hover svg,
+            #${ROOT_ID} .tc-pill.is-clickable:focus-visible svg {
+                color: var(--tc-brand);
             }
 
             #${ROOT_ID} .tc-hero-actions {
@@ -2002,6 +3194,41 @@
                 font-weight: 700;
                 white-space: nowrap;
                 font-size: 12px;
+            }
+
+            #${ROOT_ID} .tc-banner-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-banner-dismiss {
+                width: 24px;
+                height: 24px;
+                padding: 0;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                background: transparent;
+                color: inherit;
+                opacity: 0.72;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: background 0.15s ease, opacity 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-banner-dismiss svg {
+                width: 14px;
+                height: 14px;
+            }
+
+            #${ROOT_ID} .tc-banner-dismiss:hover,
+            #${ROOT_ID} .tc-banner-dismiss:focus-visible {
+                background: rgba(15, 23, 42, 0.08);
+                opacity: 1;
+                outline: none;
             }
 
             /* --- Grid Principal de Cards --- */
@@ -2980,7 +4207,7 @@
                                 }
                                 ${
                                     perfil.lotacao
-                                        ? `<span class="tc-pill">${Icons.building} ${Utils.escapeHtml(perfil.lotacao)}</span>`
+                                        ? `<button type="button" class="tc-pill is-clickable" data-tc-open-org="${Utils.escapeHtml(perfil.lotacao)}" title="Ver hierarquia da unidade no SISORG">${Icons.building} <span>${Utils.escapeHtml(perfil.lotacao)}</span> ${Icons.orgTree}</button>`
                                         : ''
                                 }
                             </div>
@@ -3009,57 +4236,107 @@
         `;
     }
 
+    const AlertsDismissal = {
+        lerMapa() {
+            const mapa = Storage.getJson(CONFIG.storageKeys.alertsDismissed, {}) || {};
+            const limite = Date.now() - 90 * 24 * 60 * 60 * 1000;
+            const limpo = {};
+            let alterado = false;
+            Object.entries(mapa).forEach(([k, ts]) => {
+                if (typeof ts === 'number' && ts >= limite) {
+                    limpo[k] = ts;
+                } else {
+                    alterado = true;
+                }
+            });
+            if (alterado) {
+                Storage.setJson(CONFIG.storageKeys.alertsDismissed, limpo);
+            }
+            return limpo;
+        },
+        estaDispensado(chave) {
+            if (!chave) return false;
+            return Boolean(AlertsDismissal.lerMapa()[chave]);
+        },
+        dispensar(chave) {
+            if (!chave) return;
+            const mapa = AlertsDismissal.lerMapa();
+            mapa[chave] = Date.now();
+            Storage.setJson(CONFIG.storageKeys.alertsDismissed, mapa);
+        }
+    };
+
     function renderAlertasPrioritarios() {
         const alertas = [];
+        const agora = new Date();
+        const mesRef = `${agora.getFullYear()}-${Utils.pad(agora.getMonth() + 1)}`;
+
+        const criarBanner = ({ chave, tipo, role, icone, textoHtml, linkHref, linkTexto }) => {
+            if (AlertsDismissal.estaDispensado(chave)) return;
+            alertas.push(`
+                <div class="tc-banner ${tipo}" role="${role}">
+                    <div class="tc-banner-left">
+                        ${icone}
+                        <span>${textoHtml}</span>
+                    </div>
+                    <div class="tc-banner-actions">
+                        ${linkHref ? `<a href="${linkHref}">${linkTexto}</a>` : ''}
+                        <button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" aria-label="Fechar aviso" title="Fechar aviso">
+                            ${Icons.close}
+                        </button>
+                    </div>
+                </div>
+            `);
+        };
 
         if (!state.banco.loading && !state.banco.error && state.banco.data) {
             const b = state.banco.data;
             if (Utils.ehMaiorQueZeroHoras(b.expirar)) {
-                alertas.push(`
-                    <div class="tc-banner is-danger" role="alert">
-                        <div class="tc-banner-left">
-                            ${Icons.alert}
-                            <span>Você possui <strong>${Utils.escapeHtml(b.expirar)}</strong> positivas a expirar no Banco de Horas.</span>
-                        </div>
-                        <a href="${URLS.banco}">Ver banco</a>
-                    </div>
-                `);
+                criarBanner({
+                    chave: `banco:expirar:${b.expirar}:${mesRef}`,
+                    tipo: 'is-danger',
+                    role: 'alert',
+                    icone: Icons.alert,
+                    textoHtml: `Você possui <strong>${Utils.escapeHtml(b.expirar)}</strong> positivas a expirar no Banco de Horas.`,
+                    linkHref: URLS.banco,
+                    linkTexto: 'Ver banco'
+                });
             }
             if (Utils.ehMaiorQueZeroHoras(b.descontar)) {
-                alertas.push(`
-                    <div class="tc-banner is-danger" role="alert">
-                        <div class="tc-banner-left">
-                            ${Icons.alert}
-                            <span>Atenção: <strong>${Utils.escapeHtml(b.descontar)}</strong> negativas sujeitas a desconto.</span>
-                        </div>
-                        <a href="${URLS.banco}">Ver banco</a>
-                    </div>
-                `);
+                criarBanner({
+                    chave: `banco:descontar:${b.descontar}:${mesRef}`,
+                    tipo: 'is-danger',
+                    role: 'alert',
+                    icone: Icons.alert,
+                    textoHtml: `Atenção: <strong>${Utils.escapeHtml(b.descontar)}</strong> negativas sujeitas a desconto.`,
+                    linkHref: URLS.banco,
+                    linkTexto: 'Ver banco'
+                });
             }
             if (b.tipoSaldo === 'negativo') {
-                alertas.push(`
-                    <div class="tc-banner is-danger" role="alert">
-                        <div class="tc-banner-left">
-                            ${Icons.alert}
-                            <span>Saldo atual do Banco de Horas está negativo (<strong>-${Utils.escapeHtml(b.saldo.replace(/^-/, ''))}</strong>).</span>
-                        </div>
-                        <a href="${URLS.banco}">Conferir</a>
-                    </div>
-                `);
+                criarBanner({
+                    chave: `banco:negativo:${b.saldo}:${mesRef}`,
+                    tipo: 'is-danger',
+                    role: 'alert',
+                    icone: Icons.alert,
+                    textoHtml: `Saldo atual do Banco de Horas está negativo (<strong>-${Utils.escapeHtml(b.saldo.replace(/^-/, ''))}</strong>).`,
+                    linkHref: URLS.banco,
+                    linkTexto: 'Conferir'
+                });
             }
         }
 
         if (!state.contracheque.loading && !state.contracheque.error && state.contracheque.data?.ultimo?.mesAtual) {
             const c = state.contracheque.data.ultimo;
-            alertas.push(`
-                <div class="tc-banner is-warning" role="status">
-                    <div class="tc-banner-left">
-                        ${Icons.bell}
-                        <span>Novo contracheque disponível: <strong>${Utils.escapeHtml(c.competencia)}</strong>.</span>
-                    </div>
-                    <a href="${URLS.contracheque}">Consultar</a>
-                </div>
-            `);
+            criarBanner({
+                chave: `contra:${c.codigo}`,
+                tipo: 'is-warning',
+                role: 'status',
+                icone: Icons.bell,
+                textoHtml: `Novo contracheque disponível: <strong>${Utils.escapeHtml(c.competencia)}</strong>.`,
+                linkHref: URLS.contracheque,
+                linkTexto: 'Consultar'
+            });
         }
 
         return alertas.join('');
@@ -3422,7 +4699,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.7</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.8</span>
             </div>
         `;
 
@@ -3756,11 +5033,26 @@
                 alternarVisibilidadeCpf(btnCpf);
                 return;
             }
+            const btnOrg = event.target.closest('[data-tc-open-org]');
+            if (btnOrg) {
+                SisorgOrg.abrir(btnOrg.getAttribute('data-tc-open-org'));
+                return;
+            }
 
             if (event.target.closest('#tc-btn-toggle-ficha')) {
                 state.fichaRecolhida = !state.fichaRecolhida;
                 Storage.set(CONFIG.storageKeys.fichaRecolhida, state.fichaRecolhida);
                 aplicarVisibilidadeFicha();
+                return;
+            }
+
+            const btnDismissAlert = event.target.closest('[data-tc-dismiss-alert]');
+            if (btnDismissAlert) {
+                const chave = btnDismissAlert.getAttribute('data-tc-dismiss-alert');
+                if (chave) {
+                    AlertsDismissal.dispensar(chave);
+                    atualizarAlertasERodape();
+                }
                 return;
             }
 
@@ -4071,8 +5363,47 @@
                 margin-top: 3px;
                 font-size: 12px;
                 color: #6B7280;
-                line-height: 1.35;
+                line-height: 1.45;
                 word-break: break-word;
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 4px 6px;
+            }
+
+            #${SLIM_ID} .tc-slim-org-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 10px;
+                margin: 0 !important;
+                border-radius: 999px;
+                border: 1.5px solid #CBD5E1;
+                background: #FFFFFF;
+                color: #111827;
+                font-family: inherit;
+                font-size: 11.8px;
+                font-weight: 700;
+                line-height: 1.25;
+                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+                cursor: pointer;
+                transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+                text-align: left;
+            }
+
+            #${SLIM_ID} .tc-slim-org-link svg {
+                color: #9A1E1E;
+                flex-shrink: 0;
+            }
+
+            #${SLIM_ID} .tc-slim-org-link:hover,
+            #${SLIM_ID} .tc-slim-org-link:focus-visible {
+                background: #FFFFFF;
+                border-color: #9A1E1E;
+                color: #9A1E1E;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 10px rgba(154, 30, 30, 0.16);
+                outline: none;
             }
 
             #${SLIM_ID} .tc-slim-actions {
@@ -4305,7 +5636,19 @@
             ? `<img src="${Utils.escapeHtml(fotoInicial)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();">`
             : `<span>${Utils.escapeHtml(iniciais)}</span>`;
 
-        const detalhesLinha = [perfil.cargo, perfil.lotacao].filter(Boolean).join(' · ');
+        const subPartesHtml = [];
+        if (perfil.cargo) {
+            subPartesHtml.push(`<span>${Utils.escapeHtml(perfil.cargo)}</span>`);
+        }
+        if (perfil.lotacao) {
+            if (subPartesHtml.length > 0) {
+                subPartesHtml.push('<span aria-hidden="true">·</span>');
+            }
+            subPartesHtml.push(
+                `<button type="button" class="tc-slim-org-link" data-tc-open-org="${Utils.escapeHtml(perfil.lotacao)}" title="Ver hierarquia da unidade no SISORG">${Icons.orgTree} <span>${Utils.escapeHtml(perfil.lotacao)}</span></button>`
+            );
+        }
+        const detalhesLinhaHtml = subPartesHtml.join(' ');
 
         const temDetalhes =
             (perfil.detalhes?.funcionais?.length || 0) + (perfil.detalhes?.pessoais?.length || 0) > 0;
@@ -4335,8 +5678,8 @@
                             }
                         </div>
                         ${
-                            detalhesLinha
-                                ? `<div class="tc-slim-sub">${Utils.escapeHtml(detalhesLinha)}</div>`
+                            detalhesLinhaHtml
+                                ? `<div class="tc-slim-sub">${detalhesLinhaHtml}</div>`
                                 : ''
                         }
                     </div>
@@ -4381,6 +5724,11 @@
             const btnCpf = event.target.closest('[data-tc-toggle-cpf]');
             if (btnCpf) {
                 alternarVisibilidadeCpf(btnCpf);
+                return;
+            }
+            const btnOrg = event.target.closest('[data-tc-open-org]');
+            if (btnOrg) {
+                SisorgOrg.abrir(btnOrg.getAttribute('data-tc-open-org'));
                 return;
             }
             if (event.target.closest('#tc-slim-toggle-ficha')) {
