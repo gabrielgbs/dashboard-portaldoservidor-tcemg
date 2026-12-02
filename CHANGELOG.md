@@ -4,6 +4,12 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.8.1] - 2026-12-02
+
+### Melhorado
+- **Modal de Hierarquia da Unidade (SISORG):** setas conectoras entre os níveis agora são centralizadas horizontalmente entre os cards.
+- **Seletor de Jornada Diária:** adicionada a opção de **4h** diárias (`4h | 6h | 7h | 8h`), mantendo **6h** como padrão.
+
 ## [1.8.0] - 2026-12-01
 
 ### Adicionado

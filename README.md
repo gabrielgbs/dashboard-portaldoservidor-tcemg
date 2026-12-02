@@ -33,7 +33,7 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 - **Card Perfil (Hero) com Gaveta Expansível e Hierarquia da Unidade (SISORG):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, cache persistente *Stale-While-Revalidate* para evitar regressão no Edge Android e fallback silencioso para a foto do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e **Lotação clicável** (abre um modal com a cadeia hierárquica até a unidade do servidor, chefias e fotos públicas obtidas do SISORG — com opção de exibir/ocultar órgãos institucionais e link para o SISORG completo), botões 🔔, **Atualizar** e **Ver dados completos / Ocultar detalhes**. O card legado do SIGESP fica oculto permanentemente e todos os seus campos preenchidos são exibidos em uma gaveta interna organizada em **Dados Funcionais** e **Dados Pessoais** (com **CPF mascarado por padrão** e botão 👁 para revelar, além do seletor nativo *"Disponibilizar dia e mês de aniversário na Intranet"* realocado discretamente no rodapé da gaveta).
 - **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual (ou 13º salário), com **botão `×` para dispensar cada aviso individualmente** (por código da folha no contracheque e por tipo/valor/mês no Banco de Horas).
 - **Card Jornada de Hoje:**
-  - Seletor rápido de **Jornada diária** (`6h` / `7h` / `8h`, persistido em `localStorage`) integrado no rodapé do card.
+  - Seletor rápido de **Jornada diária** (`4h` / `6h` / `7h` / `8h`, padrão `6h`, persistido em `localStorage`) integrado no rodapé do card.
   - Ordenação cronológica real das batidas do dia (a tabela do portal vem invertida).
   - Atualização a cada **1 segundo** enquanto faltar tempo para cumprir a jornada (`Saída Prevista` + `Faltam HHhMMmSSs` + barra de progresso).
   - Após cumprir a jornada, exibe **Horas Extras** sem segundos e reduz a frequência do timer automaticamente.
@@ -114,7 +114,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.8.0`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.8.1`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

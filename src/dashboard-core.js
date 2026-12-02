@@ -91,7 +91,7 @@
         jornadaDiariaMinutos: 360, // 6h padrão (configurável na UI e persistido em localStorage)
         limiarAvisoIntervaloMinutos: 390, // 6h30 conforme regra de aviso (>7h exige 30m de intervalo)
         avisoPrevioSaidaMinutos: 10, // Notifica quando faltarem <= 10 min para cumprir a jornada
-        opcoesJornadaMinutos: [360, 420, 480],
+        opcoesJornadaMinutos: [240, 360, 420, 480],
         polling: {
             pontoMs: 15 * 60 * 1000, // 15 min: ressincronização leve do ponto
             contrachequeMs: 30 * 60 * 1000 // 30 min: verificação de novo contracheque / 13º
@@ -2001,8 +2001,8 @@
                 #${ORG_MODAL_ID} .tc-org-connector {
                     display: flex;
                     align-items: center;
-                    padding-left: 26px;
-                    height: 16px;
+                    justify-content: center;
+                    height: 18px;
                 }
 
                 #${ORG_MODAL_ID} .tc-org-connector-line {
@@ -4699,7 +4699,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.8</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.8.1</span>
             </div>
         `;
 
