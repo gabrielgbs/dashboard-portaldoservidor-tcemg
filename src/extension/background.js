@@ -50,6 +50,7 @@ const DEFAULT_PREFS = {
     intervalo630: true,
     bancoCritico: true,
     contrachequeNovo: true,
+    avaliacaoProbatorio: true,
     sessaoExpirada: true,
     tabTitle: true
 };

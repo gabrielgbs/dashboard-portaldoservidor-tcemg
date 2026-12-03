@@ -4,6 +4,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.9.0] - 2026-12-02
+
+### Adicionado
+- **Lembrete de Avaliação de Desempenho (Estágio Probatório):** exibe automaticamente na faixa de **Alertas Prioritários** (`.tc-alerts-bar`) um aviso nos últimos **30 dias** antes de cada um dos **3 primeiros aniversários** da data de **Exercício** do servidor:
+  - **Filtro de elegibilidade:** ativo exclusivamente para servidores com *Forma Ingresso* igual a **`Nomeação Cargo Efetivo`** (e não desligados).
+  - **Captura automática da data de Exercício (zero requisições extras):** extraída automaticamente das subpáginas já consultadas em segundo plano (*Ponto*, *Banco de Horas*, *Contracheque*) e também ao navegar por qualquer subpágina com Faixa Slim (ex.: *Curriculum Vitae*, *Aposentadoria*), persistida em `localStorage` vinculada à matrícula.
+  - **Escala visual de urgência + dispensa por ciclo:** banner amarelo (`is-warning`) de `30 a 8 dias` antes e vermelho (`is-danger`) nos últimos `7 dias` até o dia exato (`0 dias`), com botão discreto **Já concluí** para ocultar o lembrete apenas naquele ciclo/ano.
+  - **Notificação desktop dedicada:** novo toggle **Avaliação do estágio probatório** no menu 🔔, com notificações deduplicadas em 3 marcos (`30 dias`, `7 dias` e no dia do vencimento).
+- **Preview offline:** adicionado cenário #6 (**Estágio Probatório · 12 dias**) em `mocks/preview.html`.
+
 ## [1.8.1] - 2026-12-02
 
 ### Melhorado

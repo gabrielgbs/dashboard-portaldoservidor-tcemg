@@ -124,7 +124,8 @@
             m365Photo: 'tcemg_dash_m365_photo_v1',
             sisorgData: 'tcemg_dash_sisorg_data_v1',
             sisorgShowInst: 'tcemg_dash_sisorg_show_inst_v1',
-            alertsDismissed: 'tcemg_dash_alerts_dismissed_v1'
+            alertsDismissed: 'tcemg_dash_alerts_dismissed_v1',
+            dataExercicio: 'tcemg_dash_data_exercicio_v1'
         }
     };
 
@@ -135,6 +136,7 @@
         intervalo630: true,
         bancoCritico: true,
         contrachequeNovo: true,
+        avaliacaoProbatorio: true,
         sessaoExpirada: true,
         tabTitle: true
     };
@@ -216,6 +218,7 @@
         },
         notifMenuOpen: false,
         perfil: null,
+        dataExercicio: '',
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
         contracheque: { loading: true, error: null, data: null },
@@ -367,7 +370,8 @@
         eye: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
         eyeOff: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
         orgTree: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
-        close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+        close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        clipboardCheck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>'
     };
 
     /* =========================================================================
@@ -420,13 +424,16 @@
 
         async carregarPonto() {
             const html = await PortalClient.fetchHtml(URLS.ponto);
-            return Parsers.ponto(Utils.parseHtml(html));
+            const doc = Utils.parseHtml(html);
+            Probatorio.capturarDeDocumento(doc, state.perfil?.matricula);
+            return Parsers.ponto(doc);
         },
 
         async carregarBancoHoras() {
             // 1 único GET: aproveita o mesmo HTML para saldo principal + ViewState + sourceId
             const html = await PortalClient.fetchHtml(URLS.banco);
             const doc = Utils.parseHtml(html);
+            Probatorio.capturarDeDocumento(doc, state.perfil?.matricula);
             const resumo = Parsers.bancoResumo(doc);
 
             if (!resumo.viewState || !resumo.sourceId) {
@@ -461,7 +468,9 @@
 
         async carregarContracheque() {
             const html = await PortalClient.fetchHtml(URLS.contracheque);
-            return Parsers.contracheque(Utils.parseHtml(html));
+            const doc = Utils.parseHtml(html);
+            Probatorio.capturarDeDocumento(doc, state.perfil?.matricula);
+            return Parsers.contracheque(doc);
         }
     };
 
@@ -554,6 +563,9 @@
                 '';
             const cargoComissionado =
                 campos['função/cargo comissionado'] || campos['funcao/cargo comissionado'] || '';
+            const formaIngresso = campos['forma ingresso'] || '';
+            const dataExercicio = campos['exercício'] || campos['exercicio'] || '';
+            const desligado = campos['desligado'] || '';
 
             return {
                 fotoSrc: imagemEl?.getAttribute('src') || '',
@@ -565,6 +577,9 @@
                     cargoComissionado && cargoComissionado !== cargoEfetivo
                         ? cargoComissionado
                         : '',
+                formaIngresso,
+                dataExercicio,
+                desligado,
                 detalhes: {
                     funcionais,
                     pessoais
@@ -815,6 +830,121 @@
                 percentual,
                 exibirAvisoIntervalo
             };
+        }
+    };
+
+    /* =========================================================================
+       7A. ESTÁGIO PROBATÓRIO (AVALIAÇÃO DE DESEMPENHO — 3 PRIMEIROS ANIVERSÁRIOS)
+       Regra: Forma Ingresso = "Nomeação Cargo Efetivo", data-base = Exercício,
+              janela de lembrete nos 30 dias anteriores aos 3 primeiros aniversários.
+    ========================================================================= */
+
+    const Probatorio = {
+        normalizar(texto) {
+            return String(texto || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        },
+
+        ehElegivelFormaIngresso(perfil) {
+            if (!perfil) return false;
+            if (perfil.desligado && String(perfil.desligado).trim()) return false;
+            return Probatorio.normalizar(perfil.formaIngresso) === 'nomeacao cargo efetivo';
+        },
+
+        parseDataBr(valor) {
+            const match = String(valor || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (!match) return null;
+            const dia = Number(match[1]);
+            const mes = Number(match[2]);
+            const ano = Number(match[3]);
+            if (mes < 1 || mes > 12 || dia < 1 || dia > 31 || ano < 1900 || ano > 2100) {
+                return null;
+            }
+            const dt = new Date(ano, mes - 1, dia);
+            if (dt.getFullYear() !== ano || dt.getMonth() !== mes - 1 || dt.getDate() !== dia) {
+                return null;
+            }
+            return { dia, mes, ano };
+        },
+
+        lerDataExercicio(matricula) {
+            const saved = Storage.getJson(CONFIG.storageKeys.dataExercicio, null);
+            if (!saved || !saved.dataExercicio) return '';
+            const matAtual = String(matricula || '').trim();
+            const matSalva = String(saved.matricula || '').trim();
+            if (matAtual && matSalva && matAtual !== matSalva) return '';
+            return String(saved.dataExercicio).trim();
+        },
+
+        salvarDataExercicio(matricula, dataExercicio) {
+            const limpa = String(dataExercicio || '').trim();
+            if (!Probatorio.parseDataBr(limpa)) return false;
+            Storage.setJson(CONFIG.storageKeys.dataExercicio, {
+                matricula: String(matricula || '').trim(),
+                dataExercicio: limpa,
+                ts: Date.now()
+            });
+            return true;
+        },
+
+        capturarDeDocumento(doc, matricula) {
+            if (!doc) return '';
+            const perfilDoc = Parsers.perfil(doc);
+            const dataEx = (perfilDoc?.dataExercicio || '').trim();
+            if (!dataEx || !Probatorio.parseDataBr(dataEx)) return '';
+
+            const matDoc = (perfilDoc?.matricula || matricula || '').trim();
+            Probatorio.salvarDataExercicio(matDoc, dataEx);
+            if (state.dataExercicio !== dataEx) {
+                state.dataExercicio = dataEx;
+                if (state.perfil) {
+                    Notifier.avaliarProbatorio(Probatorio.avaliar(state.perfil, state.dataExercicio));
+                }
+            }
+            return dataEx;
+        },
+
+        avaliar(perfil, dataExercicioStr, agora = new Date()) {
+            if (!Probatorio.ehElegivelFormaIngresso(perfil)) {
+                return { ativo: false };
+            }
+            const parsed = Probatorio.parseDataBr(dataExercicioStr);
+            if (!parsed) {
+                return { ativo: false };
+            }
+
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const msPorDia = 24 * 60 * 60 * 1000;
+
+            for (let ciclo = 1; ciclo <= 3; ciclo++) {
+                const anoAniv = parsed.ano + ciclo;
+                const bissexto =
+                    (anoAniv % 4 === 0 && anoAniv % 100 !== 0) || anoAniv % 400 === 0;
+                const diaAjustado =
+                    parsed.mes === 2 && parsed.dia === 29 && !bissexto ? 28 : parsed.dia;
+                const dataLimite = new Date(anoAniv, parsed.mes - 1, diaAjustado);
+                const diasRestantes = Math.round((dataLimite.getTime() - hoje.getTime()) / msPorDia);
+
+                if (diasRestantes >= 0 && diasRestantes <= 30) {
+                    return {
+                        ativo: true,
+                        ciclo,
+                        anoCiclo: anoAniv,
+                        dataExercicio: dataExercicioStr,
+                        dataLimite,
+                        dataLimiteStr: Utils.formatarDataChave(dataLimite),
+                        diasRestantes,
+                        urgente: diasRestantes <= 7,
+                        chaveCiclo: `probatorio:${anoAniv}:ciclo${ciclo}`
+                    };
+                }
+            }
+
+            return { ativo: false };
         }
     };
 
@@ -1090,6 +1220,39 @@
                     tipo: 'warning'
                 });
             }
+        },
+
+        avaliarProbatorio(aviso) {
+            if (
+                !state.notifPrefs.enabled ||
+                !state.notifPrefs.avaliacaoProbatorio ||
+                !aviso?.ativo
+            ) {
+                return;
+            }
+            if (AlertsDismissal.estaDispensado(aviso.chaveCiclo)) return;
+
+            let marco = '30d';
+            let tipo = 'warning';
+            let body = `Prazo da ${aviso.ciclo}ª avaliação de desempenho do estágio probatório vence em ${aviso.diasRestantes} dias (${aviso.dataLimiteStr}).`;
+
+            if (aviso.diasRestantes === 0) {
+                marco = '0d';
+                tipo = 'danger';
+                body = `O prazo da ${aviso.ciclo}ª avaliação de desempenho do estágio probatório vence hoje (${aviso.dataLimiteStr}).`;
+            } else if (aviso.diasRestantes <= 7) {
+                marco = '7d';
+                tipo = 'danger';
+                const diasTxt = aviso.diasRestantes === 1 ? '1 dia' : `${aviso.diasRestantes} dias`;
+                body = `Faltam apenas ${diasTxt} para o prazo da ${aviso.ciclo}ª avaliação de desempenho (${aviso.dataLimiteStr}).`;
+            }
+
+            Notifier.disparar({
+                key: `probatorio_${marco}_${aviso.anoCiclo}_c${aviso.ciclo}`,
+                title: `Portal TCEMG · Estágio Probatório (${aviso.ciclo}ª Avaliação)`,
+                body,
+                tipo
+            });
         },
 
         notificarSessaoExpirada() {
@@ -3231,6 +3394,28 @@
                 outline: none;
             }
 
+            #${ROOT_ID} .tc-banner-btn-done {
+                border: 1px solid currentColor;
+                background: rgba(255, 255, 255, 0.58);
+                color: inherit;
+                border-radius: 6px;
+                padding: 3px 9px;
+                margin: 0 !important;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: 700;
+                line-height: 1.3;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-banner-btn-done:hover,
+            #${ROOT_ID} .tc-banner-btn-done:focus-visible {
+                background: rgba(255, 255, 255, 0.92);
+                outline: none;
+            }
+
             /* --- Grid Principal de Cards --- */
             #${ROOT_ID} .tc-grid {
                 display: grid;
@@ -4035,6 +4220,7 @@
                         ${item('intervalo630', 'Aviso de intervalo (6h30)')}
                         ${item('bancoCritico', 'Banco de horas crítico')}
                         ${item('contrachequeNovo', 'Contracheque novo / 13º')}
+                        ${item('avaliacaoProbatorio', 'Avaliação do estágio probatório')}
                         ${item('sessaoExpirada', 'Aviso de sessão expirada')}
                         ${item('tabTitle', 'Tempo restante na aba')}
                     </div>
@@ -4271,8 +4457,20 @@
         const agora = new Date();
         const mesRef = `${agora.getFullYear()}-${Utils.pad(agora.getMonth() + 1)}`;
 
-        const criarBanner = ({ chave, tipo, role, icone, textoHtml, linkHref, linkTexto }) => {
+        const criarBanner = ({
+            chave,
+            tipo,
+            role,
+            icone,
+            textoHtml,
+            linkHref,
+            linkTexto,
+            textoBotaoDispensar
+        }) => {
             if (AlertsDismissal.estaDispensado(chave)) return;
+            const botaoDispensar = textoBotaoDispensar
+                ? `<button type="button" class="tc-banner-btn-done" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" title="Marcar este ciclo como concluído e ocultar aviso">${Utils.escapeHtml(textoBotaoDispensar)}</button>`
+                : `<button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" aria-label="Fechar aviso" title="Fechar aviso">${Icons.close}</button>`;
             alertas.push(`
                 <div class="tc-banner ${tipo}" role="${role}">
                     <div class="tc-banner-left">
@@ -4281,13 +4479,32 @@
                     </div>
                     <div class="tc-banner-actions">
                         ${linkHref ? `<a href="${linkHref}">${linkTexto}</a>` : ''}
-                        <button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" aria-label="Fechar aviso" title="Fechar aviso">
-                            ${Icons.close}
-                        </button>
+                        ${botaoDispensar}
                     </div>
                 </div>
             `);
         };
+
+        const avisoProb = Probatorio.avaliar(state.perfil, state.dataExercicio, agora);
+        if (avisoProb.ativo) {
+            let msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> o prazo da avaliação de desempenho vence em <strong>${avisoProb.diasRestantes} dias</strong> (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
+            if (avisoProb.diasRestantes === 0) {
+                msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> o prazo para avaliação de desempenho <strong>vence hoje</strong> (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
+            } else if (avisoProb.diasRestantes === 1) {
+                msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> falta apenas <strong>1 dia</strong> para o prazo da avaliação de desempenho (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
+            } else if (avisoProb.urgente) {
+                msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> faltam apenas <strong>${avisoProb.diasRestantes} dias</strong> para o prazo da avaliação de desempenho (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
+            }
+
+            criarBanner({
+                chave: avisoProb.chaveCiclo,
+                tipo: avisoProb.urgente ? 'is-danger' : 'is-warning',
+                role: avisoProb.urgente ? 'alert' : 'status',
+                icone: avisoProb.urgente ? Icons.alert : Icons.clipboardCheck,
+                textoHtml: msgProb,
+                textoBotaoDispensar: 'Já concluí'
+            });
+        }
 
         if (!state.banco.loading && !state.banco.error && state.banco.data) {
             const b = state.banco.data;
@@ -4646,6 +4863,11 @@
         }
 
         state.perfil = Parsers.perfil(document);
+        state.dataExercicio =
+            state.perfil.dataExercicio || Probatorio.lerDataExercicio(state.perfil.matricula);
+        if (state.perfil.dataExercicio) {
+            Probatorio.salvarDataExercicio(state.perfil.matricula, state.perfil.dataExercicio);
+        }
         injetarEstilos();
 
         rootEl = document.createElement('section');
@@ -4699,7 +4921,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.8.1</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.9</span>
             </div>
         `;
 
@@ -4710,6 +4932,9 @@
         aplicarVisibilidadeFicha();
         vincularEventos();
         atualizarTodosCards();
+        if (state.dataExercicio) {
+            Notifier.avaliarProbatorio(Probatorio.avaliar(state.perfil, state.dataExercicio));
+        }
         M365Photo.enriquecerAvatar(
             rootEl.querySelector('#tc-hero-avatar'),
             state.perfil.nome
@@ -5628,6 +5853,9 @@
         ).filter((el) => el !== fichaWrap && !el.textContent.trim() && !el.querySelector('img, input, select'));
 
         const perfil = Parsers.perfil(cabecalhoEl);
+        if (perfil.dataExercicio) {
+            Probatorio.salvarDataExercicio(perfil.matricula, perfil.dataExercicio);
+        }
         const iniciais = Utils.iniciais(perfil.nome);
         const emailM365 = M365Photo.extrairEmailUsuario();
         const cachedM365 = M365Photo.lerCache(emailM365);

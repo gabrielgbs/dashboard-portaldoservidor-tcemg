@@ -31,7 +31,7 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 ## O que a V1 entrega
 
 - **Card Perfil (Hero) com Gaveta Expansível e Hierarquia da Unidade (SISORG):** Foto do **Microsoft 365** (`tcemggovbr-my.sharepoint.com` com fallback automático para `tcemggovbr.sharepoint.com`, cache persistente *Stale-While-Revalidate* para evitar regressão no Edge Android e fallback silencioso para a foto do SIGESP), saudação contextual, Nome, Cargo Efetivo (+ Comissionado se houver), Matrícula e **Lotação clicável** (abre um modal com a cadeia hierárquica até a unidade do servidor, chefias e fotos públicas obtidas do SISORG — com opção de exibir/ocultar órgãos institucionais e link para o SISORG completo), botões 🔔, **Atualizar** e **Ver dados completos / Ocultar detalhes**. O card legado do SIGESP fica oculto permanentemente e todos os seus campos preenchidos são exibidos em uma gaveta interna organizada em **Dados Funcionais** e **Dados Pessoais** (com **CPF mascarado por padrão** e botão 👁 para revelar, além do seletor nativo *"Disponibilizar dia e mês de aniversário na Intranet"* realocado discretamente no rodapé da gaveta).
-- **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas ou contracheque novo do mês atual (ou 13º salário), com **botão `×` para dispensar cada aviso individualmente** (por código da folha no contracheque e por tipo/valor/mês no Banco de Horas).
+- **Faixa de Alertas Prioritários:** Aparece automaticamente quando há horas a expirar, horas a descontar, saldo negativo no banco de horas, contracheque novo do mês atual (ou 13º salário) ou **prazo de avaliação de desempenho do Estágio Probatório** (para servidores com *Forma Ingresso* `"Nomeação Cargo Efetivo"`, nos últimos **30 dias** antes de cada um dos **3 primeiros aniversários** da data de **Exercício** — em amarelo de 30 a 8 dias e em vermelho de 7 a 0 dias, com botão **Já concluí** para dispensar o ciclo). Os demais avisos contam com **botão `×` para dispensa individual** (por código da folha no contracheque e por tipo/valor/mês no Banco de Horas).
 - **Card Jornada de Hoje:**
   - Seletor rápido de **Jornada diária** (`4h` / `6h` / `7h` / `8h`, padrão `6h`, persistido em `localStorage`) integrado no rodapé do card.
   - Ordenação cronológica real das batidas do dia (a tabela do portal vem invertida).
@@ -49,7 +49,7 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
   - Parser já captura `data-rk` da linha selecionável para facilitar o download direto de PDF na V2.
 - **Notificações Desktop & Título Dinâmico da Aba:**
   - Entrega nativa via `GM_notification` (Central de Ações do Windows, com foco na aba ao clicar) + fallback automático para `window.Notification` e Toast visual.
-  - 5 gatilhos com deduplicação em `localStorage`: aviso prévio de saída (`10 min` antes), jornada cumprida, aviso de intervalo (`6h30`), banco de horas crítico e contracheque novo / 13º (além de alerta quando a sessão expirar).
+  - 6 gatilhos com deduplicação em `localStorage`: aviso prévio de saída (`10 min` antes), jornada cumprida, aviso de intervalo (`6h30`), banco de horas crítico, contracheque novo / 13º e **avaliação de desempenho do estágio probatório** (além de alerta quando a sessão expirar).
   - Polling silencioso em background (Ponto a cada `15 min`, Contracheque a cada `30 min`) pausado automaticamente se a sessão JSF expirar.
   - Menu discreto no ícone 🔔 para ativar/desativar cada alerta e testar notificações.
 - **Tela de Login Responsiva (`/sightWebPortal/login/*`):** injeção automática de `<meta name="viewport">` + card moderno alinhado ao design do dashboard (desktop e mobile), preservando 100% do formulário nativo, preenchimento automático de senhas, PrimeFaces (*Esqueci minha senha*) e Google reCAPTCHA.
@@ -94,10 +94,13 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 ### 8. Hierarquia da Unidade — Modal de Organograma (SISORG)
 ![Modal de hierarquia da unidade via SISORG](docs/screenshots/home-organograma-modal.png)
 
-### 9. Subpáginas — Botão Início + Faixa Perfil Slim
+### 9. Estágio Probatório — Lembrete de Avaliação de Desempenho + Notificação
+![Lembrete de avaliação de desempenho do estágio probatório](docs/screenshots/home-probatorio.png)
+
+### 10. Subpáginas — Botão Início + Faixa Perfil Slim
 ![Subpágina com perfil slim](docs/screenshots/subpagina-slim.png)
 
-### 10. Tela de Login Responsiva — Desktop e Mobile
+### 11. Tela de Login Responsiva — Desktop e Mobile
 ![Login desktop](docs/screenshots/login-desktop.png)
 
 ![Login mobile](docs/screenshots/login-mobile.png)
@@ -114,7 +117,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.8.1`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.9.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

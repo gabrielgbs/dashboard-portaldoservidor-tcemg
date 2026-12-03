@@ -165,6 +165,7 @@
       <button class="mock-btn" data-scenario="alertas_novo">3. Alertas Banco + Novo Contracheque</button>
       <button class="mock-btn" data-scenario="negativo_sem_ponto">4. Saldo Negativo + Sem Ponto</button>
       <button class="mock-btn" data-scenario="decimo_terceiro">5. 13º (13/AAAA) + Faltam 8m</button>
+      <button class="mock-btn" data-scenario="probatorio">6. Estágio Probatório (12 dias)</button>
     </div>
     <div class="mock-bar-group">
       <a href="preview-login.html" class="mock-btn" style="text-decoration:none;border-color:#9A1E1E;color:#FCA5A5;">Preview Login →</a>
@@ -312,6 +313,11 @@
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
           `;
+        } else if (scenario === 'probatorio') {
+          const p1Ini = minusMinutes(now, 240);
+          linhasPonto = `
+            <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
+          `;
         } else {
           // Sem ponto hoje, apenas ontem
           linhasPonto = `
@@ -320,8 +326,21 @@
           `;
         }
 
+        // Data de exercício no cabeçalho simulado do endpoint de Ponto (igual ao portal real)
+        const exDate =
+          scenario === 'probatorio'
+            ? new Date(now.getFullYear() - 1, now.getMonth(), now.getDate() + 12)
+            : new Date(2021, 1, 10);
+        const exercicioMockStr = fmtDate(exDate);
+
         const htmlPonto = `
           <form id="formulario">
+            <div id="formulario:divCabecalho">
+              <div class="dadosFicha">
+                <span class="cabecalhoFuncionarioNegritoGrande">Matrícula: </span><span class="cabecalhoFuncionarioGrande">40192</span>
+                <span class="cabecalhoFuncionarioNegrito">Exercício: </span><span class="cabecalhoFuncionario">${exercicioMockStr}</span>
+              </div>
+            </div>
             <table id="formulario:tabelaResultado">
               <tbody id="formulario:tabelaResultado_data">${linhasPonto}</tbody>
             </table>
