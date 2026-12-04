@@ -51,6 +51,7 @@ const DEFAULT_PREFS = {
     bancoCritico: true,
     contrachequeNovo: true,
     avaliacaoProbatorio: true,
+    agendamentoFerias: true,
     sessaoExpirada: true,
     tabTitle: true
 };

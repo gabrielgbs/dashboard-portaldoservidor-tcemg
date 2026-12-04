@@ -4,6 +4,19 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.11.0] - 2026-12-03
+
+### Adicionado
+- **Aviso anual de Agendamento de Férias Regulamentares (`10/10` a `10/11`):**
+  - Exibido todos os anos entre **10 de outubro e 10 de novembro** exclusivamente para **servidores** (`Vínculo` contendo *Servidor* e não desligados).
+  - Segue o mesmo padrão visual do Estágio Probatório: banner amarelo (`is-warning`) até 8 dias antes, vermelho (`is-danger`) nos últimos `7 dias` até `10/11` (`0 dias`), sem link e com botão **Já agendei** (dispensa aquele ano em `localStorage`).
+  - Novo toggle **Agendamento de férias regulamentares** nas preferências de notificação desktop (marcos deduplicados de abertura, `7 dias` e dia do vencimento).
+- **Central de Notificações (ícone 🔔 no Card Hero + na barra superior vermelha em todas as páginas):**
+  - Acumula todos os avisos ativos (Banco de Horas, Contracheque/13º, Estágio Probatório e Férias Regulamentares) mantendo também os banners na Home (**Opção 1**), com **badge numérico** sincronizado tanto no sino do Card Hero quanto no novo sino na barra superior vermelha (visível na Home e nas subpáginas).
+  - Seção expansível **Dispensados recentemente** dentro do sino permitindo rever e **Reexibir** avisos fechados nos últimos 45 dias.
+  - Botão **⚙️ (Preferências)** no cabeçalho da Central para alternar para os toggles de notificações desktop e botão **Testar**.
+- **Preview offline:** adicionado cenário #7 (**Férias 10/10–10/11 + Central**) em `mocks/preview.html`.
+
 ## [1.10.0] - 2026-12-03
 
 ### Adicionado

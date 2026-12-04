@@ -9,10 +9,13 @@
     const ROOT_ID = 'tcemg-dash-root';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
+    const NAV_BELL_ID = 'tcemg-nav-bell';
+    const NOTIF_CENTER_ID = 'tcemg-notif-center';
     const ORG_MODAL_ID = 'tcemg-org-modal';
     const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
+    const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
     const STYLE_FREQ_ANUAL_ID = 'tcemg-freq-anual-styles';
     const STYLE_ID = 'tcemg-dash-styles';
@@ -127,6 +130,7 @@
             sisorgData: 'tcemg_dash_sisorg_data_v1',
             sisorgShowInst: 'tcemg_dash_sisorg_show_inst_v1',
             alertsDismissed: 'tcemg_dash_alerts_dismissed_v1',
+            notifCenterItems: 'tcemg_dash_notif_center_v1',
             dataExercicio: 'tcemg_dash_data_exercicio_v1'
         }
     };
@@ -139,6 +143,7 @@
         bancoCritico: true,
         contrachequeNovo: true,
         avaliacaoProbatorio: true,
+        agendamentoFerias: true,
         sessaoExpirada: true,
         tabTitle: true
     };
@@ -376,7 +381,9 @@
         orgTree: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
         close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
         clipboardCheck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>',
-        calendar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+        calendar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+        arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>'
     };
 
     /* =========================================================================
@@ -568,6 +575,12 @@
                 '';
             const cargoComissionado =
                 campos['função/cargo comissionado'] || campos['funcao/cargo comissionado'] || '';
+            const vinculo =
+                campos['vínculo'] ||
+                campos['vinculo'] ||
+                campos['vínculo selecionado'] ||
+                campos['vinculo selecionado'] ||
+                '';
             const formaIngresso = campos['forma ingresso'] || '';
             const dataExercicio = campos['exercício'] || campos['exercicio'] || '';
             const desligado = campos['desligado'] || '';
@@ -582,6 +595,7 @@
                     cargoComissionado && cargoComissionado !== cargoEfetivo
                         ? cargoComissionado
                         : '',
+                vinculo,
                 formaIngresso,
                 dataExercicio,
                 desligado,
@@ -954,6 +968,52 @@
     };
 
     /* =========================================================================
+       7A2. AGENDAMENTO DE FÉRIAS REGULAMENTARES (ANUAL: 10/10 A 10/11)
+       Regra: Apenas servidores (Vínculo contém "Servidor"), todos os anos de
+              10/10 a 10/11, amarelo até 7 dias antes e vermelho nos últimos 7 dias.
+    ========================================================================= */
+
+    const FeriasAnual = {
+        obterAgora(agoraOpcional) {
+            if (agoraOpcional instanceof Date) return agoraOpcional;
+            if (window.__TCEMG_MOCK_NOW__ instanceof Date) return window.__TCEMG_MOCK_NOW__;
+            return new Date();
+        },
+
+        ehServidor(perfil) {
+            if (!perfil) return false;
+            if (perfil.desligado && String(perfil.desligado).trim()) return false;
+            return /\bservidor/i.test(Probatorio.normalizar(perfil.vinculo));
+        },
+
+        avaliar(perfil, agoraOpcional) {
+            if (!FeriasAnual.ehServidor(perfil)) {
+                return { ativo: false };
+            }
+            const agora = FeriasAnual.obterAgora(agoraOpcional);
+            const ano = agora.getFullYear();
+            const hoje = new Date(ano, agora.getMonth(), agora.getDate());
+            const inicio = new Date(ano, 9, 10); // 10 de outubro
+            const fim = new Date(ano, 10, 10); // 10 de novembro
+
+            if (hoje.getTime() < inicio.getTime() || hoje.getTime() > fim.getTime()) {
+                return { ativo: false };
+            }
+
+            const diasRestantes = Math.round((fim.getTime() - hoje.getTime()) / (24 * 60 * 60 * 1000));
+            return {
+                ativo: true,
+                ano,
+                dataLimite: fim,
+                dataLimiteStr: Utils.formatarDataChave(fim),
+                diasRestantes,
+                urgente: diasRestantes <= 7,
+                chaveCiclo: `ferias_reg:${ano}`
+            };
+        }
+    };
+
+    /* =========================================================================
        7B. NOTIFICAÇÕES DESKTOP (GM_notification + fallback) & TÍTULO DA ABA
     ========================================================================= */
 
@@ -1255,6 +1315,39 @@
             Notifier.disparar({
                 key: `probatorio_${marco}_${aviso.anoCiclo}_c${aviso.ciclo}`,
                 title: `Portal TCEMG · Estágio Probatório (${aviso.ciclo}ª Avaliação)`,
+                body,
+                tipo
+            });
+        },
+
+        avaliarFerias(aviso) {
+            if (
+                !state.notifPrefs.enabled ||
+                !state.notifPrefs.agendamentoFerias ||
+                !aviso?.ativo
+            ) {
+                return;
+            }
+            if (AlertsDismissal.estaDispensado(aviso.chaveCiclo)) return;
+
+            let marco = '30d';
+            let tipo = 'warning';
+            let body = `Lembre-se de agendar suas férias regulamentares — prazo até ${aviso.dataLimiteStr} (faltam ${aviso.diasRestantes} dias).`;
+
+            if (aviso.diasRestantes === 0) {
+                marco = '0d';
+                tipo = 'danger';
+                body = `O prazo para agendamento das férias regulamentares vence hoje (${aviso.dataLimiteStr}).`;
+            } else if (aviso.diasRestantes <= 7) {
+                marco = '7d';
+                tipo = 'danger';
+                const diasTxt = aviso.diasRestantes === 1 ? '1 dia' : `${aviso.diasRestantes} dias`;
+                body = `Faltam apenas ${diasTxt} para o fim do prazo de agendamento das férias regulamentares (${aviso.dataLimiteStr}).`;
+            }
+
+            Notifier.disparar({
+                key: `ferias_reg_${marco}_${aviso.ano}`,
+                title: 'Portal TCEMG · Férias Regulamentares',
                 body,
                 tipo
             });
@@ -2631,6 +2724,836 @@
     };
 
     /* =========================================================================
+       7E. CENTRAL DE NOTIFICAÇÕES GLOBAL (CARD HERO + BARRA SUPERIOR VERMELHA)
+       Acumula avisos ativos e dispensados recentemente + preferências (⚙️)
+    ========================================================================= */
+
+    const NotificationCenter = {
+        panelEl: null,
+        anchorEl: null,
+        aberto: false,
+        aba: 'avisos', // 'avisos' | 'prefs'
+        mostrarDispensados: false,
+        eventosGlobaisBound: false,
+        onChangeCallback: null,
+
+        lerItens() {
+            const lista = Storage.getJson(CONFIG.storageKeys.notifCenterItems, []);
+            if (!Array.isArray(lista)) return [];
+            const limite = Date.now() - 45 * 24 * 60 * 60 * 1000;
+            const filtrada = lista.filter((it) => it && it.id && (it.ts || 0) >= limite);
+            if (filtrada.length !== lista.length) {
+                Storage.setJson(CONFIG.storageKeys.notifCenterItems, filtrada);
+            }
+            return filtrada;
+        },
+
+        salvarItens(lista) {
+            Storage.setJson(CONFIG.storageKeys.notifCenterItems, (lista || []).slice(0, 30));
+        },
+
+        sincronizarDaHome(ativosAtuais) {
+            const anteriores = NotificationCenter.lerItens();
+            const map = new Map();
+
+            // Mantém histórico recente marcado como inativo até ser reconfirmado na rodada atual
+            anteriores.forEach((it) => {
+                map.set(it.id, { ...it, ativo: false });
+            });
+
+            (ativosAtuais || []).forEach((it) => {
+                const prev = map.get(it.id);
+                map.set(it.id, {
+                    id: it.id,
+                    titulo: it.titulo,
+                    mensagem: it.mensagem,
+                    severidade: it.severidade || 'warning',
+                    linkHref: it.linkHref || '',
+                    linkTexto: it.linkTexto || '',
+                    textoBotaoDispensar: it.textoBotaoDispensar || '',
+                    ativo: true,
+                    ts: prev?.ts || Date.now()
+                });
+            });
+
+            // Remove itens inativos que não foram dispensados (ex.: alerta antigo já resolvido)
+            const consolidado = Array.from(map.values())
+                .filter((it) => it.ativo || AlertsDismissal.estaDispensado(it.id))
+                .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+            NotificationCenter.salvarItens(consolidado);
+            NotificationCenter.atualizarBadges();
+            if (NotificationCenter.aberto) {
+                NotificationCenter.renderizarPainel();
+            }
+        },
+
+        sincronizarSubpagina(perfil) {
+            // Garante que avisos baseados em data (ex.: Férias 10/10–10/11) apareçam no sino mesmo abrindo direto uma subpágina
+            const agora = FeriasAnual.obterAgora();
+            const extras = [];
+            const avisoFerias = FeriasAnual.avaliar(perfil, agora);
+            if (avisoFerias.ativo) {
+                extras.push(montarItemAlertaFerias(avisoFerias));
+            }
+            if (extras.length > 0) {
+                const atual = NotificationCenter.lerItens();
+                const map = new Map(atual.map((it) => [it.id, it]));
+                extras.forEach((it) => {
+                    const prev = map.get(it.id);
+                    map.set(it.id, {
+                        id: it.id,
+                        titulo: it.titulo,
+                        mensagem: it.mensagem,
+                        severidade: it.severidade,
+                        linkHref: it.linkHref || '',
+                        linkTexto: it.linkTexto || '',
+                        textoBotaoDispensar: it.textoBotaoDispensar || '',
+                        ativo: true,
+                        ts: prev?.ts || Date.now()
+                    });
+                });
+                NotificationCenter.salvarItens(Array.from(map.values()));
+            }
+            NotificationCenter.atualizarBadges();
+        },
+
+        obterSeparados() {
+            const todos = NotificationCenter.lerItens();
+            const ativos = [];
+            const dispensados = [];
+            todos.forEach((it) => {
+                if (AlertsDismissal.estaDispensado(it.id)) {
+                    dispensados.push(it);
+                } else if (it.ativo) {
+                    ativos.push(it);
+                }
+            });
+            return { ativos, dispensados };
+        },
+
+        injetarEstilos() {
+            if (document.getElementById(STYLE_NOTIF_CENTER_ID)) return;
+            const style = document.createElement('style');
+            style.id = STYLE_NOTIF_CENTER_ID;
+            style.textContent = `
+                .page-header.navbar .page-header-inner {
+                    position: relative !important;
+                }
+
+                #${NAV_BELL_ID} {
+                    position: absolute;
+                    left: auto;
+                    right: var(--tc-nav-bell-right, 190px);
+                    top: 13px;
+                    margin: 0 !important;
+                    z-index: 10000;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    height: 34px;
+                    min-width: 38px;
+                    padding: 0 11px;
+                    border-radius: 999px;
+                    border: 1px solid rgba(255, 255, 255, 0.36);
+                    background: rgba(255, 255, 255, 0.14);
+                    color: #FFFFFF;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                    font-size: 12px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+                    transition: background 0.15s ease, border-color 0.15s ease;
+                }
+
+                #${NAV_BELL_ID}:hover {
+                    background: rgba(255, 255, 255, 0.26);
+                    border-color: rgba(255, 255, 255, 0.62);
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-width: 18px;
+                    height: 18px;
+                    padding: 0 5px;
+                    border-radius: 999px;
+                    background: #F59E0B;
+                    color: #FFFFFF;
+                    font-size: 10.5px;
+                    font-weight: 800;
+                    line-height: 1;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-danger {
+                    background: #EF4444;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-empty {
+                    display: none;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-dot {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.45);
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-dot.is-on {
+                    background: #4ADE80;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-dot.is-hidden {
+                    display: none;
+                }
+
+                @media (max-width: 720px) {
+                    #${NAV_BELL_ID} {
+                        top: 13px;
+                    }
+                }
+
+                #${NOTIF_CENTER_ID} {
+                    position: fixed;
+                    z-index: 10250;
+                    width: min(368px, calc(100vw - 24px));
+                    max-height: min(76vh, 520px);
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EB;
+                    border-top: 3px solid #9A1E1E;
+                    border-radius: 12px;
+                    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    color: #111827;
+                    display: none;
+                    flex-direction: column;
+                    overflow: hidden;
+                    box-sizing: border-box;
+                }
+
+                #${NOTIF_CENTER_ID}.is-open {
+                    display: flex;
+                }
+
+                #${NOTIF_CENTER_ID} *, #${NOTIF_CENTER_ID} *::before, #${NOTIF_CENTER_ID} *::after {
+                    box-sizing: border-box;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-head {
+                    padding: 12px 14px;
+                    border-bottom: 1px solid #E5E7EB;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    background: linear-gradient(180deg, #FFFFFF 0%, #FAFAFB 100%);
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-title {
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    color: #111827;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-head-actions {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-icon-btn {
+                    border: 1px solid #E5E7EB;
+                    background: #FFFFFF;
+                    color: #4B5563;
+                    border-radius: 7px;
+                    height: 28px;
+                    padding: 0 8px;
+                    margin: 0 !important;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px;
+                    font-family: inherit;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-icon-btn:hover {
+                    border-color: #9A1E1E;
+                    color: #9A1E1E;
+                    background: #FDF2F2;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-body {
+                    padding: 12px 14px;
+                    overflow-y: auto;
+                    overscroll-behavior: contain;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-empty {
+                    padding: 18px 12px;
+                    text-align: center;
+                    color: #6B7280;
+                    font-size: 12.5px;
+                    line-height: 1.45;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-empty-icon {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 999px;
+                    background: #ECFDF5;
+                    color: #15803D;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-bottom: 8px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card {
+                    border: 1px solid #E5E7EB;
+                    border-left: 3.5px solid #D97706;
+                    border-radius: 9px;
+                    padding: 10px 12px;
+                    background: #FFFFFF;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-danger {
+                    border-left-color: #DC2626;
+                    background: #FEF2F2;
+                    border-color: #FECACA;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-warning {
+                    border-left-color: #D97706;
+                    background: #FFFBEB;
+                    border-color: #FDE68A;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-dismissed {
+                    border-left-color: #9CA3AF;
+                    background: #F9FAFB;
+                    border-color: #E5E7EB;
+                    opacity: 0.85;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card-title {
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #111827;
+                    line-height: 1.3;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card-msg {
+                    font-size: 11.8px;
+                    color: #374151;
+                    line-height: 1.4;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card-foot {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    flex-wrap: wrap;
+                    margin-top: 2px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-link {
+                    font-size: 11.5px;
+                    font-weight: 700;
+                    color: #9A1E1E;
+                    text-decoration: underline;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-action-btn {
+                    border: 1px solid #D1D5DB;
+                    background: #FFFFFF;
+                    color: #374151;
+                    border-radius: 6px;
+                    padding: 3px 8px;
+                    margin: 0 !important;
+                    font-family: inherit;
+                    font-size: 11px;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-action-btn:hover {
+                    border-color: #9A1E1E;
+                    color: #9A1E1E;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-dismissed-toggle {
+                    border: 0;
+                    background: transparent;
+                    color: #6B7280;
+                    font-family: inherit;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    padding: 4px 2px;
+                    margin: 0 !important;
+                    text-align: left;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-dismissed-toggle:hover {
+                    color: #111827;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 9px;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                    font-size: 12px;
+                    color: #374151;
+                    cursor: pointer;
+                    user-select: none;
+                    margin: 0;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item.is-master {
+                    font-weight: 700;
+                    color: #111827;
+                    padding-bottom: 8px;
+                    border-bottom: 1px dashed #E5E7EB;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item input[type="checkbox"] {
+                    accent-color: #9A1E1E;
+                    width: 15px;
+                    height: 15px;
+                    cursor: pointer;
+                    margin: 0;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-foot {
+                    padding: 10px 14px;
+                    border-top: 1px solid #E5E7EB;
+                    background: #F9FAFB;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    font-size: 11px;
+                    color: #6B7280;
+                }
+            `;
+            document.head.appendChild(style);
+        },
+
+        montarBotaoBarraSuperior({ temBotaoInicio = false } = {}) {
+            NotificationCenter.injetarEstilos();
+            const headerInner =
+                document.querySelector('.page-header.navbar .page-header-inner') ||
+                document.querySelector('.page-header.navbar') ||
+                document.querySelector('.portal-header');
+            if (!headerInner) return;
+            if (headerInner.classList.contains('portal-header')) {
+                headerInner.style.position = 'relative';
+            }
+
+            let btn = document.getElementById(NAV_BELL_ID);
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = NAV_BELL_ID;
+                btn.title = 'Central de Notificações';
+                btn.setAttribute('aria-label', 'Abrir Central de Notificações');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.innerHTML = `
+                    ${Icons.bell}
+                    <span class="tc-nav-bell-badge is-empty" id="tc-nav-bell-badge"></span>
+                    <span class="tc-nav-bell-dot" id="tc-nav-bell-dot"></span>
+                `;
+                btn.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    NotificationCenter.alternar(btn);
+                });
+                headerInner.appendChild(btn);
+            }
+            btn.classList.toggle('has-home-btn', Boolean(temBotaoInicio));
+            const reposicionar = () => NotificationCenter.atualizarPosicaoBotaoBarra(headerInner, btn);
+            reposicionar();
+            requestAnimationFrame(reposicionar);
+            if (!btn.dataset.tcResizeBound) {
+                btn.dataset.tcResizeBound = '1';
+                window.addEventListener('resize', reposicionar);
+                window.addEventListener('load', reposicionar);
+            }
+            NotificationCenter.atualizarBadges();
+        },
+
+        atualizarPosicaoBotaoBarra(headerInner, btn) {
+            if (!headerInner || !btn) return;
+            // Usa a barra .page-header.navbar para medir largura/altura reais (evita colapso de float de .page-header-inner)
+            const headerBar = document.querySelector('.page-header.navbar') || headerInner;
+            const headerRect = headerBar.getBoundingClientRect();
+            if (!headerRect || headerRect.width <= 0) return;
+
+            const limiarDireita = headerRect.left + headerRect.width * 0.4;
+            const candidatos = [
+                ...headerBar.querySelectorAll(
+                    '.top-menu .dropdown-user, .top-menu ul.nav > li, .menu-toggler.responsive-toggler, .portal-user'
+                ),
+                document.getElementById(NAV_HOME_ID)
+            ].filter(Boolean);
+
+            let menorLeftDireita = Infinity;
+            candidatos.forEach((el) => {
+                if (el === btn) return;
+                const r = el.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0 && r.left > limiarDireita) {
+                    if (r.left < menorLeftDireita) {
+                        menorLeftDireita = r.left;
+                    }
+                }
+            });
+
+            if (Number.isFinite(menorLeftDireita)) {
+                const distDir = Math.max(12, Math.round(headerRect.right - menorLeftDireita + 12));
+                btn.style.setProperty('--tc-nav-bell-right', `${distDir}px`);
+            } else {
+                btn.style.setProperty('--tc-nav-bell-right', '14px');
+            }
+        },
+
+        atualizarBadges() {
+            const { ativos } = NotificationCenter.obterSeparados();
+            const count = ativos.length;
+            const temCritico = ativos.some((a) => a.severidade === 'danger');
+
+            // 1. Badge na barra superior vermelha
+            const navBadge = document.getElementById('tc-nav-bell-badge');
+            const navDot = document.getElementById('tc-nav-bell-dot');
+            if (navBadge) {
+                navBadge.textContent = count > 9 ? '9+' : String(count);
+                navBadge.classList.toggle('is-empty', count === 0);
+                navBadge.classList.toggle('is-danger', temCritico);
+            }
+            if (navDot) {
+                navDot.classList.toggle('is-on', state.notifPrefs.enabled);
+                navDot.classList.toggle('is-hidden', count > 0);
+            }
+
+            // 2. Badge no Card Hero (Home)
+            const heroBadge = document.getElementById('tc-hero-bell-badge');
+            const heroDot = document.getElementById('tc-notif-dot');
+            if (heroBadge) {
+                heroBadge.textContent = count > 9 ? '9+' : String(count);
+                heroBadge.classList.toggle('is-empty', count === 0);
+                heroBadge.classList.toggle('is-danger', temCritico);
+            }
+            if (heroDot) {
+                heroDot.classList.toggle('is-on', state.notifPrefs.enabled);
+                heroDot.classList.toggle('is-hidden', count > 0);
+            }
+        },
+
+        garantirPainelDom() {
+            NotificationCenter.injetarEstilos();
+            if (NotificationCenter.panelEl && document.body.contains(NotificationCenter.panelEl)) {
+                return NotificationCenter.panelEl;
+            }
+
+            const el = document.createElement('div');
+            el.id = NOTIF_CENTER_ID;
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-label', 'Central de Notificações');
+            document.body.appendChild(el);
+            NotificationCenter.panelEl = el;
+
+            el.addEventListener('click', (event) => {
+                event.stopPropagation();
+
+                if (event.target.closest('[data-tc-nc-close]')) {
+                    NotificationCenter.fechar();
+                    return;
+                }
+                if (event.target.closest('[data-tc-nc-tab="prefs"]')) {
+                    NotificationCenter.aba = 'prefs';
+                    NotificationCenter.renderizarPainel();
+                    return;
+                }
+                if (event.target.closest('[data-tc-nc-tab="avisos"]')) {
+                    NotificationCenter.aba = 'avisos';
+                    NotificationCenter.renderizarPainel();
+                    return;
+                }
+                if (event.target.closest('[data-tc-nc-toggle-dismissed]')) {
+                    NotificationCenter.mostrarDispensados = !NotificationCenter.mostrarDispensados;
+                    NotificationCenter.renderizarPainel();
+                    return;
+                }
+                if (event.target.closest('#tc-btn-notif-test')) {
+                    Notifier.testar();
+                    return;
+                }
+
+                const btnDismiss = event.target.closest('[data-tc-nc-dismiss]');
+                if (btnDismiss) {
+                    const id = btnDismiss.getAttribute('data-tc-nc-dismiss');
+                    if (id) {
+                        AlertsDismissal.dispensar(id);
+                        NotificationCenter.atualizarBadges();
+                        NotificationCenter.renderizarPainel();
+                        if (typeof NotificationCenter.onChangeCallback === 'function') {
+                            NotificationCenter.onChangeCallback();
+                        }
+                    }
+                    return;
+                }
+
+                const btnRestore = event.target.closest('[data-tc-nc-restore]');
+                if (btnRestore) {
+                    const id = btnRestore.getAttribute('data-tc-nc-restore');
+                    if (id) {
+                        AlertsDismissal.restaurar(id);
+                        NotificationCenter.atualizarBadges();
+                        NotificationCenter.renderizarPainel();
+                        if (typeof NotificationCenter.onChangeCallback === 'function') {
+                            NotificationCenter.onChangeCallback();
+                        }
+                    }
+                }
+            });
+
+            el.addEventListener('change', (event) => {
+                const cb = event.target.closest('[data-tc-notif-pref]');
+                if (!cb) return;
+                const chave = cb.getAttribute('data-tc-notif-pref');
+                if (!chave || !(chave in state.notifPrefs)) return;
+
+                state.notifPrefs[chave] = cb.checked;
+                Notifier.salvarPrefs();
+                RuntimeBridge.syncBackground({ prefs: state.notifPrefs });
+                NotificationCenter.atualizarBadges();
+                NotificationCenter.renderizarPainel();
+
+                if (chave === 'tabTitle') {
+                    if (!cb.checked) {
+                        document.title = ORIGINAL_TITLE;
+                    } else if (rootEl) {
+                        atualizarCardJornada();
+                    }
+                }
+            });
+
+            if (!NotificationCenter.eventosGlobaisBound) {
+                NotificationCenter.eventosGlobaisBound = true;
+                document.addEventListener('click', (event) => {
+                    if (!NotificationCenter.aberto) return;
+                    if (
+                        !event.target.closest(`#${NOTIF_CENTER_ID}`) &&
+                        !event.target.closest(`#${NAV_BELL_ID}`) &&
+                        !event.target.closest('#tc-btn-notif')
+                    ) {
+                        NotificationCenter.fechar();
+                    }
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && NotificationCenter.aberto) {
+                        NotificationCenter.fechar();
+                    }
+                });
+                window.addEventListener('resize', () => {
+                    if (NotificationCenter.aberto) NotificationCenter.posicionarPainel();
+                });
+            }
+
+            return el;
+        },
+
+        posicionarPainel() {
+            const el = NotificationCenter.panelEl;
+            const anchor = NotificationCenter.anchorEl;
+            if (!el || !anchor) return;
+
+            const rect = anchor.getBoundingClientRect();
+            const panelWidth = Math.min(368, window.innerWidth - 24);
+            let left = rect.right - panelWidth;
+            if (left < 12) left = rect.left;
+            if (left + panelWidth > window.innerWidth - 12) {
+                left = window.innerWidth - panelWidth - 12;
+            }
+            if (left < 12) left = 12;
+
+            const top = Math.min(rect.bottom + 8, window.innerHeight - 120);
+            el.style.left = `${Math.round(left)}px`;
+            el.style.top = `${Math.round(Math.max(12, top))}px`;
+        },
+
+        renderizarPainel() {
+            const el = NotificationCenter.garantirPainelDom();
+            el.classList.toggle('is-open', NotificationCenter.aberto);
+            if (!NotificationCenter.aberto) return;
+
+            const { ativos, dispensados } = NotificationCenter.obterSeparados();
+
+            if (NotificationCenter.aba === 'prefs') {
+                const p = state.notifPrefs;
+                const item = (chave, rotulo, extraClass = '') => `
+                    <label class="tc-nc-pref-item ${extraClass}">
+                        <span>${rotulo}</span>
+                        <input type="checkbox" data-tc-notif-pref="${chave}" ${p[chave] ? 'checked' : ''}>
+                    </label>
+                `;
+
+                el.innerHTML = `
+                    <div class="tc-nc-head">
+                        <div class="tc-nc-title">
+                            <button type="button" class="tc-nc-icon-btn" data-tc-nc-tab="avisos" title="Voltar aos avisos">
+                                ${Icons.arrowLeft} Avisos
+                            </button>
+                            <span>Preferências</span>
+                        </div>
+                        <button type="button" class="tc-nc-icon-btn" data-tc-nc-close aria-label="Fechar">${Icons.close}</button>
+                    </div>
+                    <div class="tc-nc-body">
+                        <div class="tc-nc-pref-list">
+                            ${item('enabled', 'Ativar notificações desktop', 'is-master')}
+                            ${item('avisoPrevio', `Aviso ${CONFIG.avisoPrevioSaidaMinutos} min antes da saída`)}
+                            ${item('jornadaCumprida', 'Jornada diária cumprida')}
+                            ${item('intervalo630', 'Aviso de intervalo (6h30)')}
+                            ${item('bancoCritico', 'Banco de horas crítico')}
+                            ${item('contrachequeNovo', 'Contracheque novo / 13º')}
+                            ${item('avaliacaoProbatorio', 'Avaliação do estágio probatório')}
+                            ${item('agendamentoFerias', 'Agendamento de férias regulamentares')}
+                            ${item('sessaoExpirada', 'Aviso de sessão expirada')}
+                            ${item('tabTitle', 'Tempo restante na aba')}
+                        </div>
+                    </div>
+                    <div class="tc-nc-foot">
+                        <span>Ponto: 15m · Folha: 30m</span>
+                        <button type="button" class="tc-nc-icon-btn" id="tc-btn-notif-test">Testar</button>
+                    </div>
+                `;
+                NotificationCenter.posicionarPainel();
+                return;
+            }
+
+            const renderCard = (it, isDismissed = false) => `
+                <div class="tc-nc-card ${isDismissed ? 'is-dismissed' : `is-${it.severidade || 'warning'}`}">
+                    <div class="tc-nc-card-title">${Utils.escapeHtml(it.titulo)}</div>
+                    <div class="tc-nc-card-msg">${Utils.escapeHtml(it.mensagem)}</div>
+                    <div class="tc-nc-card-foot">
+                        ${
+                            it.linkHref
+                                ? `<a class="tc-nc-link" href="${Utils.escapeHtml(it.linkHref)}">${Utils.escapeHtml(it.linkTexto || 'Abrir')}</a>`
+                                : '<span></span>'
+                        }
+                        ${
+                            isDismissed
+                                ? `<button type="button" class="tc-nc-action-btn" data-tc-nc-restore="${Utils.escapeHtml(it.id)}">Reexibir</button>`
+                                : `<button type="button" class="tc-nc-action-btn" data-tc-nc-dismiss="${Utils.escapeHtml(it.id)}">${Utils.escapeHtml(it.textoBotaoDispensar || 'Dispensar')}</button>`
+                        }
+                    </div>
+                </div>
+            `;
+
+            const ativosHtml =
+                ativos.length > 0
+                    ? ativos.map((it) => renderCard(it, false)).join('')
+                    : `
+                        <div class="tc-nc-empty">
+                            <div class="tc-nc-empty-icon">${Icons.check}</div>
+                            <div><strong>Tudo em dia!</strong></div>
+                            <div>Nenhum aviso pendente no momento.</div>
+                        </div>
+                    `;
+
+            const dispensadosHtml =
+                dispensados.length > 0
+                    ? `
+                        <button type="button" class="tc-nc-dismissed-toggle" data-tc-nc-toggle-dismissed>
+                            ${Icons.chevronDown} Dispensados recentemente (${dispensados.length})
+                        </button>
+                        ${
+                            NotificationCenter.mostrarDispensados
+                                ? dispensados.map((it) => renderCard(it, true)).join('')
+                                : ''
+                        }
+                    `
+                    : '';
+
+            el.innerHTML = `
+                <div class="tc-nc-head">
+                    <div class="tc-nc-title">
+                        ${Icons.bell}
+                        <span>Central de Notificações${ativos.length > 0 ? ` (${ativos.length})` : ''}</span>
+                    </div>
+                    <div class="tc-nc-head-actions">
+                        <button type="button" class="tc-nc-icon-btn" data-tc-nc-tab="prefs" title="Configurar notificações desktop">
+                            ${Icons.settings}
+                        </button>
+                        <button type="button" class="tc-nc-icon-btn" data-tc-nc-close aria-label="Fechar">${Icons.close}</button>
+                    </div>
+                </div>
+                <div class="tc-nc-body">
+                    ${ativosHtml}
+                    ${dispensadosHtml}
+                </div>
+                <div class="tc-nc-foot">
+                    <span>Notificações: <strong>${state.notifPrefs.enabled ? 'Ativas' : 'Pausadas'}</strong></span>
+                    <button type="button" class="tc-nc-icon-btn" data-tc-nc-tab="prefs">Configurar</button>
+                </div>
+            `;
+            NotificationCenter.posicionarPainel();
+        },
+
+        alternar(anchorEl) {
+            if (NotificationCenter.aberto && NotificationCenter.anchorEl === anchorEl) {
+                NotificationCenter.fechar();
+                return;
+            }
+            NotificationCenter.anchorEl = anchorEl;
+            NotificationCenter.aberto = true;
+            NotificationCenter.aba = 'avisos';
+            state.notifMenuOpen = true;
+            NotificationCenter.renderizarPainel();
+            if (anchorEl) anchorEl.setAttribute('aria-expanded', 'true');
+        },
+
+        fechar() {
+            NotificationCenter.aberto = false;
+            state.notifMenuOpen = false;
+            if (NotificationCenter.panelEl) {
+                NotificationCenter.panelEl.classList.remove('is-open');
+            }
+            [document.getElementById(NAV_BELL_ID), document.getElementById('tc-btn-notif')].forEach(
+                (b) => {
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                }
+            );
+        }
+    };
+
+    /* =========================================================================
        8. ESTILOS SCOPED (Paleta TCEMG + Microsoft 365 / LinkedIn)
     ========================================================================= */
 
@@ -3172,6 +4095,33 @@
 
             #${ROOT_ID} .tc-notif-dot.is-on {
                 background: var(--tc-success);
+            }
+
+            #${ROOT_ID} .tc-notif-dot.is-hidden {
+                display: none;
+            }
+
+            #${ROOT_ID} .tc-hero-bell-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                border-radius: 999px;
+                background: #D97706;
+                color: #FFFFFF;
+                font-size: 10.5px;
+                font-weight: 800;
+                line-height: 1;
+            }
+
+            #${ROOT_ID} .tc-hero-bell-badge.is-danger {
+                background: #DC2626;
+            }
+
+            #${ROOT_ID} .tc-hero-bell-badge.is-empty {
+                display: none;
             }
 
             #${ROOT_ID} .tc-notif-popover {
@@ -4200,40 +5150,13 @@
 
     function renderPopoverNotificacoes() {
         const p = state.notifPrefs;
-        const item = (chave, rotulo, extraClass = '') => `
-            <label class="tc-notif-item ${extraClass}">
-                <span>${rotulo}</span>
-                <input type="checkbox" data-tc-notif-pref="${chave}" ${p[chave] ? 'checked' : ''}>
-            </label>
-        `;
-
         return `
             <div class="tc-notif-wrap">
-                <button type="button" class="tc-btn-ghost" id="tc-btn-notif" aria-expanded="${String(state.notifMenuOpen)}" title="Configurar notificações desktop">
+                <button type="button" class="tc-btn-ghost" id="tc-btn-notif" aria-expanded="false" title="Abrir Central de Notificações e preferências">
                     ${Icons.bell}
+                    <span class="tc-hero-bell-badge is-empty" id="tc-hero-bell-badge"></span>
                     <span class="tc-notif-dot ${p.enabled ? 'is-on' : ''}" id="tc-notif-dot"></span>
                 </button>
-                <div class="tc-notif-popover ${state.notifMenuOpen ? 'is-open' : ''}" id="tc-notif-popover" role="dialog" aria-label="Preferências de notificações">
-                    <div class="tc-notif-head">
-                        <span>Notificações Desktop</span>
-                        <span style="font-size:11px;font-weight:600;color:var(--tc-text-muted);">${p.enabled ? 'Ativas' : 'Pausadas'}</span>
-                    </div>
-                    <div class="tc-notif-list">
-                        ${item('enabled', 'Ativar notificações', 'is-master')}
-                        ${item('avisoPrevio', `Aviso ${CONFIG.avisoPrevioSaidaMinutos} min antes da saída`)}
-                        ${item('jornadaCumprida', 'Jornada diária cumprida')}
-                        ${item('intervalo630', 'Aviso de intervalo (6h30)')}
-                        ${item('bancoCritico', 'Banco de horas crítico')}
-                        ${item('contrachequeNovo', 'Contracheque novo / 13º')}
-                        ${item('avaliacaoProbatorio', 'Avaliação do estágio probatório')}
-                        ${item('sessaoExpirada', 'Aviso de sessão expirada')}
-                        ${item('tabTitle', 'Tempo restante na aba')}
-                    </div>
-                    <div class="tc-notif-foot">
-                        <span class="tc-notif-hint">Ponto: 15m · Folha: 30m</span>
-                        <button type="button" class="tc-btn-ghost" id="tc-btn-notif-test">Testar</button>
-                    </div>
-                </div>
             </div>
         `;
     }
@@ -4454,36 +5377,66 @@
             const mapa = AlertsDismissal.lerMapa();
             mapa[chave] = Date.now();
             Storage.setJson(CONFIG.storageKeys.alertsDismissed, mapa);
+        },
+        restaurar(chave) {
+            if (!chave) return;
+            const mapa = AlertsDismissal.lerMapa();
+            if (chave in mapa) {
+                delete mapa[chave];
+                Storage.setJson(CONFIG.storageKeys.alertsDismissed, mapa);
+            }
         }
     };
 
+    function montarItemAlertaFerias(avisoFerias) {
+        let msgTexto = `Lembre-se de agendar suas férias regulamentares — prazo até ${avisoFerias.dataLimiteStr} (faltam ${avisoFerias.diasRestantes} dias).`;
+        let msgHtml = `<strong>Férias Regulamentares:</strong> lembre-se de agendar suas férias regulamentares — prazo até <strong>${Utils.escapeHtml(avisoFerias.dataLimiteStr)}</strong> (faltam ${avisoFerias.diasRestantes} dias).`;
+
+        if (avisoFerias.diasRestantes === 0) {
+            msgTexto = `O prazo para agendamento das férias regulamentares vence hoje (${avisoFerias.dataLimiteStr}).`;
+            msgHtml = `<strong>Férias Regulamentares:</strong> o prazo para agendamento das férias regulamentares <strong>vence hoje</strong> (${Utils.escapeHtml(avisoFerias.dataLimiteStr)}).`;
+        } else if (avisoFerias.diasRestantes === 1) {
+            msgTexto = `Falta apenas 1 dia para o fim do prazo de agendamento das férias regulamentares (${avisoFerias.dataLimiteStr}).`;
+            msgHtml = `<strong>Férias Regulamentares:</strong> falta apenas <strong>1 dia</strong> para o fim do prazo de agendamento (${Utils.escapeHtml(avisoFerias.dataLimiteStr)}).`;
+        } else if (avisoFerias.urgente) {
+            msgTexto = `Faltam apenas ${avisoFerias.diasRestantes} dias para o fim do prazo de agendamento das férias regulamentares (${avisoFerias.dataLimiteStr}).`;
+            msgHtml = `<strong>Férias Regulamentares:</strong> faltam apenas <strong>${avisoFerias.diasRestantes} dias</strong> para o fim do prazo de agendamento (${Utils.escapeHtml(avisoFerias.dataLimiteStr)}).`;
+        }
+
+        return {
+            id: avisoFerias.chaveCiclo,
+            titulo: 'Férias Regulamentares',
+            mensagem: msgTexto,
+            textoHtml: msgHtml,
+            severidade: avisoFerias.urgente ? 'danger' : 'warning',
+            role: avisoFerias.urgente ? 'alert' : 'status',
+            icone: avisoFerias.urgente ? Icons.alert : Icons.calendar,
+            linkHref: '',
+            linkTexto: '',
+            textoBotaoDispensar: 'Já agendei'
+        };
+    }
+
     function renderAlertasPrioritarios() {
+        const itensAtivos = [];
         const alertas = [];
-        const agora = new Date();
+        const agora = FeriasAnual.obterAgora();
         const mesRef = `${agora.getFullYear()}-${Utils.pad(agora.getMonth() + 1)}`;
 
-        const criarBanner = ({
-            chave,
-            tipo,
-            role,
-            icone,
-            textoHtml,
-            linkHref,
-            linkTexto,
-            textoBotaoDispensar
-        }) => {
-            if (AlertsDismissal.estaDispensado(chave)) return;
-            const botaoDispensar = textoBotaoDispensar
-                ? `<button type="button" class="tc-banner-btn-done" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" title="Marcar este ciclo como concluído e ocultar aviso">${Utils.escapeHtml(textoBotaoDispensar)}</button>`
-                : `<button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(chave)}" aria-label="Fechar aviso" title="Fechar aviso">${Icons.close}</button>`;
+        const registrarAlerta = (item) => {
+            itensAtivos.push(item);
+            if (AlertsDismissal.estaDispensado(item.id)) return;
+            const botaoDispensar = item.textoBotaoDispensar
+                ? `<button type="button" class="tc-banner-btn-done" data-tc-dismiss-alert="${Utils.escapeHtml(item.id)}" title="Marcar este aviso como concluído e ocultar">${Utils.escapeHtml(item.textoBotaoDispensar)}</button>`
+                : `<button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(item.id)}" aria-label="Fechar aviso" title="Fechar aviso">${Icons.close}</button>`;
             alertas.push(`
-                <div class="tc-banner ${tipo}" role="${role}">
+                <div class="tc-banner is-${item.severidade}" role="${item.role || 'status'}">
                     <div class="tc-banner-left">
-                        ${icone}
-                        <span>${textoHtml}</span>
+                        ${item.icone}
+                        <span>${item.textoHtml}</span>
                     </div>
                     <div class="tc-banner-actions">
-                        ${linkHref ? `<a href="${linkHref}">${linkTexto}</a>` : ''}
+                        ${item.linkHref ? `<a href="${item.linkHref}">${item.linkTexto}</a>` : ''}
                         ${botaoDispensar}
                     </div>
                 </div>
@@ -4492,56 +5445,76 @@
 
         const avisoProb = Probatorio.avaliar(state.perfil, state.dataExercicio, agora);
         if (avisoProb.ativo) {
+            let msgProbTexto = `O prazo da ${avisoProb.ciclo}ª avaliação de desempenho vence em ${avisoProb.diasRestantes} dias (${avisoProb.dataLimiteStr}).`;
             let msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> o prazo da avaliação de desempenho vence em <strong>${avisoProb.diasRestantes} dias</strong> (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
             if (avisoProb.diasRestantes === 0) {
+                msgProbTexto = `O prazo da ${avisoProb.ciclo}ª avaliação de desempenho vence hoje (${avisoProb.dataLimiteStr}).`;
                 msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> o prazo para avaliação de desempenho <strong>vence hoje</strong> (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
             } else if (avisoProb.diasRestantes === 1) {
+                msgProbTexto = `Falta apenas 1 dia para o prazo da ${avisoProb.ciclo}ª avaliação de desempenho (${avisoProb.dataLimiteStr}).`;
                 msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> falta apenas <strong>1 dia</strong> para o prazo da avaliação de desempenho (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
             } else if (avisoProb.urgente) {
+                msgProbTexto = `Faltam apenas ${avisoProb.diasRestantes} dias para o prazo da ${avisoProb.ciclo}ª avaliação de desempenho (${avisoProb.dataLimiteStr}).`;
                 msgProb = `<strong>Estágio Probatório (${avisoProb.ciclo}ª Avaliação):</strong> faltam apenas <strong>${avisoProb.diasRestantes} dias</strong> para o prazo da avaliação de desempenho (${Utils.escapeHtml(avisoProb.dataLimiteStr)}).`;
             }
 
-            criarBanner({
-                chave: avisoProb.chaveCiclo,
-                tipo: avisoProb.urgente ? 'is-danger' : 'is-warning',
+            registrarAlerta({
+                id: avisoProb.chaveCiclo,
+                titulo: `Estágio Probatório (${avisoProb.ciclo}ª Avaliação)`,
+                mensagem: msgProbTexto,
+                textoHtml: msgProb,
+                severidade: avisoProb.urgente ? 'danger' : 'warning',
                 role: avisoProb.urgente ? 'alert' : 'status',
                 icone: avisoProb.urgente ? Icons.alert : Icons.clipboardCheck,
-                textoHtml: msgProb,
+                linkHref: '',
+                linkTexto: '',
                 textoBotaoDispensar: 'Já concluí'
             });
+        }
+
+        const avisoFerias = FeriasAnual.avaliar(state.perfil, agora);
+        if (avisoFerias.ativo) {
+            registrarAlerta(montarItemAlertaFerias(avisoFerias));
         }
 
         if (!state.banco.loading && !state.banco.error && state.banco.data) {
             const b = state.banco.data;
             if (Utils.ehMaiorQueZeroHoras(b.expirar)) {
-                criarBanner({
-                    chave: `banco:expirar:${b.expirar}:${mesRef}`,
-                    tipo: 'is-danger',
+                registrarAlerta({
+                    id: `banco:expirar:${b.expirar}:${mesRef}`,
+                    titulo: 'Banco de Horas a expirar',
+                    mensagem: `Você possui ${b.expirar} positivas a expirar no Banco de Horas.`,
+                    textoHtml: `Você possui <strong>${Utils.escapeHtml(b.expirar)}</strong> positivas a expirar no Banco de Horas.`,
+                    severidade: 'danger',
                     role: 'alert',
                     icone: Icons.alert,
-                    textoHtml: `Você possui <strong>${Utils.escapeHtml(b.expirar)}</strong> positivas a expirar no Banco de Horas.`,
                     linkHref: URLS.banco,
                     linkTexto: 'Ver banco'
                 });
             }
             if (Utils.ehMaiorQueZeroHoras(b.descontar)) {
-                criarBanner({
-                    chave: `banco:descontar:${b.descontar}:${mesRef}`,
-                    tipo: 'is-danger',
+                registrarAlerta({
+                    id: `banco:descontar:${b.descontar}:${mesRef}`,
+                    titulo: 'Banco de Horas sujeito a desconto',
+                    mensagem: `Atenção: ${b.descontar} negativas sujeitas a desconto.`,
+                    textoHtml: `Atenção: <strong>${Utils.escapeHtml(b.descontar)}</strong> negativas sujeitas a desconto.`,
+                    severidade: 'danger',
                     role: 'alert',
                     icone: Icons.alert,
-                    textoHtml: `Atenção: <strong>${Utils.escapeHtml(b.descontar)}</strong> negativas sujeitas a desconto.`,
                     linkHref: URLS.banco,
                     linkTexto: 'Ver banco'
                 });
             }
             if (b.tipoSaldo === 'negativo') {
-                criarBanner({
-                    chave: `banco:negativo:${b.saldo}:${mesRef}`,
-                    tipo: 'is-danger',
+                const saldoNeg = b.saldo.replace(/^-/, '');
+                registrarAlerta({
+                    id: `banco:negativo:${b.saldo}:${mesRef}`,
+                    titulo: 'Saldo negativo no Banco de Horas',
+                    mensagem: `Saldo atual do Banco de Horas está negativo (-${saldoNeg}).`,
+                    textoHtml: `Saldo atual do Banco de Horas está negativo (<strong>-${Utils.escapeHtml(saldoNeg)}</strong>).`,
+                    severidade: 'danger',
                     role: 'alert',
                     icone: Icons.alert,
-                    textoHtml: `Saldo atual do Banco de Horas está negativo (<strong>-${Utils.escapeHtml(b.saldo.replace(/^-/, ''))}</strong>).`,
                     linkHref: URLS.banco,
                     linkTexto: 'Conferir'
                 });
@@ -4550,17 +5523,20 @@
 
         if (!state.contracheque.loading && !state.contracheque.error && state.contracheque.data?.ultimo?.mesAtual) {
             const c = state.contracheque.data.ultimo;
-            criarBanner({
-                chave: `contra:${c.codigo}`,
-                tipo: 'is-warning',
+            registrarAlerta({
+                id: `contra:${c.codigo}`,
+                titulo: c.ehDecimoTerceiro ? '13º / Gratificação disponível' : 'Novo contracheque disponível',
+                mensagem: `Novo contracheque disponível: ${c.competencia} (${c.codigo}).`,
+                textoHtml: `Novo contracheque disponível: <strong>${Utils.escapeHtml(c.competencia)}</strong>.`,
+                severidade: 'warning',
                 role: 'status',
                 icone: Icons.bell,
-                textoHtml: `Novo contracheque disponível: <strong>${Utils.escapeHtml(c.competencia)}</strong>.`,
                 linkHref: URLS.contracheque,
                 linkTexto: 'Consultar'
             });
         }
 
+        NotificationCenter.sincronizarDaHome(itensAtivos);
         return alertas.join('');
     }
 
@@ -4926,7 +5902,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.10</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.11</span>
             </div>
         `;
 
@@ -4935,11 +5911,16 @@
         fichaOriginalEl.classList.add('tcemg-ficha-hidden');
         moverControleAniversario(fichaOriginalEl, rootEl);
         aplicarVisibilidadeFicha();
+        NotificationCenter.onChangeCallback = atualizarAlertasERodape;
+        NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: false });
         vincularEventos();
         atualizarTodosCards();
         if (state.dataExercicio) {
-            Notifier.avaliarProbatorio(Probatorio.avaliar(state.perfil, state.dataExercicio));
+            Notifier.avaliarProbatorio(
+                Probatorio.avaliar(state.perfil, state.dataExercicio, FeriasAnual.obterAgora())
+            );
         }
+        Notifier.avaliarFerias(FeriasAnual.avaliar(state.perfil));
         M365Photo.enriquecerAvatar(
             rootEl.querySelector('#tc-hero-avatar'),
             state.perfil.nome
@@ -5241,10 +6222,10 @@
                 return;
             }
 
-            if (event.target.closest('#tc-btn-notif')) {
+            const btnNotif = event.target.closest('#tc-btn-notif');
+            if (btnNotif) {
                 event.stopPropagation();
-                state.notifMenuOpen = !state.notifMenuOpen;
-                atualizarUINotificacoes();
+                NotificationCenter.alternar(btnNotif);
                 return;
             }
 
@@ -5861,6 +6842,7 @@
         if (perfil.dataExercicio) {
             Probatorio.salvarDataExercicio(perfil.matricula, perfil.dataExercicio);
         }
+        NotificationCenter.sincronizarSubpagina(perfil);
         const iniciais = Utils.iniciais(perfil.nome);
         const emailM365 = M365Photo.extrairEmailUsuario();
         const cachedM365 = M365Photo.lerCache(emailM365);
@@ -7352,6 +8334,7 @@
         document.body.classList.add('tcemg-subpage-active');
         injetarEstilosGlobais();
         montarBotaoInicioHeader();
+        NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
         montarPerfilSlimSubpagina();
         FrequenciaAnual.iniciarSeAplicavel();
     }

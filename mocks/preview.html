@@ -166,6 +166,7 @@
       <button class="mock-btn" data-scenario="negativo_sem_ponto">4. Saldo Negativo + Sem Ponto</button>
       <button class="mock-btn" data-scenario="decimo_terceiro">5. 13º (13/AAAA) + Faltam 8m</button>
       <button class="mock-btn" data-scenario="probatorio">6. Estágio Probatório (12 dias)</button>
+      <button class="mock-btn" data-scenario="ferias_central">7. Férias (10/10–10/11) + Central</button>
     </div>
     <div class="mock-bar-group">
       <a href="preview-login.html" class="mock-btn" style="text-decoration:none;border-color:#9A1E1E;color:#FCA5A5;">Preview Login →</a>
@@ -268,6 +269,9 @@
       }
 
       let currentScenario = params.get('scenario') || 'expediente';
+      if (currentScenario === 'ferias_central') {
+        window.__TCEMG_MOCK_NOW__ = new Date(2026, 9, 22); // 22/10/2026 (dentro de 10/10 a 10/11)
+      }
 
       function buildMockResponses(scenario) {
         const now = new Date();
@@ -313,7 +317,7 @@
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
           `;
-        } else if (scenario === 'probatorio') {
+        } else if (scenario === 'probatorio' || scenario === 'ferias_central') {
           const p1Ini = minusMinutes(now, 240);
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
@@ -494,6 +498,8 @@
         btn.classList.toggle('active', btn.dataset.scenario === currentScenario);
         btn.addEventListener('click', () => {
           currentScenario = btn.dataset.scenario;
+          window.__TCEMG_MOCK_NOW__ =
+            currentScenario === 'ferias_central' ? new Date(2026, 9, 22) : null;
           document.querySelectorAll('[data-scenario]').forEach((b) =>
             b.classList.toggle('active', b === btn)
           );
@@ -501,6 +507,15 @@
           if (refreshBtn) refreshBtn.click();
         });
       });
+
+      if (params.get('openNotif') === '1') {
+        window.addEventListener('load', () => {
+          setTimeout(() => {
+            const btn = document.getElementById('tc-btn-notif');
+            if (btn) btn.click();
+          }, 500);
+        });
+      }
 
       if (params.get('openOrg') === '1') {
         window.addEventListener('load', () => {
