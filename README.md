@@ -56,6 +56,9 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 - **Navegação Global e Perfil Slim (Subpáginas):**
   - Botão **Início** visível em 1 toque na barra superior vermelha (desktop e mobile) e logo clicável, acionando o link nativo `"Meus Dados"` (com fallback direto para `paginaPrincipalPortal.jsf`).
   - Faixa compacta de **Perfil Slim** em todas as subpáginas com ficha (`#formulario:divCabecalho`), ocultando permanentemente a ficha legada, oferecendo **Lotação clicável** (mesmo modal de hierarquia SISORG da Home) e a mesma gaveta expansível (**Ver dados completos / Ocultar detalhes**, com CPF mascarado e botão 👁 — preservando trava automática caso exista algum controle interativo nativo).
+- **Calendário de Frequência Anual Moderno (`Frequência > Frequência Anual`):**
+  - Reorganiza a tabela horizontal legada (`pesquisarFrequenciaAnual.jsf`) em uma grade responsiva de **12 meses por semanas (`D S T Q Q S S`)** preservando 100% das cores e categorias oficiais do SIGESP (*Férias*, *Férias Prêmio*, *Feriado*, *Recesso*, *Licenças/Afastamentos*, *Desligado/Inativo/Falecido*, *Sem vínculo* ou quaisquer outras que o portal exiba).
+  - Destaca **fins de semana em Slate neutro**, marca o dia atual com anel bordô, exibe o próximo feriado/recesso no cabeçalho, oferece **legenda interativa clicável para filtrar por categoria** (com contagem de dias), integra o **seletor oficial de ano** direto no cabeçalho (ocultando `Pesquisa` + `Gerar` e atualizando automaticamente ao escolher o ano) e permite exibir a **tabela original acima do painel** pelo botão **Ver tabela original**.
 - **Responsividade (Desktop, Tablet e Mobile):** CSS Container Queries baseadas na largura útil do dashboard (independente da sidebar) + overrides do shell legado (`1040px`) garantindo escala 1:1 no mobile e ausência de cortes horizontais em larguras intermediárias.
 - **Resiliência:** Skeletons de carregamento e tratamento de erro independente por card (`Promise.allSettled`) com botão *Tentar novamente*.
 
@@ -100,13 +103,17 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 ### 10. Subpáginas — Botão Início + Faixa Perfil Slim
 ![Subpágina com perfil slim](docs/screenshots/subpagina-slim.png)
 
-### 11. Tela de Login Responsiva — Desktop e Mobile
+### 11. Frequência Anual — Calendário Moderno por Meses e Semanas
+![Calendário de frequência anual moderno](docs/screenshots/subpagina-frequencia-anual.png)
+
+### 12. Tela de Login Responsiva — Desktop e Mobile
 ![Login desktop](docs/screenshots/login-desktop.png)
 
 ![Login mobile](docs/screenshots/login-mobile.png)
 
 ## Roadmap / Melhorias Futuras
 
+- **4º Card de Calendário Mensal na Home:** exibir um card compacto com o mês atual (ou mês atual + próximo) e destaque do próximo feriado/recesso lido da *Frequência Anual*, com atalho direto para o calendário anual completo.
 - **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
 - **Alertas avançados e indicadores históricos.**
 
@@ -117,7 +124,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.9.0`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.10.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).
@@ -131,4 +138,5 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
   - `mocks/pesquisarFolhaContracheque.html` — Lista de contracheques (inclui `data-rk` e botão `#formulario:j_idt421` mapeados para a V2).
   - `mocks/preview.html` — Ambiente local de preview da Home com 5 cenários interativos (suporta `?clean=1`).
   - `mocks/preview-subpagina.html` — Ambiente local de preview de subpágina (botão Início + Perfil Slim; suporta `?clean=1`).
+  - `mocks/preview-frequencia-anual.html` — Ambiente local de preview do calendário de Frequência Anual (suporta `?clean=1`).
   - `mocks/preview-login.html` — Ambiente local de preview da tela de login responsiva (suporta `?clean=1`).

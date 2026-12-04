@@ -10,9 +10,11 @@
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
     const ORG_MODAL_ID = 'tcemg-org-modal';
+    const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
+    const STYLE_FREQ_ANUAL_ID = 'tcemg-freq-anual-styles';
     const STYLE_ID = 'tcemg-dash-styles';
 
     if (
@@ -144,6 +146,8 @@
     const URLS = {
         home: '/sightWebPortal/view/xhtml/portal/paginasPortal/paginaPrincipalPortal.jsf',
         ponto: '/sightWebPortal/view/xhtml/pessoa/frequencia/pesquisarFuncFreqPonto.jsf',
+        frequenciaAnual:
+            '/sightWebPortal/view/xhtml/pessoa/frequencia/pesquisarFrequenciaAnual.jsf',
         banco: '/sightWebPortal/view/xhtml/pessoa/frequencia/resumoBancoHorasResolucao2018.jsf',
         contracheque: '/sightWebPortal/view/xhtml/pessoa/pagamento/pesquisarFolhaContracheque.jsf'
     };
@@ -371,7 +375,8 @@
         eyeOff: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
         orgTree: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
         close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-        clipboardCheck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>'
+        clipboardCheck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
     };
 
     /* =========================================================================
@@ -4921,7 +4926,7 @@
             </div>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.9</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.10</span>
             </div>
         `;
 
@@ -6245,6 +6250,1095 @@
     }
 
     /* =========================================================================
+       12C. SUBPÁGINA FREQUÊNCIA ANUAL (CALENDÁRIO MODERNO POR MESES E SEMANAS)
+       Lê 100% das datas, legendas e cores oficiais da tabela original do SIGESP
+    ========================================================================= */
+
+    const FrequenciaAnual = {
+        observer: null,
+        debounceId: null,
+        mostrarTabelaOriginal: false,
+        filtroAtivo: 'all',
+
+        MESES_NOMES: [
+            'Janeiro',
+            'Fevereiro',
+            'Março',
+            'Abril',
+            'Maio',
+            'Junho',
+            'Julho',
+            'Agosto',
+            'Setembro',
+            'Outubro',
+            'Novembro',
+            'Dezembro'
+        ],
+
+        MESES_ABREV_MAP: {
+            jan: 0,
+            fev: 1,
+            mar: 2,
+            abr: 3,
+            mai: 4,
+            jun: 5,
+            jul: 6,
+            ago: 7,
+            set: 8,
+            out: 9,
+            nov: 10,
+            dez: 11
+        },
+
+        // Fallbacks oficiais caso getComputedStyle não esteja disponível (ex.: mocks offline)
+        FALLBACK_LEGENDAS: {
+            legendaFreqAnualFerias: { label: 'Férias', bg: '#687E99', fg: '#FFFFFF' },
+            legendaFreqAnualFeriasPremio: { label: 'Férias Prêmio', bg: '#AC87A8', fg: '#FFFFFF' },
+            legendaFreqAnualFeriado: { label: 'Feriado', bg: '#000080', fg: '#FFFFFF' },
+            legendaFreqAnualRecesso: { label: 'Recesso', bg: '#0099CC', fg: '#FFFFFF' },
+            legendaFreqAnualLicencas: { label: 'Licenças/Afastamentos', bg: '#9F8354', fg: '#FFFFFF' },
+            legendaFreqAnualDesligado: {
+                label: 'Desligado/Inativo/Falecido',
+                bg: '#8C8C8C',
+                fg: '#FFFFFF'
+            },
+            legendaFreqAnualSemVinculo: { label: 'Sem vínculo', bg: '#8C8C8C', fg: '#FFFFFF' }
+        },
+
+        ehPagina() {
+            return (
+                window.location.pathname.includes('pesquisarFrequenciaAnual.jsf') ||
+                Boolean(document.querySelector('table.frequenciaAnual'))
+            );
+        },
+
+        ehCorTransparente(cor) {
+            if (!cor) return true;
+            const c = String(cor).replace(/\s+/g, '').toLowerCase();
+            return (
+                c === 'transparent' ||
+                c === 'rgba(0,0,0,0)' ||
+                c === 'rgb(255,255,255)' ||
+                c === '#ffffff' ||
+                c === '#fff'
+            );
+        },
+
+        formatarRotuloClasse(cls) {
+            if (FrequenciaAnual.FALLBACK_LEGENDAS[cls]?.label) {
+                return FrequenciaAnual.FALLBACK_LEGENDAS[cls].label;
+            }
+            const limpo = String(cls || '')
+                .replace(/^legendaFreqAnual/i, '')
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .trim();
+            return limpo || cls;
+        },
+
+        lerCoresElemento(el, clsFallback) {
+            let bg = '';
+            let fg = '';
+            if (el) {
+                try {
+                    const cs = window.getComputedStyle(el);
+                    if (cs && !FrequenciaAnual.ehCorTransparente(cs.backgroundColor)) {
+                        bg = cs.backgroundColor;
+                        fg = cs.color || '#FFFFFF';
+                    }
+                } catch (_) {
+                    // Ignora erro de estilo computado
+                }
+            }
+            const fb = FrequenciaAnual.FALLBACK_LEGENDAS[clsFallback];
+            if (!bg && fb) {
+                bg = fb.bg;
+                fg = fb.fg;
+            }
+            if (!bg) {
+                bg = '#6B7280';
+                fg = '#FFFFFF';
+            }
+            return { bg, fg };
+        },
+
+        detectarAno() {
+            const conteudo = document.getElementById('formulario:divConteudo') || document;
+            const inputs = conteudo.querySelectorAll(
+                '.ui-autocomplete-input, .ui-autocomplete input[type="hidden"], input[type="text"]'
+            );
+            for (const inp of inputs) {
+                const val = String(inp.value || '').trim();
+                if (/^(19|20)\d{2}$/.test(val)) {
+                    return Number(val);
+                }
+            }
+            return new Date().getFullYear();
+        },
+
+        extrairDados(tabelaEl, legendaContainerEl) {
+            const ano = FrequenciaAnual.detectarAno();
+            const legendasMap = new Map();
+
+            // 1. Lê todas as legendas oficiais declaradas em #legendaFrequenciaAnual (com cores reais do CSS)
+            if (legendaContainerEl) {
+                legendaContainerEl.querySelectorAll('span[class]').forEach((span) => {
+                    const cls = Array.from(span.classList).find((c) => c && !c.startsWith('ui-'));
+                    if (!cls) return;
+                    const label = span.textContent.replace(/\s+/g, ' ').trim();
+                    const { bg, fg } = FrequenciaAnual.lerCoresElemento(span, cls);
+                    legendasMap.set(cls, {
+                        key: cls,
+                        label: label || FrequenciaAnual.formatarRotuloClasse(cls),
+                        bg,
+                        fg,
+                        count: 0,
+                        fromLegend: true
+                    });
+                });
+            }
+
+            // 2. Extrai os 12 meses e todas as células com seus dias, classes, cores e tooltips originais
+            const meses = Array.from({ length: 12 }, (_, idx) => ({
+                monthIdx: idx,
+                nome: FrequenciaAnual.MESES_NOMES[idx],
+                dias: new Map(),
+                ocorrenciasCount: 0
+            }));
+
+            const linhas = tabelaEl.querySelectorAll('tbody tr, tr');
+            linhas.forEach((tr) => {
+                const mesTd = tr.querySelector('td.colunaMes');
+                if (!mesTd) return;
+
+                const abrev = mesTd.textContent
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim()
+                    .slice(0, 3);
+                const monthIdx = FrequenciaAnual.MESES_ABREV_MAP[abrev];
+                if (typeof monthIdx !== 'number') return;
+
+                const mesObj = meses[monthIdx];
+                const tds = Array.from(tr.querySelectorAll('td')).filter((td) => td !== mesTd);
+
+                tds.forEach((td) => {
+                    const pEl = td.querySelector('p');
+                    const texto = (pEl ? pEl.textContent : td.textContent || '').trim();
+                    if (!/^\d{1,2}$/.test(texto)) return;
+
+                    const dia = Number(texto);
+                    if (dia < 1 || dia > 31) return;
+
+                    const classesTd = Array.from(td.classList).filter(
+                        (c) => c && c !== 'colunaMes' && !c.startsWith('ui-')
+                    );
+                    const classesP = pEl
+                        ? Array.from(pEl.classList).filter((c) => c && !c.startsWith('ui-'))
+                        : [];
+                    const clsEvento = classesTd[0] || classesP[0] || '';
+
+                    const titleOrig = (
+                        td.getAttribute('title') ||
+                        pEl?.getAttribute('title') ||
+                        ''
+                    ).trim();
+
+                    let bgInline = '';
+                    let fgInline = '';
+                    if (!clsEvento) {
+                        const inlineBg = td.style?.backgroundColor || pEl?.style?.backgroundColor || '';
+                        if (inlineBg && !FrequenciaAnual.ehCorTransparente(inlineBg)) {
+                            bgInline = inlineBg;
+                            fgInline = td.style?.color || pEl?.style?.color || '#FFFFFF';
+                        }
+                    }
+
+                    let eventKey = clsEvento;
+                    if (clsEvento) {
+                        if (!legendasMap.has(clsEvento)) {
+                            const { bg, fg } = FrequenciaAnual.lerCoresElemento(
+                                classesTd[0] ? td : pEl,
+                                clsEvento
+                            );
+                            legendasMap.set(clsEvento, {
+                                key: clsEvento,
+                                label: FrequenciaAnual.formatarRotuloClasse(clsEvento),
+                                bg,
+                                fg,
+                                count: 0,
+                                fromLegend: false
+                            });
+                        }
+                        const leg = legendasMap.get(clsEvento);
+                        leg.count++;
+                        mesObj.ocorrenciasCount++;
+                    } else if (bgInline) {
+                        eventKey = `inline_${bgInline.replace(/[^a-z0-9]/gi, '_')}`;
+                        if (!legendasMap.has(eventKey)) {
+                            legendasMap.set(eventKey, {
+                                key: eventKey,
+                                label: titleOrig || 'Ocorrência',
+                                bg: bgInline,
+                                fg: fgInline,
+                                count: 0,
+                                fromLegend: false
+                            });
+                        }
+                        legendasMap.get(eventKey).count++;
+                        mesObj.ocorrenciasCount++;
+                    }
+
+                    mesObj.dias.set(dia, {
+                        dia,
+                        eventKey,
+                        titleOrig
+                    });
+                });
+            });
+
+            return {
+                ano,
+                meses,
+                legendas: Array.from(legendasMap.values())
+            };
+        },
+
+        encontrarProximoFeriadoRecesso(dados) {
+            const agora = new Date();
+            if (!dados || dados.ano !== agora.getFullYear()) return null;
+
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const eventosFuturos = [];
+
+            dados.meses.forEach((mes) => {
+                mes.dias.forEach((info, dia) => {
+                    if (!info.eventKey) return;
+                    const leg = dados.legendas.find((l) => l.key === info.eventKey);
+                    const labelNorm = (leg?.label || info.eventKey).toLowerCase();
+                    if (!/(feriado|recesso)/i.test(labelNorm)) return;
+                    const dt = new Date(dados.ano, mes.monthIdx, dia);
+                    if (dt.getTime() >= hoje.getTime()) {
+                        eventosFuturos.push({ dt, dia, monthIdx: mes.monthIdx, label: leg?.label || 'Feriado' });
+                    }
+                });
+            });
+
+            if (eventosFuturos.length === 0) return null;
+            eventosFuturos.sort((a, b) => a.dt.getTime() - b.dt.getTime());
+
+            // Agrupa dias consecutivos (ex.: 07 e 08 de dezembro, ou 21 a 25 de dezembro)
+            const primeiro = eventosFuturos[0];
+            const grupo = [primeiro];
+            for (let i = 1; i < eventosFuturos.length; i++) {
+                const ant = grupo[grupo.length - 1];
+                const cur = eventosFuturos[i];
+                const diffDias = Math.round((cur.dt.getTime() - ant.dt.getTime()) / 86400000);
+                if (diffDias === 1) {
+                    grupo.push(cur);
+                } else {
+                    break;
+                }
+            }
+
+            const diasAte = Math.round((primeiro.dt.getTime() - hoje.getTime()) / 86400000);
+            const mesNome = FrequenciaAnual.MESES_NOMES[primeiro.monthIdx].toLowerCase();
+            const ult = grupo[grupo.length - 1];
+
+            let periodoTxt = '';
+            if (grupo.length === 1) {
+                periodoTxt = `${Utils.pad(primeiro.dia)} de ${mesNome}`;
+            } else if (grupo.length === 2 && primeiro.monthIdx === ult.monthIdx) {
+                periodoTxt = `${Utils.pad(primeiro.dia)} e ${Utils.pad(ult.dia)} de ${mesNome}`;
+            } else if (primeiro.monthIdx === ult.monthIdx) {
+                periodoTxt = `${Utils.pad(primeiro.dia)} a ${Utils.pad(ult.dia)} de ${mesNome}`;
+            } else {
+                periodoTxt = `${Utils.pad(primeiro.dia)}/${Utils.pad(primeiro.monthIdx + 1)} a ${Utils.pad(ult.dia)}/${Utils.pad(ult.monthIdx + 1)}`;
+            }
+
+            const prazoTxt =
+                diasAte === 0 ? 'hoje' : diasAte === 1 ? 'amanhã' : `em ${diasAte} dias`;
+
+            return { periodoTxt, prazoTxt };
+        },
+
+        injetarEstilos() {
+            if (document.getElementById(STYLE_FREQ_ANUAL_ID)) return;
+            const style = document.createElement('style');
+            style.id = STYLE_FREQ_ANUAL_ID;
+            style.textContent = `
+                #${FREQ_ANUAL_ID} {
+                    container-type: inline-size;
+                    container-name: tcemg-cal;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    width: 100%;
+                    max-width: 1220px;
+                    margin: 14px 0 22px 0;
+                    padding: 18px 20px;
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EB;
+                    border-top: 3px solid #9A1E1E;
+                    border-radius: 12px;
+                    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
+                    color: #111827;
+                    box-sizing: border-box;
+                }
+
+                #${FREQ_ANUAL_ID} *, #${FREQ_ANUAL_ID} *::before, #${FREQ_ANUAL_ID} *::after {
+                    box-sizing: border-box;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                    padding-bottom: 12px;
+                    border-bottom: 1px solid #E5E7EB;
+                    margin-bottom: 14px;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-title-wrap {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-icon {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 9px;
+                    background: #FDF2F2;
+                    color: #9A1E1E;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-title {
+                    margin: 0;
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: #111827;
+                    line-height: 1.25;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 2px 4px 2px 9px;
+                    border-radius: 9px;
+                    background: #F9FAFB;
+                    border: 1px solid #E5E7EB;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box.is-empty {
+                    display: none !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-label {
+                    font-size: 11px;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.04em;
+                    color: #6B7280;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete {
+                    display: inline-flex !important;
+                    align-items: stretch !important;
+                    width: auto !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    vertical-align: middle !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete-input {
+                    width: 68px !important;
+                    height: 30px !important;
+                    padding: 0 8px !important;
+                    margin: 0 !important;
+                    font-family: inherit !important;
+                    font-size: 13px !important;
+                    font-weight: 700 !important;
+                    color: #111827 !important;
+                    background: #FFFFFF !important;
+                    border: 1px solid #CBD5E1 !important;
+                    border-right: 0 !important;
+                    border-radius: 7px 0 0 7px !important;
+                    box-shadow: none !important;
+                    text-align: center !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete-input:focus {
+                    border-color: #9A1E1E !important;
+                    outline: none !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button {
+                    height: 30px !important;
+                    width: 28px !important;
+                    min-width: 28px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #FFFFFF !important;
+                    background-image: none !important;
+                    border: 1px solid #CBD5E1 !important;
+                    border-radius: 0 7px 7px 0 !important;
+                    box-shadow: none !important;
+                    cursor: pointer !important;
+                    position: relative !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button:hover {
+                    background: #FDF2F2 !important;
+                    border-color: #9A1E1E !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-loading {
+                    display: none;
+                    align-items: center;
+                    gap: 6px;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    color: #9A1E1E;
+                }
+
+                #${FREQ_ANUAL_ID}.is-loading .tc-cal-loading {
+                    display: inline-flex;
+                }
+
+                #${FREQ_ANUAL_ID}.is-loading #tc-cal-body {
+                    opacity: 0.55;
+                    pointer-events: none;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-toggle-btn svg {
+                    transition: transform 0.2s ease;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-toggle-btn[aria-expanded="true"] svg {
+                    transform: rotate(180deg);
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-next-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                    background: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    color: #334155;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-toggle-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 6px 11px;
+                    margin: 0 !important;
+                    border-radius: 8px;
+                    border: 1px solid #E5E7EB;
+                    background: #FFFFFF;
+                    color: #4B5563;
+                    font-family: inherit;
+                    font-size: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-toggle-btn:hover {
+                    background: #F6F7F9;
+                    border-color: #CBD5E1;
+                    color: #111827;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-legend {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 7px;
+                    margin-bottom: 16px;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 4px 10px;
+                    margin: 0 !important;
+                    border-radius: 999px;
+                    border: 1px solid #E5E7EB;
+                    background: #F9FAFB;
+                    color: #374151;
+                    font-family: inherit;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-chip:hover {
+                    border-color: #CBD5E1;
+                    background: #FFFFFF;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-chip.is-active {
+                    background: #FFFFFF;
+                    border-color: #9A1E1E;
+                    color: #9A1E1E;
+                    box-shadow: 0 0 0 1px #9A1E1E;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-swatch {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 3px;
+                    flex-shrink: 0;
+                    border: 1px solid rgba(15, 23, 42, 0.14);
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-count {
+                    font-size: 10.5px;
+                    font-weight: 700;
+                    color: #6B7280;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-grid {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 14px;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month {
+                    background: #FFFFFF;
+                    border: 1px solid #E5E7EB;
+                    border-radius: 10px;
+                    padding: 11px 12px;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month.is-current-month {
+                    border-color: #F5C2C2;
+                    box-shadow: 0 2px 10px rgba(154, 30, 30, 0.07);
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 6px;
+                    padding-bottom: 7px;
+                    margin-bottom: 7px;
+                    border-bottom: 1px solid #F3F4F6;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month-name {
+                    font-size: 13px;
+                    font-weight: 700;
+                    color: #111827;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month.is-current-month .tc-cal-month-name {
+                    color: #9A1E1E;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month-meta {
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    color: #6B7280;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-dow-row,
+                #${FREQ_ANUAL_ID} .tc-cal-days {
+                    display: grid;
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
+                    gap: 3px;
+                    text-align: center;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-dow {
+                    font-size: 10px;
+                    font-weight: 700;
+                    color: #6B7280;
+                    padding-bottom: 4px;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-dow.is-wk {
+                    color: #64748B;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day {
+                    height: 26px;
+                    border-radius: 6px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    color: #1F2937;
+                    font-variant-numeric: tabular-nums;
+                    position: relative;
+                    transition: opacity 0.15s ease, transform 0.1s ease;
+                    user-select: none;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-empty {
+                    pointer-events: none;
+                }
+
+                /* Fins de semana em Slate Neutro */
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-wk {
+                    background: #EEF2F6;
+                    color: #475569;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.has-event {
+                    font-weight: 700;
+                    cursor: default;
+                }
+
+                /* Micro-indicador de fim de semana quando um feriado/recesso cai no sábado ou domingo */
+                #${FREQ_ANUAL_ID} .tc-cal-day.has-event.is-wk::after {
+                    content: '';
+                    position: absolute;
+                    top: 2px;
+                    right: 2px;
+                    width: 4px;
+                    height: 4px;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.85);
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-today {
+                    box-shadow: inset 0 0 0 2px #9A1E1E;
+                    font-weight: 800;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-dim {
+                    opacity: 0.18;
+                }
+
+                @container tcemg-cal (max-width: 1020px) {
+                    #${FREQ_ANUAL_ID} .tc-cal-grid {
+                        grid-template-columns: repeat(3, minmax(0, 1fr));
+                    }
+                }
+
+                @container tcemg-cal (max-width: 760px) {
+                    #${FREQ_ANUAL_ID} .tc-cal-grid {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+                }
+
+                @container tcemg-cal (max-width: 480px) {
+                    #${FREQ_ANUAL_ID} {
+                        padding: 14px;
+                    }
+                    #${FREQ_ANUAL_ID} .tc-cal-grid {
+                        grid-template-columns: 1fr;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        },
+
+        renderizar(rootCal, dados, tabelaEl, legendaPanelEl) {
+            const agora = new Date();
+            const ehAnoAtual = dados.ano === agora.getFullYear();
+            const mesHoje = agora.getMonth();
+            const diaHoje = agora.getDate();
+
+            const legendasByKey = new Map(dados.legendas.map((l) => [l.key, l]));
+            const proximo = FrequenciaAnual.encontrarProximoFeriadoRecesso(dados);
+
+            const filtro = FrequenciaAnual.filtroAtivo;
+            const dows = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+            const diasSemanaNome = [
+                'Domingo',
+                'Segunda',
+                'Terça',
+                'Quarta',
+                'Quinta',
+                'Sexta',
+                'Sábado'
+            ];
+
+            // Conta total de sábados e domingos no ano para o chip de Fim de semana
+            let totalFds = 0;
+            for (let m = 0; m < 12; m++) {
+                const totalDias = new Date(dados.ano, m + 1, 0).getDate();
+                for (let d = 1; d <= totalDias; d++) {
+                    const dw = new Date(dados.ano, m, d).getDay();
+                    if (dw === 0 || dw === 6) totalFds++;
+                }
+            }
+
+            const legendaChipsHtml = [
+                `<button type="button" class="tc-cal-chip ${filtro === 'all' ? 'is-active' : ''}" data-tc-cal-filter="all">Todos</button>`,
+                ...dados.legendas.map(
+                    (leg) => `
+                        <button type="button" class="tc-cal-chip ${filtro === leg.key ? 'is-active' : ''}" data-tc-cal-filter="${Utils.escapeHtml(leg.key)}" title="Filtrar por ${Utils.escapeHtml(leg.label)}">
+                            <span class="tc-cal-swatch" style="background:${Utils.escapeHtml(leg.bg)};"></span>
+                            <span>${Utils.escapeHtml(leg.label)}</span>
+                            ${leg.count > 0 ? `<span class="tc-cal-count">(${leg.count})</span>` : ''}
+                        </button>
+                    `
+                ),
+                `<button type="button" class="tc-cal-chip ${filtro === '__wk__' ? 'is-active' : ''}" data-tc-cal-filter="__wk__" title="Destacar sábados e domingos">
+                    <span class="tc-cal-swatch" style="background:#EEF2F6;border-color:#94A3B8;"></span>
+                    <span>Fim de semana</span>
+                    <span class="tc-cal-count">(${totalFds})</span>
+                </button>`
+            ].join('');
+
+            const mesesHtml = dados.meses
+                .map((mes) => {
+                    const firstDow = new Date(dados.ano, mes.monthIdx, 1).getDay();
+                    const totalDias = new Date(dados.ano, mes.monthIdx + 1, 0).getDate();
+                    const ehMesAtual = ehAnoAtual && mes.monthIdx === mesHoje;
+
+                    const celulas = [];
+                    for (let i = 0; i < firstDow; i++) {
+                        celulas.push('<div class="tc-cal-day is-empty" aria-hidden="true"></div>');
+                    }
+
+                    for (let d = 1; d <= totalDias; d++) {
+                        const dow = (firstDow + d - 1) % 7;
+                        const isWk = dow === 0 || dow === 6;
+                        const ehHoje = ehMesAtual && d === diaHoje;
+                        const info = mes.dias.get(d);
+                        const evKey = info?.eventKey || '';
+                        const leg = evKey ? legendasByKey.get(evKey) : null;
+
+                        let isDim = false;
+                        if (filtro === '__wk__') {
+                            isDim = !isWk;
+                        } else if (filtro !== 'all') {
+                            isDim = evKey !== filtro;
+                        }
+
+                        const classes = [
+                            'tc-cal-day',
+                            isWk ? 'is-wk' : '',
+                            leg ? 'has-event' : '',
+                            ehHoje ? 'is-today' : '',
+                            isDim ? 'is-dim' : ''
+                        ]
+                            .filter(Boolean)
+                            .join(' ');
+
+                        const styleAttr = leg
+                            ? ` style="background:${Utils.escapeHtml(leg.bg)};color:${Utils.escapeHtml(leg.fg)};"`
+                            : '';
+
+                        const dataStr = `${Utils.pad(d)}/${Utils.pad(mes.monthIdx + 1)}/${dados.ano}`;
+                        const partesTitle = [`${dataStr} (${diasSemanaNome[dow]})`];
+                        if (ehHoje) partesTitle.push('Hoje');
+                        if (leg) partesTitle.push(leg.label);
+                        else if (isWk) partesTitle.push('Fim de semana');
+                        if (info?.titleOrig && info.titleOrig !== leg?.label) {
+                            partesTitle.push(info.titleOrig);
+                        }
+
+                        celulas.push(
+                            `<div class="${classes}"${styleAttr} title="${Utils.escapeHtml(partesTitle.join(' · '))}">${d}</div>`
+                        );
+                    }
+
+                    const metaTxt =
+                        mes.ocorrenciasCount > 0
+                            ? `${mes.ocorrenciasCount} ${mes.ocorrenciasCount === 1 ? 'dia' : 'dias'}`
+                            : '';
+
+                    return `
+                        <article class="tc-cal-month ${ehMesAtual ? 'is-current-month' : ''}" aria-label="${mes.nome} de ${dados.ano}">
+                            <div class="tc-cal-month-head">
+                                <span class="tc-cal-month-name">${mes.nome}</span>
+                                ${metaTxt ? `<span class="tc-cal-month-meta">${metaTxt}</span>` : ''}
+                            </div>
+                            <div class="tc-cal-dow-row" aria-hidden="true">
+                                ${dows
+                                    .map(
+                                        (l, idx) =>
+                                            `<div class="tc-cal-dow ${idx === 0 || idx === 6 ? 'is-wk' : ''}">${l}</div>`
+                                    )
+                                    .join('')}
+                            </div>
+                            <div class="tc-cal-days">${celulas.join('')}</div>
+                        </article>
+                    `;
+                })
+                .join('');
+
+            const titleEl = rootCal.querySelector('#tc-cal-title');
+            if (titleEl) {
+                titleEl.textContent = rootCal.querySelector('#tc-cal-year-slot .ui-autocomplete')
+                    ? 'Frequência Anual'
+                    : `Frequência Anual · ${dados.ano}`;
+            }
+
+            const nextSlotEl = rootCal.querySelector('#tc-cal-next-slot');
+            if (nextSlotEl) {
+                nextSlotEl.innerHTML = proximo
+                    ? `<span class="tc-cal-next-chip">Próximo feriado/recesso: <strong>${Utils.escapeHtml(proximo.periodoTxt)}</strong> (${Utils.escapeHtml(proximo.prazoTxt)})</span>`
+                    : '';
+            }
+
+            const btnToggleOrig = rootCal.querySelector('#tc-cal-toggle-orig');
+            if (btnToggleOrig) {
+                btnToggleOrig.setAttribute(
+                    'aria-expanded',
+                    String(FrequenciaAnual.mostrarTabelaOriginal)
+                );
+                btnToggleOrig.innerHTML = `${Icons.chevronDown} ${
+                    FrequenciaAnual.mostrarTabelaOriginal
+                        ? 'Ocultar tabela original'
+                        : 'Ver tabela original'
+                }`;
+            }
+
+            const bodyEl = rootCal.querySelector('#tc-cal-body');
+            if (bodyEl) {
+                bodyEl.innerHTML = `
+                    <div class="tc-cal-legend" role="group" aria-label="Filtrar calendário por legenda">
+                        ${legendaChipsHtml}
+                    </div>
+                    <div class="tc-cal-grid">${mesesHtml}</div>
+                `;
+            }
+
+            const ocultarOrig = !FrequenciaAnual.mostrarTabelaOriginal;
+            tabelaEl.classList.toggle('tcemg-ficha-hidden', ocultarOrig);
+            if (legendaPanelEl) {
+                legendaPanelEl.classList.toggle('tcemg-ficha-hidden', ocultarOrig);
+            }
+        },
+
+        integrarSeletorAno(rootCal, anoAtual) {
+            const slot = rootCal.querySelector('#tc-cal-year-slot');
+            if (!slot) return;
+
+            // Se já realocamos o ui-autocomplete neste rootCal, não duplicar
+            if (slot.querySelector('.ui-autocomplete')) {
+                slot.classList.remove('is-empty');
+                return;
+            }
+
+            const conteudo = document.getElementById('formulario:divConteudo') || document;
+            const autoEl = conteudo.querySelector('.ui-autocomplete');
+            if (!autoEl) return;
+
+            const fieldsetPesquisa = autoEl.closest('fieldset');
+            const panelOpcoes =
+                document.getElementById('formulario:panelOpcoes') ||
+                conteudo.querySelector('.botoes_acao');
+            const btnGerar = panelOpcoes?.querySelector('button[type="submit"], button') || null;
+
+            slot.innerHTML = '<span class="tc-cal-year-label">Ano</span>';
+            slot.appendChild(autoEl);
+            slot.classList.remove('is-empty');
+
+            // Oculta visualmente o fieldset Pesquisa, botão Gerar e quebras extras (sem remover do DOM)
+            if (fieldsetPesquisa) fieldsetPesquisa.classList.add('tcemg-ficha-hidden');
+            if (panelOpcoes && btnGerar) panelOpcoes.classList.add('tcemg-ficha-hidden');
+            const divPrincipal = fieldsetPesquisa?.parentElement || panelOpcoes?.parentElement;
+            if (divPrincipal) {
+                Array.from(divPrincipal.children).forEach((child) => {
+                    if (child.tagName === 'BR' || child.classList.contains('divSeparador')) {
+                        child.classList.add('tcemg-ficha-hidden');
+                    }
+                });
+            }
+
+            if (!btnGerar || autoEl.dataset.tcAutoSubmitBound === '1') return;
+            autoEl.dataset.tcAutoSubmitBound = '1';
+
+            const textInput = autoEl.querySelector('.ui-autocomplete-input, input[type="text"]');
+            const hiddenInput = autoEl.querySelector('input[type="hidden"]');
+            const panelId = autoEl.id ? `${autoEl.id}_panel` : '';
+            const anoBase = String(anoAtual);
+            let submetendo = false;
+
+            const dispararGerarSeMudou = () => {
+                if (submetendo) return;
+                const txtVal = String(textInput?.value || '').trim();
+                const hidVal = String(hiddenInput?.value || '').trim();
+                const novoAno = /^(19|20)\d{2}$/.test(txtVal)
+                    ? txtVal
+                    : /^(19|20)\d{2}$/.test(hidVal)
+                    ? hidVal
+                    : '';
+
+                if (!novoAno || novoAno === anoBase) return;
+                if (hiddenInput && hiddenInput.value !== novoAno) {
+                    hiddenInput.value = novoAno;
+                }
+                if (textInput && textInput.value !== novoAno) {
+                    textInput.value = novoAno;
+                }
+
+                submetendo = true;
+                rootCal.classList.add('is-loading');
+                const loadEl = rootCal.querySelector('#tc-cal-loading');
+                if (loadEl) loadEl.textContent = `Carregando ${novoAno}...`;
+                btnGerar.click();
+            };
+
+            const agendarVerificacao = () => {
+                setTimeout(dispararGerarSeMudou, 90);
+                setTimeout(dispararGerarSeMudou, 220);
+            };
+
+            // Seleção via clique em item do painel suspenso do PrimeFaces ui-autocomplete
+            document.addEventListener('click', (event) => {
+                const item = event.target.closest('.ui-autocomplete-item');
+                if (!item) return;
+                if (panelId) {
+                    const panel = item.closest('.ui-autocomplete-panel');
+                    if (panel && panel.id && panel.id !== panelId) return;
+                }
+                agendarVerificacao();
+            });
+
+            if (textInput) {
+                textInput.addEventListener('change', agendarVerificacao);
+                textInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        agendarVerificacao();
+                    }
+                });
+            }
+        },
+
+        montar() {
+            const tabelaEl = document.querySelector('table.frequenciaAnual');
+            if (!tabelaEl) return;
+
+            const legendaContainerEl = document.getElementById('legendaFrequenciaAnual');
+            const legendaPanelEl = legendaContainerEl?.closest('.ui-panel') || legendaContainerEl;
+
+            // Garante visibilidade momentânea apenas se precisarmos ler getComputedStyle real
+            const estavaOculta = tabelaEl.classList.contains('tcemg-ficha-hidden');
+            if (estavaOculta) {
+                tabelaEl.classList.remove('tcemg-ficha-hidden');
+                if (legendaPanelEl) legendaPanelEl.classList.remove('tcemg-ficha-hidden');
+            }
+
+            const dados = FrequenciaAnual.extrairDados(tabelaEl, legendaContainerEl);
+            FrequenciaAnual.injetarEstilos();
+
+            // Se o filtro ativo não existir no novo ano carregado, volta para 'all'
+            if (
+                FrequenciaAnual.filtroAtivo !== 'all' &&
+                FrequenciaAnual.filtroAtivo !== '__wk__' &&
+                !dados.legendas.some((l) => l.key === FrequenciaAnual.filtroAtivo)
+            ) {
+                FrequenciaAnual.filtroAtivo = 'all';
+            }
+
+            // Insere nosso painel DEPOIS da tabela + legenda originais, para que "Ver tabela original" a exiba ACIMA
+            const ancora = legendaPanelEl || tabelaEl;
+            let rootCal = document.getElementById(FREQ_ANUAL_ID);
+            if (!rootCal) {
+                rootCal = document.createElement('section');
+                rootCal.id = FREQ_ANUAL_ID;
+                rootCal.setAttribute('aria-label', 'Calendário de Frequência Anual');
+                rootCal.innerHTML = `
+                    <div class="tc-cal-head">
+                        <div class="tc-cal-title-wrap">
+                            <span class="tc-cal-icon">${Icons.calendar}</span>
+                            <h2 class="tc-cal-title" id="tc-cal-title">Frequência Anual</h2>
+                            <div class="tc-cal-year-box is-empty" id="tc-cal-year-slot"></div>
+                            <span class="tc-cal-loading" id="tc-cal-loading">Carregando...</span>
+                            <span id="tc-cal-next-slot"></span>
+                        </div>
+                        <button type="button" class="tc-cal-toggle-btn" id="tc-cal-toggle-orig" data-tc-cal-toggle-orig aria-expanded="false">
+                            ${Icons.chevronDown} Ver tabela original
+                        </button>
+                    </div>
+                    <div id="tc-cal-body"></div>
+                `;
+                ancora.after(rootCal);
+            } else if (ancora.nextElementSibling !== rootCal) {
+                ancora.after(rootCal);
+            }
+
+            FrequenciaAnual.integrarSeletorAno(rootCal, dados.ano);
+
+            rootCal.onclick = (event) => {
+                const chip = event.target.closest('[data-tc-cal-filter]');
+                if (chip) {
+                    const novoFiltro = chip.getAttribute('data-tc-cal-filter') || 'all';
+                    FrequenciaAnual.filtroAtivo =
+                        FrequenciaAnual.filtroAtivo === novoFiltro && novoFiltro !== 'all'
+                            ? 'all'
+                            : novoFiltro;
+                    FrequenciaAnual.renderizar(rootCal, dados, tabelaEl, legendaPanelEl);
+                    return;
+                }
+                if (event.target.closest('[data-tc-cal-toggle-orig]')) {
+                    FrequenciaAnual.mostrarTabelaOriginal = !FrequenciaAnual.mostrarTabelaOriginal;
+                    FrequenciaAnual.renderizar(rootCal, dados, tabelaEl, legendaPanelEl);
+                    if (FrequenciaAnual.mostrarTabelaOriginal) {
+                        tabelaEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }
+            };
+
+            FrequenciaAnual.renderizar(rootCal, dados, tabelaEl, legendaPanelEl);
+        },
+
+        iniciarSeAplicavel() {
+            if (!FrequenciaAnual.ehPagina()) return;
+            FrequenciaAnual.montar();
+
+            // Re-renderiza automaticamente se o servidor trocar o ano e clicar em "Gerar" via AJAX PrimeFaces
+            const alvo =
+                document.getElementById('formulario:divConteudo') ||
+                document.getElementById('formulario');
+            if (!alvo || FrequenciaAnual.observer) return;
+
+            FrequenciaAnual.observer = new MutationObserver((mutations) => {
+                const relevante = mutations.some((m) => {
+                    const t = m.target;
+                    if (t && t.closest && t.closest(`#${FREQ_ANUAL_ID}`)) return false;
+                    return true;
+                });
+                if (!relevante) return;
+
+                clearTimeout(FrequenciaAnual.debounceId);
+                FrequenciaAnual.debounceId = setTimeout(() => {
+                    const tab = document.querySelector('table.frequenciaAnual');
+                    const cal = document.getElementById(FREQ_ANUAL_ID);
+                    if (tab && (!cal || !tab.dataset.tcCalBound)) {
+                        tab.dataset.tcCalBound = '1';
+                        FrequenciaAnual.montar();
+                    }
+                }, 90);
+            });
+
+            const tabInicial = document.querySelector('table.frequenciaAnual');
+            if (tabInicial) tabInicial.dataset.tcCalBound = '1';
+
+            FrequenciaAnual.observer.observe(alvo, {
+                childList: true,
+                subtree: true
+            });
+        }
+    };
+
+    /* =========================================================================
        13. BOOTSTRAP
     ========================================================================= */
 
@@ -6259,5 +7353,6 @@
         injetarEstilosGlobais();
         montarBotaoInicioHeader();
         montarPerfilSlimSubpagina();
+        FrequenciaAnual.iniciarSeAplicavel();
     }
 })();

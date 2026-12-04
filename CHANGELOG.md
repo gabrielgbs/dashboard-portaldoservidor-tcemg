@@ -4,6 +4,18 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.10.0] - 2026-12-03
+
+### Adicionado
+- **Calendário de Frequência Anual reorganizado por meses e semanas (`Frequência > Frequência Anual` — `pesquisarFrequenciaAnual.jsf`):**
+  - Converte a tabela horizontal legada em uma grade responsiva de **12 cards mensais (`D S T Q Q S S`)** (4 → 3 → 2 → 1 colunas via Container Queries).
+  - **100% fiel aos dados e cores oficiais do SIGESP:** extrai dinamicamente as classes, rótulos e cores computadas de `#legendaFrequenciaAnual` e `table.frequenciaAnual` (*Férias*, *Férias Prêmio*, *Feriado*, *Recesso*, *Licenças/Afastamentos*, *Desligado/Inativo/Falecido*, *Sem vínculo* e qualquer nova categoria que venha a existir).
+  - **Fins de semana em Slate neutro** (`#EEF2F6` / `#475569`), mantendo prioridade visual para eventos oficiais que caiam no sábado ou domingo (com indicador sutil de canto + tooltip completo).
+  - **Legenda interativa clicável** com contagem de dias por categoria para filtrar o ano inteiro, destaque do **dia atual (Hoje)** e indicador de **próximo feriado/recesso** no cabeçalho.
+  - **Seletor de Ano integrado ao cabeçalho (sem botão "Gerar"):** realoca e reestiliza o `ui-autocomplete` oficial de ano do PrimeFaces direto no topo do calendário (mantendo a lista oficial do servidor), ocultando o bloco legado `Pesquisa` + `Gerar` e disparando a atualização automaticamente ao escolher o ano.
+  - **Botão `Ver tabela original` acima do painel:** exibe a tabela e a legenda originais imediatamente acima do novo calendário para ficarem sempre visíveis mesmo em telas de baixa altura.
+- **Preview offline:** adicionado `mocks/preview-frequencia-anual.html` com dados 100% fictícios.
+
 ## [1.9.0] - 2026-12-02
 
 ### Adicionado
