@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.11.0
+// @version      1.11.1
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -4029,7 +4029,7 @@
             }
 
             #${ROOT_ID} #tc-btn-toggle-ficha svg {
-                transition: transform 0.2s ease;
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
             #${ROOT_ID} #tc-btn-toggle-ficha[aria-expanded="true"] svg {
@@ -4038,16 +4038,55 @@
 
             #${ROOT_ID} .tc-details-drawer {
                 width: 100%;
+                display: grid;
+                grid-template-rows: 1fr;
+                opacity: 1;
+                visibility: visible;
+                transition:
+                    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.28s ease 0.04s,
+                    visibility 0s linear 0s;
+            }
+
+            #${ROOT_ID} .tc-details-drawer.is-collapsed {
+                grid-template-rows: 0fr;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition:
+                    grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.2s ease,
+                    visibility 0s linear 0.3s;
+            }
+
+            #${ROOT_ID} .tc-details-drawer-inner {
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            #${ROOT_ID} .tc-details-drawer-body {
                 margin-top: 16px;
                 padding-top: 16px;
                 border-top: 1px solid var(--tc-border);
                 display: flex;
                 flex-direction: column;
                 gap: 16px;
+                transform: translateY(0);
+                transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
-            #${ROOT_ID} .tc-details-drawer.is-collapsed {
-                display: none !important;
+            #${ROOT_ID} .tc-details-drawer.is-collapsed .tc-details-drawer-body {
+                transform: translateY(-10px);
+                transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #${ROOT_ID} #tc-btn-toggle-ficha svg,
+                #${ROOT_ID} .tc-details-drawer,
+                #${ROOT_ID} .tc-details-drawer.is-collapsed,
+                #${ROOT_ID} .tc-details-drawer-body {
+                    transition: none !important;
+                }
             }
 
             #${ROOT_ID} .tc-details-section-title {
@@ -5288,21 +5327,50 @@
 
             #${ROOT_ID} .tc-btn-ghost svg,
             #${SLIM_ID} .tc-slim-btn svg {
-                transition: transform 0.2s ease;
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
             .tc-details-drawer {
                 width: 100%;
+                display: grid;
+                grid-template-rows: 1fr;
+                opacity: 1;
+                visibility: visible;
+                transition:
+                    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.28s ease 0.04s,
+                    visibility 0s linear 0s;
+            }
+
+            .tc-details-drawer.is-collapsed {
+                grid-template-rows: 0fr;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition:
+                    grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.2s ease,
+                    visibility 0s linear 0.3s;
+            }
+
+            .tc-details-drawer-inner {
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            .tc-details-drawer-body {
                 margin-top: 16px;
                 padding-top: 16px;
                 border-top: 1px solid #E5E7EB;
                 display: flex;
                 flex-direction: column;
                 gap: 16px;
+                transform: translateY(0);
+                transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
-            .tc-details-drawer.is-collapsed {
-                display: none !important;
+            .tc-details-drawer.is-collapsed .tc-details-drawer-body {
+                transform: translateY(-10px);
             }
 
             .tc-details-section-title {
@@ -5529,9 +5597,13 @@
         }
 
         return `
-            <div class="tc-details-drawer ${colapsado ? 'is-collapsed' : ''}" id="${Utils.escapeHtml(drawerId)}">
-                ${grupos.join('')}
-                ${slotAniversarioHtml}
+            <div class="tc-details-drawer ${colapsado ? 'is-collapsed' : ''}" id="${Utils.escapeHtml(drawerId)}" aria-hidden="${String(colapsado)}">
+                <div class="tc-details-drawer-inner">
+                    <div class="tc-details-drawer-body">
+                        ${grupos.join('')}
+                        ${slotAniversarioHtml}
+                    </div>
+                </div>
             </div>
         `;
     }
@@ -5649,7 +5721,7 @@
                                 ${Icons.refresh} Atualizar
                             </button>
                             <button type="button" class="tc-btn-ghost" id="tc-btn-toggle-ficha" aria-expanded="${String(!state.fichaRecolhida)}">
-                                ${Icons.chevronDown} ${state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes'}
+                                ${Icons.chevronDown}<span class="tc-toggle-label">${state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes'}</span>
                             </button>
                         </div>
                     </div>
@@ -6245,11 +6317,18 @@
         const drawer = rootEl?.querySelector('#tc-hero-drawer');
         if (drawer) {
             drawer.classList.toggle('is-collapsed', state.fichaRecolhida);
+            drawer.setAttribute('aria-hidden', String(state.fichaRecolhida));
         }
         const btn = rootEl?.querySelector('#tc-btn-toggle-ficha');
         if (btn) {
             btn.setAttribute('aria-expanded', String(!state.fichaRecolhida));
-            btn.innerHTML = `${Icons.chevronDown} ${state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes'}`;
+            const labelEl = btn.querySelector('.tc-toggle-label');
+            const texto = state.fichaRecolhida ? 'Ver dados completos' : 'Ocultar detalhes';
+            if (labelEl) {
+                labelEl.textContent = texto;
+            } else {
+                btn.innerHTML = `${Icons.chevronDown}<span class="tc-toggle-label">${texto}</span>`;
+            }
         }
     }
 
@@ -6930,18 +7009,65 @@
                 width: 100%;
             }
 
+            #${SLIM_ID} .tc-slim-btn svg {
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            #${SLIM_ID} .tc-slim-btn[aria-expanded="true"] svg {
+                transform: rotate(180deg);
+            }
+
             #${SLIM_ID} .tc-details-drawer {
                 width: 100%;
+                display: grid;
+                grid-template-rows: 1fr;
+                opacity: 1;
+                visibility: visible;
+                transition:
+                    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.28s ease 0.04s,
+                    visibility 0s linear 0s;
+            }
+
+            #${SLIM_ID} .tc-details-drawer.is-collapsed {
+                grid-template-rows: 0fr;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition:
+                    grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.2s ease,
+                    visibility 0s linear 0.3s;
+            }
+
+            #${SLIM_ID} .tc-details-drawer-inner {
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            #${SLIM_ID} .tc-details-drawer-body {
                 margin-top: 12px;
                 padding-top: 12px;
                 border-top: 1px solid #E5E7EB;
                 display: flex;
                 flex-direction: column;
                 gap: 14px;
+                transform: translateY(0);
+                transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             }
 
-            #${SLIM_ID} .tc-details-drawer.is-collapsed {
-                display: none !important;
+            #${SLIM_ID} .tc-details-drawer.is-collapsed .tc-details-drawer-body {
+                transform: translateY(-10px);
+                transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #${SLIM_ID} .tc-slim-btn svg,
+                #${SLIM_ID} .tc-details-drawer,
+                #${SLIM_ID} .tc-details-drawer.is-collapsed,
+                #${SLIM_ID} .tc-details-drawer-body {
+                    transition: none !important;
+                }
             }
 
             #${SLIM_ID} .tc-details-section-title {
@@ -7158,7 +7284,7 @@
                     ${
                         temDetalhes
                             ? `<button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
-                                   ${Icons.chevronDown} ${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}
+                                   ${Icons.chevronDown}<span class="tc-toggle-label">${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}</span>
                                </button>`
                             : ''
                     }
@@ -7175,11 +7301,18 @@
             const drawer = slimEl.querySelector('#tc-slim-drawer');
             if (drawer) {
                 drawer.classList.toggle('is-collapsed', recolhida);
+                drawer.setAttribute('aria-hidden', String(recolhida));
             }
             const btnToggle = slimEl.querySelector('#tc-slim-toggle-ficha');
             if (btnToggle) {
                 btnToggle.setAttribute('aria-expanded', String(!recolhida));
-                btnToggle.innerHTML = `${Icons.chevronDown} ${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}`;
+                const labelEl = btnToggle.querySelector('.tc-toggle-label');
+                const texto = recolhida ? 'Ver dados completos' : 'Ocultar detalhes';
+                if (labelEl) {
+                    labelEl.textContent = texto;
+                } else {
+                    btnToggle.innerHTML = `${Icons.chevronDown}<span class="tc-toggle-label">${texto}</span>`;
+                }
             }
         };
 

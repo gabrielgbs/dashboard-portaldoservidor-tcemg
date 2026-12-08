@@ -4,6 +4,21 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.11.1] - 2026-12-07
+
+### Melhorado
+- **Barra superior unificada e responsiva (`NavbarTop` em Flexbox — Home e subpáginas):**
+  - Assume o layout completo da `.page-header-inner` via CSS Flexbox, neutralizando conflitos de `float`, `position: fixed/absolute`, larguras fixas (`608px` / `450px` / `69px`) e o pseudo-elemento `| Menu` do tema legado (Metronic/`estilo.css`) em telas médias e celulares, preservando os controles nativos do Bootstrap (`collapse` do menu lateral e `dropdown-user`).
+  - **Botão hambúrguer redesenhado (`.menu-toggler.responsive-toggler`):** ícone vetorial SVG (`34×34px`, borda translúcida, `border-radius: 9px`) seguindo a mesma linguagem visual dos demais botões da barra, posicionado à esquerda em telas `<= 991px`.
+  - **Logotipo oficial preservado (`background-size: contain`, não clicável):** à esquerda no desktop (`>= 992px`) e centralizado entre os controles no tablet e celular (`<= 991px`).
+  - **Botão `Início` responsivo nas subpáginas:** exibe ícone + texto `Início` no desktop e apenas o ícone `[🏠]` (`34×34px`) em telas `<= 991px`, ao lado do hambúrguer.
+  - **Menu de perfil e sino à direita:** sempre alinhados em linha única sem quebra do nome de usuário; texto do usuário oculto em telas `<= 640px` e dropdown mantido flutuante (`position: absolute`) no celular.
+  - Removido o posicionamento por JavaScript (`atualizarPosicaoBotaoBarra`) em favor de fluxo Flexbox nativo.
+- **Animação suave ao expandir/recolher "Ver dados completos" (Card Hero na Home e Card Slim nas subpáginas):**
+  - Transição fluida em CSS Grid (`grid-template-rows: 0fr` ↔ `1fr`) com deslize vertical sutil e `fade` de opacidade, recolhendo para exatamente `0px` quando fechado e respeitando `prefers-reduced-motion: reduce`.
+  - Preservação do ícone SVG da seta no botão (`<span class="tc-toggle-label">`), fazendo a seta girar suavemente `0°` ↔ `180°` em sincronia com a expansão/recolhimento do card.
+- **Previews offline atualizados:** `mocks/preview.html`, `mocks/preview-subpagina.html` e `mocks/preview-frequencia-anual.html` passam a replicar a estrutura `.page-header.navbar` e regras legadas do portal.
+
 ## [1.11.0] - 2026-12-03
 
 ### Adicionado
