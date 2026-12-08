@@ -29,6 +29,7 @@
     const ORG_MODAL_ID = 'tcemg-org-modal';
     const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
+    const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
@@ -398,7 +399,8 @@
         clipboardCheck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>',
         calendar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
         settings: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
-        arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>'
+        arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+        menu: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>'
     };
 
     /* =========================================================================
@@ -2739,6 +2741,386 @@
     };
 
     /* =========================================================================
+       7D-BIS. BARRA SUPERIOR UNIFICADA (FLEXBOX RESPONSIVO — HOME & SUBPÁGINAS)
+       Assume controle completo da .page-header-inner para eliminar conflitos
+       de float/posição fixa do Metronic e estilo.css em telas médias/pequenas.
+       Ordem:
+       - Desktop (>= 992px): [Logo DGP] [Início (subpág.)] ... [Sino] [Perfil]
+       - Tablet/Mobile (<= 991px): [☰] [🏠 (subpág.)]  [Logo DGP]  [Sino] [Perfil]
+    ========================================================================= */
+
+    const NavbarTop = {
+        injetarEstilos() {
+            if (document.getElementById(STYLE_NAVBAR_ID)) return;
+            const style = document.createElement('style');
+            style.id = STYLE_NAVBAR_ID;
+            style.textContent = `
+                body .page-header.navbar {
+                    height: 61px !important;
+                    min-height: 61px !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    border: 0 !important;
+                    background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%) !important;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+                }
+
+                body .page-header.navbar .page-header-inner {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: flex-start !important;
+                    gap: 10px !important;
+                    width: 100% !important;
+                    height: 61px !important;
+                    margin: 0 !important;
+                    padding: 0 18px !important;
+                    box-sizing: border-box !important;
+                    position: relative !important;
+                }
+
+                body .page-header.navbar .page-header-inner::before,
+                body .page-header.navbar .page-header-inner::after {
+                    display: none !important;
+                    content: none !important;
+                }
+
+                /* Logotipo oficial (Opcao 1): preserva background-image do portal, não clicável */
+                body .page-header.navbar .page-header-inner .page-logo {
+                    order: 1 !important;
+                    position: static !important;
+                    float: none !important;
+                    display: block !important;
+                    flex: 0 1 auto !important;
+                    width: clamp(230px, 30vw, 390px) !important;
+                    max-width: 390px !important;
+                    min-width: 0 !important;
+                    height: 38px !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    background-color: transparent !important;
+                    background-repeat: no-repeat !important;
+                    background-position: left center !important;
+                    background-size: contain !important;
+                    pointer-events: none !important;
+                    cursor: default !important;
+                }
+
+                body .page-header.navbar .page-header-inner .page-logo > a {
+                    display: none !important;
+                    pointer-events: none !important;
+                }
+
+                /* Botão hamburger redesenhado (oculto no desktop >= 992px) */
+                body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler {
+                    order: 1 !important;
+                    display: none !important;
+                    position: static !important;
+                    float: none !important;
+                    flex: 0 0 auto !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: 34px !important;
+                    height: 34px !important;
+                    min-width: 34px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border-radius: 9px !important;
+                    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+                    background: rgba(255, 255, 255, 0.14) !important;
+                    background-image: none !important;
+                    color: #FFFFFF !important;
+                    opacity: 1 !important;
+                    text-decoration: none !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+                    transition: background 0.15s ease, border-color 0.15s ease !important;
+                    cursor: pointer !important;
+                    box-sizing: border-box !important;
+                }
+
+                body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler:hover,
+                body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler:focus {
+                    background: rgba(255, 255, 255, 0.25) !important;
+                    border-color: rgba(255, 255, 255, 0.58) !important;
+                    color: #FFFFFF !important;
+                    opacity: 1 !important;
+                    outline: none !important;
+                }
+
+                /* Neutraliza pseudo-elemento "| Menu" do estilo.css */
+                body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler::before,
+                body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler::after {
+                    content: none !important;
+                    display: none !important;
+                    border: 0 !important;
+                }
+
+                /* Botão Início (subpáginas): ícone + texto no desktop, só ícone em telas menores */
+                #${NAV_HOME_ID} {
+                    order: 2 !important;
+                    position: static !important;
+                    left: auto !important;
+                    right: auto !important;
+                    top: auto !important;
+                    flex: 0 0 auto !important;
+                    margin: 0 !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 6px !important;
+                    height: 34px !important;
+                    line-height: 1 !important;
+                    padding: 0 12px !important;
+                    border-radius: 9px !important;
+                    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+                    background: rgba(255, 255, 255, 0.14) !important;
+                    color: #FFFFFF !important;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                    font-size: 12.5px !important;
+                    font-weight: 600 !important;
+                    letter-spacing: 0.01em !important;
+                    white-space: nowrap !important;
+                    cursor: pointer !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+                    transition: background 0.15s ease, border-color 0.15s ease !important;
+                    box-sizing: border-box !important;
+                }
+
+                #${NAV_HOME_ID}:hover {
+                    background: rgba(255, 255, 255, 0.25) !important;
+                    border-color: rgba(255, 255, 255, 0.58) !important;
+                }
+
+                /* Sino da Central de Notificações (Home e subpáginas) */
+                #${NAV_BELL_ID} {
+                    order: 4 !important;
+                    position: static !important;
+                    left: auto !important;
+                    right: auto !important;
+                    top: auto !important;
+                    flex: 0 0 auto !important;
+                    margin: 0 0 0 auto !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 6px !important;
+                    height: 34px !important;
+                    min-width: 36px !important;
+                    padding: 0 10px !important;
+                    border-radius: 9px !important;
+                    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+                    background: rgba(255, 255, 255, 0.14) !important;
+                    color: #FFFFFF !important;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                    font-size: 12px !important;
+                    font-weight: 700 !important;
+                    white-space: nowrap !important;
+                    cursor: pointer !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+                    transition: background 0.15s ease, border-color 0.15s ease !important;
+                    box-sizing: border-box !important;
+                }
+
+                #${NAV_BELL_ID}:hover {
+                    background: rgba(255, 255, 255, 0.25) !important;
+                    border-color: rgba(255, 255, 255, 0.58) !important;
+                }
+
+                /* Menu do usuário à direita — linha única estável em todas as larguras */
+                body .page-header.navbar .page-header-inner .top-menu {
+                    order: 5 !important;
+                    position: static !important;
+                    left: auto !important;
+                    right: auto !important;
+                    top: auto !important;
+                    float: none !important;
+                    clear: none !important;
+                    flex: 0 0 auto !important;
+                    width: auto !important;
+                    height: auto !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: transparent !important;
+                    background-image: none !important;
+                    display: flex !important;
+                    align-items: center !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav {
+                    float: none !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    list-style: none !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user {
+                    position: relative !important;
+                    float: none !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    height: 34px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 6px !important;
+                    height: 34px !important;
+                    padding: 0 8px 0 4px !important;
+                    margin: 0 !important;
+                    border-radius: 9px !important;
+                    background: transparent !important;
+                    color: #FFFFFF !important;
+                    white-space: nowrap !important;
+                    text-decoration: none !important;
+                    line-height: 1 !important;
+                    transition: background 0.15s ease !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle:hover,
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user.open > a.dropdown-toggle {
+                    background: rgba(255, 255, 255, 0.16) !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > img {
+                    float: none !important;
+                    margin: 0 !important;
+                    width: 26px !important;
+                    height: 26px !important;
+                    border-radius: 50% !important;
+                    object-fit: cover !important;
+                    display: block !important;
+                    flex-shrink: 0 !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    color: rgba(255, 255, 255, 0.94) !important;
+                    font-size: 13px !important;
+                    font-weight: 500 !important;
+                    line-height: 1 !important;
+                    margin: 0 !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username label {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    cursor: pointer !important;
+                    font-weight: 500 !important;
+                    color: inherit !important;
+                    line-height: 1 !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > i {
+                    float: none !important;
+                    margin: 0 !important;
+                    color: rgba(255, 255, 255, 0.85) !important;
+                    font-size: 12px !important;
+                    line-height: 1 !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > .dropdown-menu {
+                    position: absolute !important;
+                    right: 0 !important;
+                    left: auto !important;
+                    top: calc(100% + 8px) !important;
+                    margin-top: 0 !important;
+                    min-width: 175px !important;
+                    background-color: #FFFFFF !important;
+                    border: 1px solid #E5E7EB !important;
+                    border-radius: 10px !important;
+                    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2) !important;
+                    z-index: 10010 !important;
+                }
+
+                /* Tablet e Celular (<= 991px): [☰] [🏠]  [Logo centralizado]  [Sino] [Perfil] */
+                @media (max-width: 991px) {
+                    body .page-header.navbar .page-header-inner {
+                        padding: 0 12px !important;
+                        gap: 8px !important;
+                    }
+
+                    body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler {
+                        display: inline-flex !important;
+                        order: 1 !important;
+                    }
+
+                    #${NAV_HOME_ID} {
+                        order: 2 !important;
+                        width: 34px !important;
+                        min-width: 34px !important;
+                        padding: 0 !important;
+                    }
+
+                    #${NAV_HOME_ID} .tc-nav-home-label {
+                        display: none !important;
+                    }
+
+                    body .page-header.navbar .page-header-inner .page-logo {
+                        order: 3 !important;
+                        flex: 1 1 auto !important;
+                        width: auto !important;
+                        max-width: none !important;
+                        min-width: 0 !important;
+                        height: 36px !important;
+                        margin: 0 4px !important;
+                        background-position: center center !important;
+                        background-size: contain !important;
+                    }
+
+                    #${NAV_BELL_ID} {
+                        order: 4 !important;
+                        margin-left: 0 !important;
+                    }
+                }
+
+                /* Celular (<= 640px): compacta espaçamentos e oculta texto do usuário */
+                @media (max-width: 640px) {
+                    body .page-header.navbar .page-header-inner {
+                        padding: 0 10px !important;
+                        gap: 6px !important;
+                    }
+
+                    body .page-header.navbar .page-header-inner .page-logo {
+                        height: 32px !important;
+                        margin: 0 2px !important;
+                    }
+
+                    #${NAV_BELL_ID} {
+                        padding: 0 8px !important;
+                        gap: 4px !important;
+                    }
+
+                    body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+                        padding: 0 4px !important;
+                        gap: 4px !important;
+                    }
+
+                    body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username {
+                        display: none !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        },
+
+        preparar() {
+            NavbarTop.injetarEstilos();
+            const toggler = document.querySelector('.page-header.navbar .menu-toggler.responsive-toggler');
+            if (toggler && !toggler.dataset.tcHamburgerReady) {
+                toggler.dataset.tcHamburgerReady = '1';
+                toggler.setAttribute('aria-label', 'Abrir menu');
+                toggler.setAttribute('title', 'Menu');
+                toggler.innerHTML = Icons.menu;
+            }
+        }
+    };
+
+    /* =========================================================================
        7E. CENTRAL DE NOTIFICAÇÕES GLOBAL (CARD HERO + BARRA SUPERIOR VERMELHA)
        Acumula avisos ativos e dispensados recentemente + preferências (⚙️)
     ========================================================================= */
@@ -2848,45 +3230,11 @@
         },
 
         injetarEstilos() {
+            NavbarTop.injetarEstilos();
             if (document.getElementById(STYLE_NOTIF_CENTER_ID)) return;
             const style = document.createElement('style');
             style.id = STYLE_NOTIF_CENTER_ID;
             style.textContent = `
-                .page-header.navbar .page-header-inner {
-                    position: relative !important;
-                }
-
-                #${NAV_BELL_ID} {
-                    position: absolute;
-                    left: auto;
-                    right: var(--tc-nav-bell-right, 190px);
-                    top: 13px;
-                    margin: 0 !important;
-                    z-index: 10000;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 6px;
-                    height: 34px;
-                    min-width: 38px;
-                    padding: 0 11px;
-                    border-radius: 999px;
-                    border: 1px solid rgba(255, 255, 255, 0.36);
-                    background: rgba(255, 255, 255, 0.14);
-                    color: #FFFFFF;
-                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                    font-size: 12px;
-                    font-weight: 700;
-                    cursor: pointer;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-                    transition: background 0.15s ease, border-color 0.15s ease;
-                }
-
-                #${NAV_BELL_ID}:hover {
-                    background: rgba(255, 255, 255, 0.26);
-                    border-color: rgba(255, 255, 255, 0.62);
-                }
-
                 #${NAV_BELL_ID} .tc-nav-bell-badge {
                     display: inline-flex;
                     align-items: center;
@@ -2924,12 +3272,6 @@
 
                 #${NAV_BELL_ID} .tc-nav-bell-dot.is-hidden {
                     display: none;
-                }
-
-                @media (max-width: 720px) {
-                    #${NAV_BELL_ID} {
-                        top: 13px;
-                    }
                 }
 
                 #${NOTIF_CENTER_ID} {
@@ -3183,15 +3525,13 @@
         },
 
         montarBotaoBarraSuperior({ temBotaoInicio = false } = {}) {
+            NavbarTop.preparar();
             NotificationCenter.injetarEstilos();
             const headerInner =
                 document.querySelector('.page-header.navbar .page-header-inner') ||
                 document.querySelector('.page-header.navbar') ||
                 document.querySelector('.portal-header');
             if (!headerInner) return;
-            if (headerInner.classList.contains('portal-header')) {
-                headerInner.style.position = 'relative';
-            }
 
             let btn = document.getElementById(NAV_BELL_ID);
             if (!btn) {
@@ -3213,49 +3553,7 @@
                 headerInner.appendChild(btn);
             }
             btn.classList.toggle('has-home-btn', Boolean(temBotaoInicio));
-            const reposicionar = () => NotificationCenter.atualizarPosicaoBotaoBarra(headerInner, btn);
-            reposicionar();
-            requestAnimationFrame(reposicionar);
-            if (!btn.dataset.tcResizeBound) {
-                btn.dataset.tcResizeBound = '1';
-                window.addEventListener('resize', reposicionar);
-                window.addEventListener('load', reposicionar);
-            }
             NotificationCenter.atualizarBadges();
-        },
-
-        atualizarPosicaoBotaoBarra(headerInner, btn) {
-            if (!headerInner || !btn) return;
-            // Usa a barra .page-header.navbar para medir largura/altura reais (evita colapso de float de .page-header-inner)
-            const headerBar = document.querySelector('.page-header.navbar') || headerInner;
-            const headerRect = headerBar.getBoundingClientRect();
-            if (!headerRect || headerRect.width <= 0) return;
-
-            const limiarDireita = headerRect.left + headerRect.width * 0.4;
-            const candidatos = [
-                ...headerBar.querySelectorAll(
-                    '.top-menu .dropdown-user, .top-menu ul.nav > li, .menu-toggler.responsive-toggler, .portal-user'
-                ),
-                document.getElementById(NAV_HOME_ID)
-            ].filter(Boolean);
-
-            let menorLeftDireita = Infinity;
-            candidatos.forEach((el) => {
-                if (el === btn) return;
-                const r = el.getBoundingClientRect();
-                if (r.width > 0 && r.height > 0 && r.left > limiarDireita) {
-                    if (r.left < menorLeftDireita) {
-                        menorLeftDireita = r.left;
-                    }
-                }
-            });
-
-            if (Number.isFinite(menorLeftDireita)) {
-                const distDir = Math.max(12, Math.round(headerRect.right - menorLeftDireita + 12));
-                btn.style.setProperty('--tc-nav-bell-right', `${distDir}px`);
-            } else {
-                btn.style.setProperty('--tc-nav-bell-right', '14px');
-            }
         },
 
         atualizarBadges() {
@@ -6352,63 +6650,12 @@
     }
 
     function injetarEstilosGlobais() {
+        NavbarTop.injetarEstilos();
         if (document.getElementById(STYLE_GLOBAL_ID)) return;
 
         const style = document.createElement('style');
         style.id = STYLE_GLOBAL_ID;
         style.textContent = `
-            /* --- Botão Início no Header Superior (fora da Home) --- */
-            .page-header.navbar .page-header-inner {
-                position: relative;
-                height: 61px;
-            }
-
-            .page-header.navbar .page-logo.tcemg-logo-link {
-                cursor: pointer;
-            }
-
-            #${NAV_HOME_ID} {
-                position: absolute;
-                left: 242px;
-                top: 13px;
-                margin: 0 !important;
-                z-index: 10000;
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                height: 34px;
-                line-height: 1;
-                padding: 0 13px;
-                border-radius: 999px;
-                border: 1px solid rgba(255, 255, 255, 0.36);
-                background: rgba(255, 255, 255, 0.14);
-                color: #FFFFFF;
-                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                font-size: 12.5px;
-                font-weight: 600;
-                letter-spacing: 0.01em;
-                cursor: pointer;
-                transition: background 0.15s ease, border-color 0.15s ease;
-                backdrop-filter: blur(4px);
-                -webkit-backdrop-filter: blur(4px);
-            }
-
-            #${NAV_HOME_ID}:hover {
-                background: rgba(255, 255, 255, 0.26);
-                border-color: rgba(255, 255, 255, 0.6);
-            }
-
-            @media (max-width: 720px) {
-                #${NAV_HOME_ID} {
-                    left: auto;
-                    right: 12px;
-                    top: 13px;
-                    height: 34px;
-                    padding: 0 12px;
-                    font-size: 12px;
-                }
-            }
-
             /* --- Responsividade segura para subpáginas em TODAS as larguras (elimina overflow 1040px) --- */
             body.tcemg-subpage-active {
                 max-width: 100%;
@@ -6802,22 +7049,12 @@
     }
 
     function montarBotaoInicioHeader() {
+        NavbarTop.preparar();
         const headerInner =
             document.querySelector('.page-header.navbar .page-header-inner') ||
             document.querySelector('.page-header.navbar');
 
         if (!headerInner) return;
-
-        // Torna o logo "Portal do Servidor" clicável para voltar à Home
-        const logoEl = headerInner.querySelector('.page-logo');
-        if (logoEl && !logoEl.classList.contains('tcemg-logo-link')) {
-            logoEl.classList.add('tcemg-logo-link');
-            logoEl.setAttribute('title', 'Voltar ao Início (Dashboard)');
-            logoEl.addEventListener('click', (e) => {
-                e.preventDefault();
-                voltarParaInicio();
-            });
-        }
 
         if (document.getElementById(NAV_HOME_ID)) return;
 
@@ -6826,7 +7063,7 @@
         btn.id = NAV_HOME_ID;
         btn.title = 'Voltar ao Início (Dashboard)';
         btn.setAttribute('aria-label', 'Voltar ao Início');
-        btn.innerHTML = `${Icons.home}<span>Início</span>`;
+        btn.innerHTML = `${Icons.home}<span class="tc-nav-home-label">Início</span>`;
         btn.addEventListener('click', voltarParaInicio);
 
         headerInner.appendChild(btn);

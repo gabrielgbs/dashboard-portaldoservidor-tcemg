@@ -53,23 +53,75 @@
       color: #fff;
     }
 
-    .portal-header {
+    /* Simula fielmente o CSS legado do portal (layout.css + estilo.css) para validar o override Flexbox */
+    .page-header.navbar {
       height: 61px;
-      background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%);
+      background: #9E2121;
       color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
+      position: relative;
     }
-    .portal-logo {
-      font-size: 18px;
-      font-weight: 500;
-      letter-spacing: 0.01em;
+    .page-header.navbar .page-logo {
+      float: left;
+      width: 608px !important;
+      height: 46px;
+      padding-left: 382px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='40' viewBox='0 0 440 40'%3E%3Ctext x='4' y='30' fill='%23ffffff' font-family='Segoe UI,Arial,sans-serif' font-size='28' font-weight='800' letter-spacing='-1'%3Edgp%3C/text%3E%3Ctext x='74' y='29' fill='rgba(255,255,255,0.88)' font-family='Segoe UI,Arial,sans-serif' font-size='24' font-weight='300'%3EPortal do Servidor%3C/text%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 25px 9px;
+      position: fixed;
     }
-    .portal-user {
+    .page-header.navbar .menu-toggler.responsive-toggler {
+      display: none;
+      float: right;
+      width: 24px;
+      height: 24px;
+      background: #fff;
+    }
+    .page-header.navbar .top-menu {
+      float: right;
+      width: 450px;
+      height: 61px;
+    }
+    .page-header.navbar .top-menu .navbar-nav {
+      float: right;
+      margin: 7px 20px 0 0;
+      list-style: none;
+      padding: 0;
+    }
+    .page-header.navbar .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+      display: inline-block;
+      padding: 14px 6px 12px 8px;
+      color: #fff;
+      text-decoration: none;
       font-size: 13px;
-      opacity: 0.92;
+    }
+    .page-header.navbar .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > img {
+      float: left;
+      width: 29px;
+      height: 29px;
+      border-radius: 50%;
+      margin-top: -5px;
+      margin-right: 5px;
+    }
+    @media (max-width: 991px) {
+      .page-header.navbar .menu-toggler.responsive-toggler { display: inline-block; margin: 18px 10px; }
+    }
+    @media (max-width: 720px) {
+      .page-header.navbar .page-logo { background-position: 2px 9px; width: 46px !important; }
+      .page-header.navbar .menu-toggler.responsive-toggler { float: left; margin-left: 138px; position: relative; }
+      .page-header.navbar .menu-toggler.responsive-toggler:before {
+        content: "Menu" !important;
+        color: #fff;
+        font-size: 14px;
+        position: absolute;
+        left: -80px;
+        padding: 2px 20px 1px;
+        border-left: 1px solid #fff;
+      }
+      .page-header.navbar .top-menu { width: 69px !important; float: left; position: absolute; left: 165px; background: transparent; }
+    }
+    @media (max-width: 580px) {
+      .page-header.navbar .top-menu .username.username-hide-on-mobile { display: none; }
     }
     .portal-shell {
       display: flex;
@@ -175,10 +227,23 @@
     </div>
   </div>
 
-  <header class="portal-header">
-    <div class="portal-logo">Portal do Servidor</div>
-    <div class="portal-user">maria.souza</div>
-  </header>
+  <div class="page-header -i navbar navbar-fixed-top">
+    <div class="page-header-inner">
+      <div class="page-logo"><a href="index.html"></a></div>
+      <a href="javascript:;" class="menu-toggler responsive-toggler" data-toggle="collapse" data-target=".navbar-collapse"></a>
+      <div class="top-menu">
+        <ul class="nav navbar-nav pull-right">
+          <li class="dropdown dropdown-user">
+            <a href="javascript:;" class="dropdown-toggle" data-toggle="dropdown">
+              <img alt="" class="img-circle" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='45' height='45' viewBox='0 0 45 45'%3E%3Ccircle cx='22.5' cy='22.5' r='22.5' fill='%23888E96'/%3E%3Ccircle cx='22.5' cy='17' r='7.5' fill='%23E5E7EB'/%3E%3Cpath d='M9 38c2.2-6.5 7.4-10 13.5-10S33.8 31.5 36 38' fill='%23E5E7EB'/%3E%3C/svg%3E">
+              <span class="username username-hide-on-mobile"><label>maria.souza</label></span>
+              <i class="fa fa-angle-down">▾</i>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
 
   <div class="portal-shell">
     <aside class="portal-sidebar">
