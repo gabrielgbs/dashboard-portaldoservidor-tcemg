@@ -103,13 +103,16 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 ### 10. Central de Notificações (🔔 Global) & Aviso Anual de Férias Regulamentares
 ![Central de notificações e aviso anual de férias regulamentares](docs/screenshots/home-central-notificacoes.png)
 
-### 11. Subpáginas — Botão Início + Faixa Perfil Slim
+### 11. Calendário na Home — Strip Discreto & Gaveta Expansível (Mês + Próximos Eventos)
+![Strip de calendário na tela inicial com mini calendário e próximos eventos agrupados](docs/screenshots/home-calendario-strip.png)
+
+### 12. Subpáginas — Botão Início + Faixa Perfil Slim
 ![Subpágina com perfil slim](docs/screenshots/subpagina-slim.png)
 
-### 12. Frequência Anual — Calendário Moderno por Meses e Semanas
+### 13. Frequência Anual — Calendário Moderno por Meses e Semanas
 ![Calendário de frequência anual moderno](docs/screenshots/subpagina-frequencia-anual.png)
 
-### 13. Tela de Login Responsiva — Desktop e Mobile
+### 14. Tela de Login Responsiva — Desktop e Mobile
 ![Login desktop](docs/screenshots/login-desktop.png)
 
 ![Login mobile](docs/screenshots/login-mobile.png)
@@ -117,7 +120,6 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 ## Roadmap / Melhorias Futuras
 
 - **Canal externo de avisos (`avisos.json` via GitHub Pages / GitHub):** carregar comunicados e prazos adicionais a partir de um arquivo JSON declarativo no repositório (sem código remoto, compatível com MV3), alimentando automaticamente a Central de Notificações.
-- **4º Card de Calendário Mensal na Home:** exibir um card compacto com o mês atual (ou mês atual + próximo) e destaque do próximo feriado/recesso lido da *Frequência Anual*, com atalho direto para o calendário anual completo.
 - **Download direto do último contracheque (PDF):** reprodução dos requests JSF usando `data-rk` e `#formulario:j_idt421`.
 - **Alertas avançados e indicadores históricos.**
 
@@ -128,7 +130,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.11.1`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.12.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

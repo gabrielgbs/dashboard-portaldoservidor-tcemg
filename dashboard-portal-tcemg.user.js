@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.11.1
+// @version      1.12.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -135,6 +135,7 @@
                 'https://sisorg.tce.mg.gov.br/wp-content/uploads/organograma-2025-2026/',
             cacheTtlMs: 24 * 60 * 60 * 1000 // 24h (com fallback stale se offline)
         },
+        calendarioCacheTtlMs: 12 * 60 * 60 * 1000, // 12h (invalidado ao clicar em Atualizar ou abrir Frequência Anual)
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
             fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
@@ -147,7 +148,8 @@
             sisorgShowInst: 'tcemg_dash_sisorg_show_inst_v1',
             alertsDismissed: 'tcemg_dash_alerts_dismissed_v1',
             notifCenterItems: 'tcemg_dash_notif_center_v1',
-            dataExercicio: 'tcemg_dash_data_exercicio_v1'
+            dataExercicio: 'tcemg_dash_data_exercicio_v1',
+            calendarioAnualCache: 'tcemg_dash_calendario_anual_v1'
         }
     };
 
@@ -247,6 +249,7 @@
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
         contracheque: { loading: true, error: null, data: null },
+        calendario: { loading: true, error: null, anos: {}, aberto: false, mesVisivel: null },
         ultimaAtualizacao: null,
         timerId: null,
         timerMode: null, // 'fast' (1s) | 'slow' (15s) | null
@@ -500,6 +503,145 @@
             const doc = Utils.parseHtml(html);
             Probatorio.capturarDeDocumento(doc, state.perfil?.matricula);
             return Parsers.contracheque(doc);
+        },
+
+        async carregarFrequenciaAnual({ forceRefresh = false } = {}) {
+            const agora = FeriasAnual.obterAgora();
+            const anoAtual = agora.getFullYear();
+            const matricula = state.perfil?.matricula || '';
+
+            if (!forceRefresh) {
+                const cached = CalendarioHome.lerCache(matricula, anoAtual);
+                if (cached) {
+                    return cached;
+                }
+            }
+
+            const html = await PortalClient.fetchHtml(URLS.frequenciaAnual);
+            const doc = Utils.parseHtml(html);
+            Probatorio.capturarDeDocumento(doc, matricula);
+
+            const dadosAtual = FrequenciaAnual.extrairDadosDeDoc(doc, anoAtual);
+            if (!dadosAtual) {
+                throw new Error('Tabela de Frequência Anual não encontrada.');
+            }
+
+            const anoAtualCompacto = FrequenciaAnual.serializarParaCache(dadosAtual);
+            const anos = { [anoAtualCompacto.ano]: anoAtualCompacto };
+
+            // Em dezembro, se algum evento encosta no fim do ano ou se não há mais eventos no ano atual,
+            // tenta consultar automaticamente o ano seguinte (ex.: Recesso 21/12 a 06/01) com fallback gracioso
+            const gruposAtuais = CalendarioHome.agruparEventos(anos);
+            const proximosAtuais = CalendarioHome.selecionarProximos(gruposAtuais, agora);
+            const encostaFimAno = anoAtualCompacto.dias.some(
+                (d) =>
+                    d.m === 11 &&
+                    d.d >= 28 &&
+                    !CalendarioHome.ehCategoriaIgnorada(d.k, '')
+            );
+            const deveBuscarAnoSeguinte =
+                agora.getMonth() === 11 || encostaFimAno || proximosAtuais.length === 0;
+
+            if (deveBuscarAnoSeguinte) {
+                try {
+                    const anoSeguinte = anoAtualCompacto.ano + 1;
+                    const anoSegObj = await PortalClient.carregarFrequenciaAnualAnoSeguinte(
+                        doc,
+                        anoAtualCompacto,
+                        anoSeguinte
+                    );
+                    if (anoSegObj) {
+                        anos[anoSeguinte] = anoSegObj;
+                    }
+                } catch (_) {
+                    // Fallback silencioso: mantém apenas o ano atual
+                }
+            }
+
+            CalendarioHome.salvarCache(matricula, anos);
+            return anos;
+        },
+
+        async carregarFrequenciaAnualAnoSeguinte(docInicial, anoAtualCompacto, anoSeguinte) {
+            const form = docInicial.getElementById('formulario') || docInicial.querySelector('form');
+            const viewState = form?.querySelector('input[name="javax.faces.ViewState"]')?.value;
+            const autoEl = form?.querySelector('.ui-autocomplete');
+            const textInp = autoEl?.querySelector('.ui-autocomplete-input, input[type="text"]');
+            const hidInp = autoEl?.querySelector('input[type="hidden"]');
+            const panelOpcoes =
+                docInicial.getElementById('formulario:panelOpcoes') ||
+                docInicial.querySelector('.botoes_acao');
+            const btnGerar = panelOpcoes?.querySelector('button[type="submit"], button');
+            const btnName = btnGerar?.getAttribute('name') || btnGerar?.getAttribute('id');
+
+            if (!form || !viewState || (!textInp && !hidInp) || !btnName) {
+                return null;
+            }
+
+            const params = new URLSearchParams();
+            form.querySelectorAll('input[name]').forEach((inp) => {
+                const name = inp.getAttribute('name');
+                const type = (inp.getAttribute('type') || 'text').toLowerCase();
+                if (!name || type === 'submit' || type === 'button' || type === 'image') return;
+                params.set(name, inp.value || '');
+            });
+
+            params.set(form.getAttribute('name') || 'formulario', form.getAttribute('name') || 'formulario');
+            if (textInp?.getAttribute('name')) params.set(textInp.getAttribute('name'), String(anoSeguinte));
+            if (hidInp?.getAttribute('name')) params.set(hidInp.getAttribute('name'), String(anoSeguinte));
+            params.set(btnName, '');
+            params.set('javax.faces.ViewState', viewState);
+
+            const response = await fetch(URLS.frequenciaAnual, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                },
+                body: params.toString()
+            });
+
+            if (!response.ok) return null;
+            const text = await response.text();
+            if (!text || /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(text)) return null;
+
+            let docNext = null;
+            if (/<partial-response/i.test(text)) {
+                const xmlDoc = new DOMParser().parseFromString(text, 'text/xml');
+                const updates = Array.from(xmlDoc.querySelectorAll('update'))
+                    .map((u) => u.textContent || '')
+                    .join('\n');
+                if (updates) {
+                    docNext = Utils.parseHtml(updates);
+                }
+            } else {
+                docNext = Utils.parseHtml(text);
+            }
+
+            if (!docNext || !docNext.querySelector('table.frequenciaAnual')) {
+                return null;
+            }
+
+            // Verifica se o servidor realmente devolveu o anoSeguinte (evita duplicar o ano atual quando ano+1 ainda não existe)
+            const anoDetectado = FrequenciaAnual.detectarAno(docNext, null);
+            if (anoDetectado && anoDetectado !== anoSeguinte) {
+                return null;
+            }
+
+            const dadosSeg = FrequenciaAnual.extrairDadosDeDoc(docNext, anoSeguinte);
+            if (!dadosSeg) return null;
+
+            const compactoSeg = FrequenciaAnual.serializarParaCache(dadosSeg);
+            compactoSeg.ano = anoSeguinte;
+
+            // Trava extra caso o input de ano não tenha vindo no fragmento AJAX: evita eco idêntico do ano atual
+            const sigAtual = anoAtualCompacto.dias.map((d) => `${d.m}-${d.d}-${d.k}`).join('|');
+            const sigSeg = compactoSeg.dias.map((d) => `${d.m}-${d.d}-${d.k}`).join('|');
+            if (!anoDetectado && sigAtual && sigAtual === sigSeg) {
+                return null;
+            }
+
+            return compactoSeg.dias.length > 0 ? compactoSeg : null;
         }
     };
 
@@ -1027,6 +1169,401 @@
                 urgente: diasRestantes <= 7,
                 chaveCiclo: `ferias_reg:${ano}`
             };
+        }
+    };
+
+    /* =========================================================================
+       7A-TER. CALENDÁRIO NA HOME (STRIP DISCRETO + GAVETA EXPANSÍVEL OPÇÃO B)
+       Agrupa eventos consecutivos (inclusive cruzando fins de semana, feriados
+       internos e virada de ano), com cache local de 12h e mini calendário mensal.
+    ========================================================================= */
+
+    const CalendarioHome = {
+        MESES_NOMES: [
+            'Janeiro',
+            'Fevereiro',
+            'Março',
+            'Abril',
+            'Maio',
+            'Junho',
+            'Julho',
+            'Agosto',
+            'Setembro',
+            'Outubro',
+            'Novembro',
+            'Dezembro'
+        ],
+        MESES_ABREV: [
+            'jan',
+            'fev',
+            'mar',
+            'abr',
+            'mai',
+            'jun',
+            'jul',
+            'ago',
+            'set',
+            'out',
+            'nov',
+            'dez'
+        ],
+
+        ehCategoriaIgnorada(key, label) {
+            const norm = `${key || ''} ${label || ''}`
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase();
+            return /sem\s*vinculo|desligado|inativo|falecido/.test(norm);
+        },
+
+        ehFeriado(key, label) {
+            const norm = `${key || ''} ${label || ''}`
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase();
+            return /feriado/.test(norm);
+        },
+
+        chaveData(date) {
+            return `${date.getFullYear()}-${Utils.pad(date.getMonth() + 1)}-${Utils.pad(date.getDate())}`;
+        },
+
+        somarDias(date, n) {
+            return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+        },
+
+        diffDias(d1, d2) {
+            const a = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+            const b = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+            return Math.round((b - a) / 86400000);
+        },
+
+        lerCache(matricula, anoAtual) {
+            const raw = Storage.getJson(CONFIG.storageKeys.calendarioAnualCache, null);
+            if (!raw || typeof raw !== 'object' || !raw.anos || !raw.savedAt) return null;
+            if (Date.now() - raw.savedAt > CONFIG.calendarioCacheTtlMs) return null;
+            if (matricula && raw.matricula && raw.matricula !== matricula) return null;
+            if (!raw.anos[anoAtual]) return null;
+            return raw.anos;
+        },
+
+        salvarCache(matricula, anos) {
+            Storage.setJson(CONFIG.storageKeys.calendarioAnualCache, {
+                savedAt: Date.now(),
+                matricula: matricula || '',
+                anos
+            });
+        },
+
+        atualizarCacheAno(dados) {
+            if (!dados || !dados.ano) return;
+            const compacto = FrequenciaAnual.serializarParaCache(dados);
+            const raw = Storage.getJson(CONFIG.storageKeys.calendarioAnualCache, null);
+            const anos = raw && raw.anos && typeof raw.anos === 'object' ? { ...raw.anos } : {};
+            anos[compacto.ano] = compacto;
+            Storage.setJson(CONFIG.storageKeys.calendarioAnualCache, {
+                savedAt: Date.now(),
+                matricula: raw?.matricula || state.perfil?.matricula || '',
+                anos
+            });
+        },
+
+        agruparEventos(anosMap) {
+            if (!anosMap || typeof anosMap !== 'object') return [];
+
+            const dayMap = new Map();
+            const anosOrdenados = Object.keys(anosMap)
+                .map(Number)
+                .filter(Number.isFinite)
+                .sort((a, b) => a - b);
+
+            anosOrdenados.forEach((ano) => {
+                const obj = anosMap[ano];
+                if (!obj || !Array.isArray(obj.dias)) return;
+                const legByKey = new Map((obj.legendas || []).map((l) => [l.key, l]));
+
+                obj.dias.forEach((item) => {
+                    const leg = legByKey.get(item.k);
+                    const label = leg?.label || FrequenciaAnual.formatarRotuloClasse(item.k);
+                    if (CalendarioHome.ehCategoriaIgnorada(item.k, label)) return;
+
+                    const dt = new Date(ano, item.m, item.d);
+                    if (dt.getFullYear() !== ano || dt.getMonth() !== item.m) return;
+
+                    const keyDt = CalendarioHome.chaveData(dt);
+                    dayMap.set(keyDt, {
+                        date: dt,
+                        keyDt,
+                        key: item.k,
+                        label,
+                        bg: leg?.bg || '#6B7280',
+                        fg: leg?.fg || '#FFFFFF',
+                        titleOrig: item.t || '',
+                        isFeriado: CalendarioHome.ehFeriado(item.k, label)
+                    });
+                });
+            });
+
+            const diasOrdenados = Array.from(dayMap.values()).sort(
+                (a, b) => a.date.getTime() - b.date.getTime()
+            );
+
+            const consumed = new Set();
+            const grupos = [];
+            const MAX_BRIDGE_DAYS = 5;
+
+            diasOrdenados.forEach((evInicio) => {
+                if (consumed.has(evInicio.keyDt)) return;
+                consumed.add(evInicio.keyDt);
+
+                const primaryKey = evInicio.key;
+                const primaryIsFeriado = evInicio.isFeriado;
+                let fimDate = evInicio.date;
+                const descSet = new Set();
+
+                const registrarDesc = (ev) => {
+                    if (
+                        ev.titleOrig &&
+                        ev.titleOrig.toLowerCase() !== ev.label.toLowerCase()
+                    ) {
+                        descSet.add(ev.titleOrig);
+                    }
+                };
+                registrarDesc(evInicio);
+
+                let estendeu = true;
+                while (estendeu) {
+                    estendeu = false;
+                    const d1 = CalendarioHome.somarDias(fimDate, 1);
+                    const k1 = CalendarioHome.chaveData(d1);
+                    const ev1 = dayMap.get(k1);
+
+                    // Caso 1: dia imediatamente seguinte da mesma categoria
+                    if (ev1 && !consumed.has(k1) && ev1.key === primaryKey) {
+                        consumed.add(k1);
+                        registrarDesc(ev1);
+                        fimDate = d1;
+                        estendeu = true;
+                        continue;
+                    }
+
+                    // Caso 2: ponte sobre fins de semana vazios e/ou feriados internos entre dias da mesma categoria
+                    const intermediariosFeriado = [];
+                    for (let offset = 1; offset <= MAX_BRIDGE_DAYS; offset++) {
+                        const dtCand = CalendarioHome.somarDias(fimDate, offset);
+                        const kCand = CalendarioHome.chaveData(dtCand);
+                        const evCand = dayMap.get(kCand);
+
+                        if (evCand && !consumed.has(kCand) && evCand.key === primaryKey) {
+                            intermediariosFeriado.forEach((fEv) => {
+                                consumed.add(fEv.keyDt);
+                            });
+                            consumed.add(kCand);
+                            registrarDesc(evCand);
+                            fimDate = dtCand;
+                            estendeu = true;
+                            break;
+                        }
+
+                        const dow = dtCand.getDay();
+                        const ehFdsVazio = (dow === 0 || dow === 6) && !evCand;
+                        const ehFeriadoInterno =
+                            Boolean(evCand && !consumed.has(kCand) && evCand.isFeriado && !primaryIsFeriado);
+
+                        if (ehFdsVazio) {
+                            continue;
+                        }
+                        if (ehFeriadoInterno) {
+                            intermediariosFeriado.push(evCand);
+                            continue;
+                        }
+                        break;
+                    }
+                }
+
+                grupos.push({
+                    key: primaryKey,
+                    label: evInicio.label,
+                    bg: evInicio.bg,
+                    fg: evInicio.fg,
+                    inicio: evInicio.date,
+                    fim: fimDate,
+                    totalDias: CalendarioHome.diffDias(evInicio.date, fimDate) + 1,
+                    descricoes: Array.from(descSet)
+                });
+            });
+
+            return grupos;
+        },
+
+        selecionarProximos(grupos, agora = FeriasAnual.obterAgora()) {
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            return (grupos || [])
+                .filter((g) => g.fim.getTime() >= hoje.getTime())
+                .map((g) => {
+                    const emAndamento =
+                        g.inicio.getTime() <= hoje.getTime() && g.fim.getTime() >= hoje.getTime();
+                    const diasAte = Math.max(0, CalendarioHome.diffDias(hoje, g.inicio));
+                    const diasRestantes = Math.max(0, CalendarioHome.diffDias(hoje, g.fim));
+                    return { ...g, emAndamento, diasAte, diasRestantes };
+                });
+        },
+
+        formatarPeriodo(ev, anoRef) {
+            const d1 = ev.inicio.getDate();
+            const m1 = ev.inicio.getMonth();
+            const a1 = ev.inicio.getFullYear();
+            const d2 = ev.fim.getDate();
+            const m2 = ev.fim.getMonth();
+            const a2 = ev.fim.getFullYear();
+            const mes1 = CalendarioHome.MESES_NOMES[m1].toLowerCase();
+            const mes2 = CalendarioHome.MESES_NOMES[m2].toLowerCase();
+
+            if (ev.totalDias === 1) {
+                return `em ${d1} de ${mes1}${a1 !== anoRef ? ` de ${a1}` : ''}`;
+            }
+            if (ev.totalDias === 2 && m1 === m2 && a1 === a2) {
+                return `${d1} e ${d2} de ${mes1}${a1 !== anoRef ? ` de ${a1}` : ''}`;
+            }
+            if (m1 === m2 && a1 === a2) {
+                return `de ${d1} a ${d2} de ${mes1}${a1 !== anoRef ? ` de ${a1}` : ''}`;
+            }
+            return `de ${d1} de ${mes1} a ${d2} de ${mes2}${a2 !== anoRef && a1 === a2 ? ` de ${a2}` : ''}`;
+        },
+
+        formatarPeriodoCurto(ev) {
+            const d1 = ev.inicio.getDate();
+            const m1 = ev.inicio.getMonth();
+            const a1 = ev.inicio.getFullYear();
+            const d2 = ev.fim.getDate();
+            const m2 = ev.fim.getMonth();
+            const a2 = ev.fim.getFullYear();
+            const ab1 = CalendarioHome.MESES_ABREV[m1];
+            const ab2 = CalendarioHome.MESES_ABREV[m2];
+
+            if (ev.totalDias === 1) return `${d1} ${ab1}`;
+            if (m1 === m2 && a1 === a2) return `${d1} a ${d2} ${ab1}`;
+            return `${d1} ${ab1} a ${d2} ${ab2}`;
+        },
+
+        formatarPrazo(ev) {
+            if (ev.emAndamento) {
+                if (ev.totalDias === 1 || ev.diasRestantes === 0) return 'hoje';
+                return `até ${Utils.pad(ev.fim.getDate())}/${Utils.pad(ev.fim.getMonth() + 1)}`;
+            }
+            if (ev.diasAte === 0) return 'hoje';
+            if (ev.diasAte === 1) return 'amanhã';
+            return `em ${ev.diasAte} dias`;
+        },
+
+        obterMesesDisponiveis(anosMap) {
+            const anos = Object.keys(anosMap || {})
+                .map(Number)
+                .filter(Number.isFinite)
+                .sort((a, b) => a - b);
+            const lista = [];
+            anos.forEach((ano) => {
+                for (let m = 0; m < 12; m++) {
+                    lista.push({ ano, monthIdx: m });
+                }
+            });
+            return lista;
+        },
+
+        renderMiniMes(anosMap, ano, monthIdx, agora) {
+            const objAno = anosMap?.[ano];
+            const legByKey = new Map((objAno?.legendas || []).map((l) => [l.key, l]));
+            const diasMesMap = new Map();
+            const legendasUsadas = new Map();
+
+            (objAno?.dias || []).forEach((item) => {
+                if (item.m !== monthIdx) return;
+                const leg = legByKey.get(item.k);
+                const label = leg?.label || FrequenciaAnual.formatarRotuloClasse(item.k);
+                const bg = leg?.bg || '#6B7280';
+                const fg = leg?.fg || '#FFFFFF';
+                diasMesMap.set(item.d, { key: item.k, label, bg, fg, titleOrig: item.t || '' });
+                if (!CalendarioHome.ehCategoriaIgnorada(item.k, label) && !legendasUsadas.has(item.k)) {
+                    legendasUsadas.set(item.k, { label, bg });
+                }
+            });
+
+            const firstDow = new Date(ano, monthIdx, 1).getDay();
+            const totalDias = new Date(ano, monthIdx + 1, 0).getDate();
+            const ehMesAtual = ano === agora.getFullYear() && monthIdx === agora.getMonth();
+            const diaHoje = agora.getDate();
+            const dows = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+            const diasSemanaNome = [
+                'Domingo',
+                'Segunda',
+                'Terça',
+                'Quarta',
+                'Quinta',
+                'Sexta',
+                'Sábado'
+            ];
+
+            const celulas = [];
+            for (let i = 0; i < firstDow; i++) {
+                celulas.push('<div class="tc-mini-day is-empty" aria-hidden="true"></div>');
+            }
+            for (let d = 1; d <= totalDias; d++) {
+                const dow = (firstDow + d - 1) % 7;
+                const isWk = dow === 0 || dow === 6;
+                const ehHoje = ehMesAtual && d === diaHoje;
+                const info = diasMesMap.get(d);
+                const classes = [
+                    'tc-mini-day',
+                    isWk ? 'is-wk' : '',
+                    info ? 'has-event' : '',
+                    ehHoje ? 'is-today' : ''
+                ]
+                    .filter(Boolean)
+                    .join(' ');
+                const styleAttr = info
+                    ? ` style="background:${Utils.escapeHtml(info.bg)};color:${Utils.escapeHtml(info.fg)};"`
+                    : '';
+                const partesTitle = [`${Utils.pad(d)}/${Utils.pad(monthIdx + 1)}/${ano} (${diasSemanaNome[dow]})`];
+                if (ehHoje) partesTitle.push('Hoje');
+                if (info) partesTitle.push(info.label);
+                else if (isWk) partesTitle.push('Fim de semana');
+                if (info?.titleOrig && info.titleOrig !== info.label) partesTitle.push(info.titleOrig);
+
+                celulas.push(
+                    `<div class="${classes}"${styleAttr} title="${Utils.escapeHtml(partesTitle.join(' · '))}">${d}</div>`
+                );
+            }
+
+            const disponiveis = CalendarioHome.obterMesesDisponiveis(anosMap);
+            const idxAtual = disponiveis.findIndex((x) => x.ano === ano && x.monthIdx === monthIdx);
+            const temAnt = idxAtual > 0;
+            const temProx = idxAtual >= 0 && idxAtual < disponiveis.length - 1;
+
+            const legendaHtml = Array.from(legendasUsadas.values())
+                .map(
+                    (l) =>
+                        `<span class="tc-mini-leg-item"><span class="tc-mini-leg-dot" style="background:${Utils.escapeHtml(l.bg)};"></span>${Utils.escapeHtml(l.label)}</span>`
+                )
+                .join('');
+
+            return `
+                <div class="tc-mini-cal">
+                    <div class="tc-mini-cal-head">
+                        <span class="tc-mini-cal-title">${CalendarioHome.MESES_NOMES[monthIdx]} ${ano}</span>
+                        <div class="tc-mini-cal-nav">
+                            <button type="button" class="tc-mini-nav-btn" data-tc-cal-nav="-1" ${temAnt ? '' : 'disabled'} aria-label="Mês anterior" title="Mês anterior">‹</button>
+                            <button type="button" class="tc-mini-nav-btn" data-tc-cal-nav="1" ${temProx ? '' : 'disabled'} aria-label="Próximo mês" title="Próximo mês">›</button>
+                        </div>
+                    </div>
+                    <div class="tc-mini-dow-row" aria-hidden="true">
+                        ${dows
+                            .map((l, i) => `<div class="tc-mini-dow ${i === 0 || i === 6 ? 'is-wk' : ''}">${l}</div>`)
+                            .join('')}
+                    </div>
+                    <div class="tc-mini-days">${celulas.join('')}</div>
+                    ${legendaHtml ? `<div class="tc-mini-legend">${legendaHtml}</div>` : ''}
+                </div>
+            `;
         }
     };
 
@@ -5190,6 +5727,446 @@
                 gap: 8px;
             }
 
+            /* --- Strip de Calendário na Home (Opção B: Strip discreto + Gaveta expansível) --- */
+            #${ROOT_ID} .tc-cal-strip {
+                margin-top: 16px;
+                background: var(--tc-surface);
+                border: 1px solid var(--tc-border);
+                border-radius: var(--tc-radius);
+                box-shadow: var(--tc-shadow);
+                overflow: hidden;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
+                padding: 10px 14px;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-main {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 0;
+                flex: 1 1 320px;
+                flex-wrap: wrap;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-icon {
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-dot {
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                flex-shrink: 0;
+                box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.06);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-text {
+                font-size: 12.5px;
+                color: var(--tc-text);
+                line-height: 1.4;
+                min-width: 0;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-prefix {
+                color: var(--tc-text-muted);
+                font-weight: 500;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-text strong {
+                font-weight: 700;
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-desc {
+                color: var(--tc-text-muted);
+                font-size: 12px;
+                font-weight: 500;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-pill {
+                display: inline-flex;
+                align-items: center;
+                padding: 2px 9px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                background: #F1F5F9;
+                color: #334155;
+                border: 1px solid #E2E8F0;
+                white-space: nowrap;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-pill.is-now {
+                background: #ECFDF5;
+                color: #065F46;
+                border-color: #A7F3D0;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-pill.is-soon {
+                background: #EFF6FF;
+                color: #1D4ED8;
+                border-color: #BFDBFE;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 11px;
+                margin: 0 !important;
+                border-radius: 8px;
+                border: 1px solid var(--tc-border);
+                background: var(--tc-bg);
+                color: #4B5563;
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-toggle:hover {
+                background: #EEF0F4;
+                border-color: var(--tc-border-strong);
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-toggle svg {
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-toggle[aria-expanded="true"] svg {
+                transform: rotate(180deg);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 6px 11px;
+                border-radius: 8px;
+                border: 1px solid var(--tc-brand-border);
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand);
+                font-size: 12px;
+                font-weight: 600;
+                text-decoration: none;
+                white-space: nowrap;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-link:hover {
+                background: var(--tc-brand);
+                border-color: var(--tc-brand);
+                color: #FFFFFF;
+                text-decoration: none;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-drawer {
+                width: 100%;
+                display: grid;
+                grid-template-rows: 1fr;
+                opacity: 1;
+                visibility: visible;
+                transition:
+                    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.28s ease 0.04s,
+                    visibility 0s linear 0s;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-drawer.is-collapsed {
+                grid-template-rows: 0fr;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition:
+                    grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.2s ease,
+                    visibility 0s linear 0.3s;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-drawer-inner {
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            #${ROOT_ID} .tc-cal-strip-drawer-body {
+                padding: 14px 16px 16px 16px;
+                border-top: 1px solid var(--tc-border);
+                background: #FAFAFB;
+                display: grid;
+                grid-template-columns: minmax(225px, 275px) minmax(0, 1fr);
+                gap: 16px;
+                align-items: start;
+                transform: translateY(0);
+                transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            #${ROOT_ID} .tc-cal-strip-drawer.is-collapsed .tc-cal-strip-drawer-body {
+                transform: translateY(-8px);
+                transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            #${ROOT_ID} .tc-mini-cal {
+                background: #FFFFFF;
+                border: 1px solid var(--tc-border);
+                border-radius: 10px;
+                padding: 10px 12px;
+            }
+
+            #${ROOT_ID} .tc-mini-cal-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+
+            #${ROOT_ID} .tc-mini-cal-title {
+                font-size: 12.5px;
+                font-weight: 700;
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-mini-cal-nav {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            #${ROOT_ID} .tc-mini-nav-btn {
+                width: 24px;
+                height: 24px;
+                padding: 0;
+                margin: 0 !important;
+                border-radius: 6px;
+                border: 1px solid var(--tc-border);
+                background: var(--tc-bg);
+                color: var(--tc-text);
+                font-size: 14px;
+                font-weight: 700;
+                line-height: 1;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-mini-nav-btn:hover:not(:disabled) {
+                background: var(--tc-brand-soft);
+                border-color: var(--tc-brand-border);
+                color: var(--tc-brand);
+            }
+
+            #${ROOT_ID} .tc-mini-nav-btn:disabled {
+                opacity: 0.38;
+                cursor: not-allowed;
+            }
+
+            #${ROOT_ID} .tc-mini-dow-row,
+            #${ROOT_ID} .tc-mini-days {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                gap: 3px;
+                text-align: center;
+            }
+
+            #${ROOT_ID} .tc-mini-dow {
+                font-size: 10px;
+                font-weight: 700;
+                color: #9CA3AF;
+                padding-bottom: 3px;
+            }
+
+            #${ROOT_ID} .tc-mini-dow.is-wk {
+                color: #64748B;
+            }
+
+            #${ROOT_ID} .tc-mini-day {
+                height: 24px;
+                border-radius: 5px;
+                font-size: 11px;
+                font-weight: 600;
+                color: #374151;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-variant-numeric: tabular-nums;
+                position: relative;
+            }
+
+            #${ROOT_ID} .tc-mini-day.is-wk {
+                background: #EEF2F6;
+                color: #475569;
+            }
+
+            #${ROOT_ID} .tc-mini-day.has-event {
+                font-weight: 700;
+            }
+
+            #${ROOT_ID} .tc-mini-day.is-today {
+                box-shadow: inset 0 0 0 1.8px var(--tc-brand);
+                font-weight: 800;
+            }
+
+            #${ROOT_ID} .tc-mini-day.is-today:not(.has-event) {
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand);
+            }
+
+            #${ROOT_ID} .tc-mini-legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 10px;
+                margin-top: 9px;
+                padding-top: 8px;
+                border-top: 1px solid #F1F5F9;
+            }
+
+            #${ROOT_ID} .tc-mini-leg-item {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #4B5563;
+            }
+
+            #${ROOT_ID} .tc-mini-leg-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 2px;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-wrap {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-title {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--tc-brand);
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-list {
+                display: flex;
+                flex-direction: column;
+                gap: 7px;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-item {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 8px 11px;
+                margin: 0 !important;
+                border-radius: 9px;
+                border: 1px solid var(--tc-border);
+                background: #FFFFFF;
+                color: var(--tc-text);
+                font-family: inherit;
+                font-size: 12.5px;
+                text-align: left;
+                cursor: pointer;
+                transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-item:hover {
+                border-color: var(--tc-brand-border);
+                background: #FFFDFD;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-left {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 0;
+                flex-wrap: wrap;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-meta {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--tc-text-muted);
+                white-space: nowrap;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-days {
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: #F1F5F9;
+                color: #475569;
+                font-weight: 700;
+            }
+
+            #${ROOT_ID} .tc-cal-upcoming-empty {
+                background: #FFFFFF;
+                border: 1px dashed var(--tc-border-strong);
+                border-radius: 9px;
+                padding: 12px 14px;
+                font-size: 12.5px;
+                color: var(--tc-text-muted);
+            }
+
+            @container tcemg-dash (max-width: 640px) {
+                #${ROOT_ID} .tc-cal-strip-drawer-body {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            @media (max-width: 680px) {
+                #${ROOT_ID} .tc-cal-strip-drawer-body {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #${ROOT_ID} .tc-cal-strip-toggle svg,
+                #${ROOT_ID} .tc-cal-strip-drawer,
+                #${ROOT_ID} .tc-cal-strip-drawer.is-collapsed,
+                #${ROOT_ID} .tc-cal-strip-drawer-body {
+                    transition: none !important;
+                }
+            }
+
             #${ROOT_ID} .tc-footer-status {
                 margin-top: 10px;
                 display: flex;
@@ -5303,7 +6280,7 @@
                     padding: 12px 14px;
                     font-size: 13.5px;
                 }
-                #${ROOT_ID} .tc-footer-status {
+                # .tc-footer-status {
                     flex-direction: column;
                     align-items: flex-start;
                     gap: 4px;
@@ -6285,9 +7262,10 @@
                     <div class="tc-card-body" id="tc-body-contracheque"></div>
                 </article>
             </div>
+            <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.11</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.12</span>
             </div>
         `;
 
@@ -6389,10 +7367,214 @@
         }
     }
 
+    function atualizarStripCalendario() {
+        if (!rootEl) return;
+        const stripEl = rootEl.querySelector('#tc-home-cal-strip');
+        if (!stripEl) return;
+
+        const agora = FeriasAnual.obterAgora();
+        const anoRef = agora.getFullYear();
+
+        if (state.calendario.loading && Object.keys(state.calendario.anos || {}).length === 0) {
+            stripEl.innerHTML = `
+                <div class="tc-cal-strip-head">
+                    <div class="tc-cal-strip-main">
+                        <span class="tc-cal-strip-icon">${Icons.calendar}</span>
+                        <span class="tc-cal-strip-text tc-cal-strip-prefix">Consultando próximos eventos no calendário...</span>
+                    </div>
+                    <div class="tc-cal-strip-actions">
+                        <a class="tc-cal-strip-link" href="${URLS.frequenciaAnual}" title="Abrir Frequência Anual">
+                            Consultar calendário ${Icons.external}
+                        </a>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        if (state.calendario.error && Object.keys(state.calendario.anos || {}).length === 0) {
+            stripEl.innerHTML = `
+                <div class="tc-cal-strip-head">
+                    <div class="tc-cal-strip-main">
+                        <span class="tc-cal-strip-icon">${Icons.calendar}</span>
+                        <span class="tc-cal-strip-text tc-cal-strip-prefix">Não foi possível consultar os eventos do calendário agora.</span>
+                    </div>
+                    <div class="tc-cal-strip-actions">
+                        <button type="button" class="tc-cal-strip-toggle" data-tc-cal-retry>
+                            ${Icons.refresh} Tentar novamente
+                        </button>
+                        <a class="tc-cal-strip-link" href="${URLS.frequenciaAnual}" title="Abrir Frequência Anual">
+                            Consultar calendário ${Icons.external}
+                        </a>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const grupos = CalendarioHome.agruparEventos(state.calendario.anos);
+        const proximos = CalendarioHome.selecionarProximos(grupos, agora);
+        const destaque = proximos[0] || null;
+
+        if (!state.calendario.mesVisivel || !state.calendario.anos[state.calendario.mesVisivel.ano]) {
+            state.calendario.mesVisivel = state.calendario.anos[anoRef]
+                ? { ano: anoRef, monthIdx: agora.getMonth() }
+                : {
+                      ano: Number(Object.keys(state.calendario.anos)[0]) || anoRef,
+                      monthIdx: agora.getMonth()
+                  };
+        }
+
+        let resumoHtml = '';
+        if (destaque) {
+            const prefixo = destaque.emAndamento
+                ? 'Em andamento hoje:'
+                : 'Próximo evento no calendário:';
+            const periodoTxt = CalendarioHome.formatarPeriodo(destaque, anoRef);
+            const prazoTxt = CalendarioHome.formatarPrazo(destaque);
+            const descExtra =
+                destaque.totalDias === 1 && destaque.descricoes.length > 0
+                    ? ` <span class="tc-cal-strip-desc">(${Utils.escapeHtml(destaque.descricoes[0])})</span>`
+                    : '';
+            const pillClass = destaque.emAndamento
+                ? 'is-now'
+                : destaque.diasAte <= 15
+                ? 'is-soon'
+                : '';
+
+            resumoHtml = `
+                <span class="tc-cal-strip-dot" style="background:${Utils.escapeHtml(destaque.bg)};"></span>
+                <span class="tc-cal-strip-text">
+                    <span class="tc-cal-strip-prefix">${prefixo}</span>
+                    <strong>${Utils.escapeHtml(destaque.label)}</strong>
+                    ${Utils.escapeHtml(periodoTxt)}${descExtra}
+                </span>
+                <span class="tc-cal-strip-pill ${pillClass}">${Utils.escapeHtml(prazoTxt)}</span>
+            `;
+        } else {
+            resumoHtml = `
+                <span class="tc-cal-strip-text tc-cal-strip-prefix">
+                    Nenhum evento futuro registrado no calendário de ${anoRef}.
+                </span>
+            `;
+        }
+
+        const totalProx = proximos.length;
+        const labelFechado =
+            totalProx > 0 ? `Mês e próximos (${Math.min(totalProx, 5)}${totalProx > 5 ? '+' : ''})` : 'Ver mês';
+        const labelAtual = state.calendario.aberto ? 'Ocultar' : labelFechado;
+
+        const listaProximosHtml =
+            proximos.length > 0
+                ? proximos
+                      .slice(0, 5)
+                      .map((ev) => {
+                          const periodoCurto = CalendarioHome.formatarPeriodoCurto(ev);
+                          const prazo = CalendarioHome.formatarPrazo(ev);
+                          const diasTxt = `${ev.totalDias} ${ev.totalDias === 1 ? 'dia' : 'dias'}`;
+                          const desc =
+                              ev.totalDias === 1 && ev.descricoes.length > 0
+                                  ? ` · ${ev.descricoes[0]}`
+                                  : '';
+                          return `
+                              <button
+                                  type="button"
+                                  class="tc-cal-upcoming-item"
+                                  data-tc-cal-jump-ano="${ev.inicio.getFullYear()}"
+                                  data-tc-cal-jump-mes="${ev.inicio.getMonth()}"
+                                  title="Visualizar ${CalendarioHome.MESES_NOMES[ev.inicio.getMonth()]} de ${ev.inicio.getFullYear()} no mini calendário"
+                              >
+                                  <span class="tc-cal-upcoming-left">
+                                      <span class="tc-cal-strip-dot" style="background:${Utils.escapeHtml(ev.bg)};"></span>
+                                      <strong>${Utils.escapeHtml(ev.label)}</strong>
+                                      <span style="color:#4B5563;">${Utils.escapeHtml(periodoCurto)}${Utils.escapeHtml(desc)}</span>
+                                  </span>
+                                  <span class="tc-cal-upcoming-meta">
+                                      <span>${Utils.escapeHtml(prazo)}</span>
+                                      <span class="tc-cal-upcoming-days">${diasTxt}</span>
+                                  </span>
+                              </button>
+                          `;
+                      })
+                      .join('')
+                : `<div class="tc-cal-upcoming-empty">Sem próximos eventos agendados no período carregado.</div>`;
+
+        const miniHtml = CalendarioHome.renderMiniMes(
+            state.calendario.anos,
+            state.calendario.mesVisivel.ano,
+            state.calendario.mesVisivel.monthIdx,
+            agora
+        );
+
+        stripEl.innerHTML = `
+            <div class="tc-cal-strip-head">
+                <div class="tc-cal-strip-main">
+                    <span class="tc-cal-strip-icon">${Icons.calendar}</span>
+                    ${resumoHtml}
+                </div>
+                <div class="tc-cal-strip-actions">
+                    <button
+                        type="button"
+                        class="tc-cal-strip-toggle"
+                        id="tc-home-cal-toggle"
+                        aria-expanded="${String(state.calendario.aberto)}"
+                        data-tc-label-closed="${Utils.escapeHtml(labelFechado)}"
+                    >
+                        ${Icons.chevronDown}<span class="tc-toggle-label">${Utils.escapeHtml(labelAtual)}</span>
+                    </button>
+                    <a class="tc-cal-strip-link" href="${URLS.frequenciaAnual}" title="Abrir Frequência Anual completa">
+                        Consultar calendário ${Icons.external}
+                    </a>
+                </div>
+            </div>
+            <div class="tc-cal-strip-drawer ${state.calendario.aberto ? '' : 'is-collapsed'}" id="tc-home-cal-drawer" aria-hidden="${String(!state.calendario.aberto)}">
+                <div class="tc-cal-strip-drawer-inner">
+                    <div class="tc-cal-strip-drawer-body">
+                        <div id="tc-home-cal-mini-slot">${miniHtml}</div>
+                        <div class="tc-cal-upcoming-wrap">
+                            <div class="tc-cal-upcoming-title">Próximos eventos agrupados</div>
+                            <div class="tc-cal-upcoming-list">${listaProximosHtml}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function aplicarEstadoStripCalendario() {
+        const drawer = rootEl?.querySelector('#tc-home-cal-drawer');
+        if (drawer) {
+            drawer.classList.toggle('is-collapsed', !state.calendario.aberto);
+            drawer.setAttribute('aria-hidden', String(!state.calendario.aberto));
+        }
+        const btn = rootEl?.querySelector('#tc-home-cal-toggle');
+        if (btn) {
+            btn.setAttribute('aria-expanded', String(state.calendario.aberto));
+            const labelEl = btn.querySelector('.tc-toggle-label');
+            const textoFechado = btn.getAttribute('data-tc-label-closed') || 'Mês e próximos';
+            const texto = state.calendario.aberto ? 'Ocultar' : textoFechado;
+            if (labelEl) {
+                labelEl.textContent = texto;
+            }
+        }
+    }
+
+    function atualizarMiniCalendario() {
+        const slot = rootEl?.querySelector('#tc-home-cal-mini-slot');
+        if (!slot || !state.calendario.mesVisivel) return;
+        slot.innerHTML = CalendarioHome.renderMiniMes(
+            state.calendario.anos,
+            state.calendario.mesVisivel.ano,
+            state.calendario.mesVisivel.monthIdx,
+            FeriasAnual.obterAgora()
+        );
+    }
+
     function atualizarTodosCards() {
         atualizarCardJornada();
         atualizarCardBanco();
         atualizarCardContracheque();
+        atualizarStripCalendario();
         atualizarAlertasERodape();
     }
 
@@ -6472,7 +7654,7 @@
         return false;
     }
 
-    async function carregarModulo(modulo, { silencioso = false } = {}) {
+    async function carregarModulo(modulo, { silencioso = false, forceRefresh = false } = {}) {
         if (modulo === 'ponto') {
             if (!silencioso) {
                 state.ponto.loading = true;
@@ -6547,10 +7729,33 @@
                 atualizarCardContracheque();
                 atualizarAlertasERodape();
             }
+            return;
+        }
+
+        if (modulo === 'calendario') {
+            if (!silencioso) {
+                state.calendario.loading = true;
+                state.calendario.error = null;
+                atualizarStripCalendario();
+            }
+            try {
+                state.calendario.anos = await PortalClient.carregarFrequenciaAnual({
+                    forceRefresh: Boolean(forceRefresh)
+                });
+                state.calendario.error = null;
+            } catch (err) {
+                tratarErroSessao(err);
+                if (!silencioso) {
+                    state.calendario.error = err?.message || 'Erro ao consultar Frequência Anual.';
+                }
+            } finally {
+                state.calendario.loading = false;
+                atualizarStripCalendario();
+            }
         }
     }
 
-    async function carregarTudo() {
+    async function carregarTudo({ forceRefresh = false } = {}) {
         const btnRefresh = rootEl?.querySelector('#tc-btn-refresh');
         if (btnRefresh) btnRefresh.classList.add('is-spinning');
 
@@ -6558,10 +7763,11 @@
             carregarModulo('ponto'),
             carregarModulo('banco'),
             carregarModulo('contracheque'),
+            carregarModulo('calendario', { forceRefresh }),
             M365Photo.enriquecerAvatar(
                 rootEl?.querySelector('#tc-hero-avatar'),
                 state.perfil?.nome,
-                { forceRefresh: Boolean(state.ultimaAtualizacao) }
+                { forceRefresh: Boolean(forceRefresh || state.ultimaAtualizacao) }
             )
         ]);
 
@@ -6627,7 +7833,48 @@
             }
 
             if (event.target.closest('#tc-btn-refresh')) {
-                carregarTudo();
+                carregarTudo({ forceRefresh: true });
+                return;
+            }
+
+            if (event.target.closest('#tc-home-cal-toggle')) {
+                state.calendario.aberto = !state.calendario.aberto;
+                aplicarEstadoStripCalendario();
+                return;
+            }
+
+            const btnCalNav = event.target.closest('[data-tc-cal-nav]');
+            if (btnCalNav) {
+                const delta = Number(btnCalNav.getAttribute('data-tc-cal-nav'));
+                const lista = CalendarioHome.obterMesesDisponiveis(state.calendario.anos);
+                if (lista.length > 0 && state.calendario.mesVisivel && Number.isFinite(delta)) {
+                    const idx = lista.findIndex(
+                        (x) =>
+                            x.ano === state.calendario.mesVisivel.ano &&
+                            x.monthIdx === state.calendario.mesVisivel.monthIdx
+                    );
+                    const novoIdx = idx + delta;
+                    if (novoIdx >= 0 && novoIdx < lista.length) {
+                        state.calendario.mesVisivel = lista[novoIdx];
+                        atualizarMiniCalendario();
+                    }
+                }
+                return;
+            }
+
+            const btnCalJump = event.target.closest('[data-tc-cal-jump-ano]');
+            if (btnCalJump) {
+                const anoJump = Number(btnCalJump.getAttribute('data-tc-cal-jump-ano'));
+                const mesJump = Number(btnCalJump.getAttribute('data-tc-cal-jump-mes'));
+                if (Number.isFinite(anoJump) && Number.isFinite(mesJump) && state.calendario.anos[anoJump]) {
+                    state.calendario.mesVisivel = { ano: anoJump, monthIdx: mesJump };
+                    atualizarMiniCalendario();
+                }
+                return;
+            }
+
+            if (event.target.closest('[data-tc-cal-retry]')) {
+                carregarModulo('calendario', { forceRefresh: true });
                 return;
             }
 
@@ -7728,22 +8975,22 @@
             return { bg, fg };
         },
 
-        detectarAno() {
-            const conteudo = document.getElementById('formulario:divConteudo') || document;
+        detectarAno(doc = document, fallbackAno = new Date().getFullYear()) {
+            const conteudo = doc.getElementById('formulario:divConteudo') || doc;
             const inputs = conteudo.querySelectorAll(
                 '.ui-autocomplete-input, .ui-autocomplete input[type="hidden"], input[type="text"]'
             );
             for (const inp of inputs) {
-                const val = String(inp.value || '').trim();
+                const val = String(inp.value || inp.getAttribute('value') || '').trim();
                 if (/^(19|20)\d{2}$/.test(val)) {
                     return Number(val);
                 }
             }
-            return new Date().getFullYear();
+            return fallbackAno;
         },
 
-        extrairDados(tabelaEl, legendaContainerEl) {
-            const ano = FrequenciaAnual.detectarAno();
+        extrairDados(tabelaEl, legendaContainerEl, doc = document, fallbackAno = new Date().getFullYear()) {
+            const ano = FrequenciaAnual.detectarAno(doc, fallbackAno);
             const legendasMap = new Map();
 
             // 1. Lê todas as legendas oficiais declaradas em #legendaFrequenciaAnual (com cores reais do CSS)
@@ -7868,6 +9115,36 @@
                 ano,
                 meses,
                 legendas: Array.from(legendasMap.values())
+            };
+        },
+
+        extrairDadosDeDoc(doc, fallbackAno = new Date().getFullYear()) {
+            if (!doc) return null;
+            const tabelaEl = doc.querySelector('table.frequenciaAnual');
+            if (!tabelaEl) return null;
+            const legendaContainerEl = doc.getElementById('legendaFrequenciaAnual');
+            return FrequenciaAnual.extrairDados(tabelaEl, legendaContainerEl, doc, fallbackAno);
+        },
+
+        serializarParaCache(dados) {
+            const dias = [];
+            (dados.meses || []).forEach((mes) => {
+                mes.dias.forEach((info, dia) => {
+                    if (!info.eventKey) return;
+                    const item = { m: mes.monthIdx, d: dia, k: info.eventKey };
+                    if (info.titleOrig) item.t = info.titleOrig;
+                    dias.push(item);
+                });
+            });
+            return {
+                ano: dados.ano,
+                legendas: (dados.legendas || []).map((l) => ({
+                    key: l.key,
+                    label: l.label,
+                    bg: l.bg,
+                    fg: l.fg
+                })),
+                dias
             };
         },
 
@@ -8603,6 +9880,7 @@
             }
 
             const dados = FrequenciaAnual.extrairDados(tabelaEl, legendaContainerEl);
+            CalendarioHome.atualizarCacheAno(dados);
             FrequenciaAnual.injetarEstilos();
 
             // Se o filtro ativo não existir no novo ano carregado, volta para 'all'

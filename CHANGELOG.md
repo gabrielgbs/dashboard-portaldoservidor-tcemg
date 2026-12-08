@@ -4,6 +4,19 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.12.0] - 2026-12-08
+
+### Adicionado
+- **Strip de Calendário & Gaveta Expansível na Home (abaixo dos 3 cards principais):**
+  - Exibe em uma linha discreta o **próximo evento do calendário** (ou o **evento em andamento hoje**) com a cor oficial da legenda do SIGESP, período formatado naturalmente em português (ex.: *Recesso de 21 de dezembro a 6 de janeiro · em 13 dias*) e link direto **Consultar calendário ↗** para a *Frequência Anual*.
+  - Botão expansível **Mês e próximos** com animação suave CSS Grid (`0fr` ↔ `1fr` + rotação da seta) que abre, sem sair da Home:
+    - **Mini calendário mensal** (`D S T Q Q S S`) com destaque de **Hoje**, fins de semana em Slate neutro, cores oficiais do SIGESP, legenda compacta e setas **`‹` / `›`** para navegar entre os meses carregados.
+    - **Lista de até 5 próximos eventos agrupados**, onde clicar em qualquer evento leva o mini calendário automaticamente para aquele mês.
+  - **Agrupamento inteligente de períodos consecutivos (`CalendarioHome`):** inclui todas as categorias oficiais de eventos (*Férias*, *Férias Prêmio*, *Recesso*, *Feriado*, *Licenças/Afastamentos* e futuras), ignora *Sem vínculo* e *Desligado/Inativo*, e unifica blocos contínuos da mesma categoria mesmo quando separados por **fins de semana sem marcação** ou **feriados internos** (ex.: Natal dentro do Recesso) — mantendo categorias diferentes separadas.
+  - **Consulta automática do ano seguinte (`ano + 1`) na virada do ano:** em dezembro (ou quando um evento encosta em `31/12` / não há mais eventos no ano atual), consulta automaticamente o próximo ano em `pesquisarFrequenciaAnual.jsf` para fechar intervalos como *Recesso de 21 de dezembro a 6 de janeiro* (com trava anti-duplicação e fallback gracioso).
+  - **Cache local de 12 horas** em `localStorage`, atualizado automaticamente ao clicar em **Atualizar** na Home ou ao visitar a tela *Frequência Anual*.
+- **Preview offline:** `mocks/preview.html` passa a simular o `GET` do ano atual e o `POST` do ano seguinte de `pesquisarFrequenciaAnual.jsf` (incluindo `?openCal=1`).
+
 ## [1.11.1] - 2026-12-07
 
 ### Melhorado

@@ -476,7 +476,103 @@
           </form>
         `;
 
-        return { htmlPonto, htmlBanco, xmlBanco, htmlContra };
+        function buildFreqAnualHtml(anoAlvo, eventosPorMes) {
+          const mesesAbrev = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+          const linhas = mesesAbrev.map((ab, mIdx) => {
+            const total = new Date(anoAlvo, mIdx + 1, 0).getDate();
+            const mapDia = eventosPorMes[mIdx] || {};
+            let tds = `<td class="colunaMes">${ab}</td>`;
+            for (let d = 1; d <= 31; d++) {
+              if (d > total) {
+                tds += '<td></td>';
+              } else {
+                const ev = mapDia[d];
+                if (ev) {
+                  tds += `<td class="${ev.cls}" title="${ev.title || ''}"><p>${d}</p></td>`;
+                } else {
+                  tds += `<td><p>${d}</p></td>`;
+                }
+              }
+            }
+            return `<tr>${tds}</tr>`;
+          }).join('');
+
+          return `
+            <form id="formulario" name="formulario">
+              <input type="hidden" name="javax.faces.ViewState" value="mock-vs-freq-${anoAlvo}" />
+              <div id="formulario:divConteudo">
+                <fieldset>
+                  <span id="formulario:anoFreq" class="ui-autocomplete">
+                    <input name="formulario:anoFreq_input" class="ui-autocomplete-input" type="text" value="${anoAlvo}" />
+                    <input name="formulario:anoFreq_hinput" type="hidden" value="${anoAlvo}" />
+                  </span>
+                </fieldset>
+                <div id="formulario:panelOpcoes">
+                  <button type="submit" name="formulario:btnGerar" id="formulario:btnGerar">Gerar</button>
+                </div>
+                <div id="legendaFrequenciaAnual">
+                  <span class="legendaFreqAnualFerias">Férias</span>
+                  <span class="legendaFreqAnualFeriasPremio">Férias Prêmio</span>
+                  <span class="legendaFreqAnualFeriado">Feriado</span>
+                  <span class="legendaFreqAnualRecesso">Recesso</span>
+                  <span class="legendaFreqAnualLicencas">Licenças/Afastamentos</span>
+                  <span class="legendaFreqAnualSemVinculo">Sem vínculo</span>
+                </div>
+                <table class="tabelaListagem frequenciaAnual"><tbody>${linhas}</tbody></table>
+              </div>
+            </form>
+          `;
+        }
+
+        const evAnoAtual = {
+          10: {
+            2: { cls: 'legendaFreqAnualFeriado', title: 'Finados' },
+            15: { cls: 'legendaFreqAnualFeriado', title: 'Proclamação da República' },
+            20: { cls: 'legendaFreqAnualFeriado', title: 'Consciência Negra' }
+          },
+          11: {
+            21: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            22: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            23: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            24: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            25: { cls: 'legendaFreqAnualFeriado', title: 'Natal' },
+            28: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            29: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            30: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            31: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' }
+          }
+        };
+        const evAnoSeg = {
+          0: {
+            1: { cls: 'legendaFreqAnualFeriado', title: 'Confraternização Universal' },
+            4: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            5: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            6: { cls: 'legendaFreqAnualRecesso', title: 'Recesso' },
+            11: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            12: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            13: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            14: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            15: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            18: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            19: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            20: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            21: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            22: { cls: 'legendaFreqAnualFerias', title: 'Férias' },
+            25: { cls: 'legendaFreqAnualFerias', title: 'Férias' }
+          },
+          1: {
+            8: { cls: 'legendaFreqAnualFeriado', title: 'Carnaval' },
+            9: { cls: 'legendaFreqAnualFeriado', title: 'Carnaval' }
+          },
+          3: {
+            21: { cls: 'legendaFreqAnualFeriado', title: 'Tiradentes' }
+          }
+        };
+
+        const htmlFreqAtual = buildFreqAnualHtml(anoAtual, evAnoAtual);
+        const htmlFreqSeg = buildFreqAnualHtml(anoAtual + 1, evAnoSeg);
+
+        return { htmlPonto, htmlBanco, xmlBanco, htmlContra, htmlFreqAtual, htmlFreqSeg };
       }
 
       // Intercepta fetch para devolver os mocks exatamente nas URLs reais do portal
@@ -488,6 +584,12 @@
 
         if (url.includes('pesquisarFuncFreqPonto.jsf')) {
           return new Response(mocks.htmlPonto, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
+        }
+        if (url.includes('pesquisarFrequenciaAnual.jsf') && method === 'POST') {
+          return new Response(mocks.htmlFreqSeg, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
+        }
+        if (url.includes('pesquisarFrequenciaAnual.jsf')) {
+          return new Response(mocks.htmlFreqAtual, { status: 200, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
         }
         if (url.includes('resumoBancoHorasResolucao2018.jsf') && method === 'POST') {
           return new Response(mocks.xmlBanco, { status: 200, headers: { 'Content-Type': 'text/xml; charset=UTF-8' } });
@@ -596,6 +698,14 @@
             const btn = document.getElementById('tc-btn-toggle-ficha');
             if (btn && btn.getAttribute('aria-expanded') === 'false') btn.click();
           }, 400);
+        });
+      }
+      if (params.get('openCal') === '1') {
+        window.addEventListener('load', () => {
+          setTimeout(() => {
+            const btn = document.getElementById('tc-home-cal-toggle');
+            if (btn && btn.getAttribute('aria-expanded') === 'false') btn.click();
+          }, 550);
         });
       }
     })();
