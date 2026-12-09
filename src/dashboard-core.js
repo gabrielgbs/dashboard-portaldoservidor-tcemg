@@ -15,6 +15,7 @@
     const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
+    const STYLE_SHELL_ID = 'tcemg-shell-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
@@ -1627,7 +1628,7 @@
             setTimeout(fechar, 7500);
         },
 
-        disparar({ key, title, body, tipo = 'info', force = false }) {
+        disparar({ key, title, body, tipo = 'info', force = false, suprimirToastNaHome = false }) {
             if (!force && !state.notifPrefs.enabled) return false;
             if (!force && key && Notifier.jaEnviada(key)) return false;
 
@@ -1687,8 +1688,10 @@
                 }
             }
 
-            // Fallback visual sempre visível se OS não entregou (ou em teste manual)
-            if (!entregueOS || force) {
+            // Fallback visual se OS não entregou (ou em teste manual),
+            // evitando toast duplicado na Home para avisos que já possuem banner visível
+            const esconderToast = Boolean(suprimirToastNaHome && ehPaginaInicial() && !force);
+            if ((!entregueOS && !esconderToast) || force) {
                 Notifier.exibirToast(title, body, tipo);
             }
             return true;
@@ -1794,7 +1797,8 @@
                 key: `banco_critico_${dataKey}_${assinatura}`,
                 title: 'Portal TCEMG · Atenção ao Banco de Horas',
                 body: `Alerta no Banco de Horas: ${partes.join(' · ')}.`,
-                tipo: 'danger'
+                tipo: 'danger',
+                suprimirToastNaHome: true
             });
         },
 
@@ -1821,7 +1825,8 @@
                     key: `contracheque_${codigo}`,
                     title: 'Portal TCEMG · Contracheque Disponível',
                     body: rotulo,
-                    tipo: 'warning'
+                    tipo: 'warning',
+                    suprimirToastNaHome: true
                 });
             }
         },
@@ -1855,7 +1860,8 @@
                 key: `probatorio_${marco}_${aviso.anoCiclo}_c${aviso.ciclo}`,
                 title: `Portal TCEMG · Estágio Probatório (${aviso.ciclo}ª Avaliação)`,
                 body,
-                tipo
+                tipo,
+                suprimirToastNaHome: true
             });
         },
 
@@ -1888,7 +1894,8 @@
                 key: `ferias_reg_${marco}_${aviso.ano}`,
                 title: 'Portal TCEMG · Férias Regulamentares',
                 body,
-                tipo
+                tipo,
+                suprimirToastNaHome: true
             });
         },
 
@@ -3306,23 +3313,26 @@
                     content: none !important;
                 }
 
-                /* Logotipo oficial (Opcao 1): preserva background-image do portal, não clicável */
+                /* Logotipo oficial (Opcao 1): preserva background-image do portal, não clicável.
+                   No desktop usa background-size: auto 32px + width 245px para eliminar a folga
+                   transparente à direita do PNG e alinhar o botão Início rente ao logotipo. */
                 body .page-header.navbar .page-header-inner .page-logo {
                     order: 1 !important;
                     position: static !important;
                     float: none !important;
                     display: block !important;
-                    flex: 0 1 auto !important;
-                    width: clamp(230px, 30vw, 390px) !important;
-                    max-width: 390px !important;
+                    flex: 0 0 auto !important;
+                    width: 245px !important;
+                    max-width: 245px !important;
                     min-width: 0 !important;
-                    height: 38px !important;
+                    height: 34px !important;
                     padding: 0 !important;
                     margin: 0 !important;
+                    overflow: hidden !important;
                     background-color: transparent !important;
                     background-repeat: no-repeat !important;
                     background-position: left center !important;
-                    background-size: contain !important;
+                    background-size: auto 32px !important;
                     pointer-events: none !important;
                     cursor: default !important;
                 }
@@ -3632,6 +3642,7 @@
 
         preparar() {
             NavbarTop.injetarEstilos();
+            PortalShell.aplicar();
             const toggler = document.querySelector('.page-header.navbar .menu-toggler.responsive-toggler');
             if (toggler && !toggler.dataset.tcHamburgerReady) {
                 toggler.dataset.tcHamburgerReady = '1';
@@ -3639,6 +3650,483 @@
                 toggler.setAttribute('title', 'Menu');
                 toggler.innerHTML = Icons.menu;
             }
+        }
+    };
+
+    /* =========================================================================
+       7D-TER. SHELL MODERNO DO PORTAL (CENTRALIZAÇÃO + FUNDO SUAVE + SIDEBAR BRANCA)
+       Aplicado na Home e em todas as subpáginas (desktop, tablet e mobile),
+       sem alterar o DOM nativo do Metronic/JSF nem o comportamento mobile do ☰.
+    ========================================================================= */
+
+    const PortalShell = {
+        aplicar() {
+            if (document.body) {
+                document.body.classList.add('tcemg-shell-active');
+            }
+            if (document.getElementById(STYLE_SHELL_ID)) return;
+
+            const style = document.createElement('style');
+            style.id = STYLE_SHELL_ID;
+            style.textContent = `
+                /* --- Fundo suave (#F4F6F9) no canvas + sidebar branca full-height sincronizada --- */
+                body.tcemg-shell-active,
+                body.tcemg-shell-active .page-container {
+                    background-color: #F4F6F9 !important;
+                    background-image: none !important;
+                }
+
+                body.tcemg-shell-active .page-content-wrapper {
+                    background-color: #F4F6F9 !important;
+                }
+
+                body.tcemg-shell-active .page-content-wrapper .page-content,
+                body.tcemg-shell-active .portal-shell .page-content {
+                    background-color: #F4F6F9 !important;
+                    background-image: none !important;
+                    padding: 16px 28px 32px 28px !important;
+                    box-sizing: border-box !important;
+                }
+
+                /* Desktop (>= 992px): Flexbox com align-items: stretch garante que sidebar branca
+                   e área de conteúdo #F4F6F9 sempre tenham exatamente a mesma altura total (sem corte no rodapé) */
+                @media (min-width: 992px) {
+                    body.tcemg-shell-active .page-container {
+                        display: flex !important;
+                        align-items: stretch !important;
+                        min-height: calc(100vh - 61px) !important;
+                        width: 100% !important;
+                    }
+
+                    body.tcemg-shell-active .page-container::before,
+                    body.tcemg-shell-active .page-container::after {
+                        display: none !important;
+                        content: none !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar-wrapper {
+                        flex: 0 0 260px !important;
+                        width: 260px !important;
+                        background-color: #FFFFFF !important;
+                        border-right: 1px solid #E5E7EB !important;
+                        box-sizing: border-box !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar-wrapper .page-sidebar {
+                        float: none !important;
+                        width: 100% !important;
+                        margin: 0 !important;
+                        flex: 1 1 auto !important;
+                        background-color: #FFFFFF !important;
+                    }
+
+                    body.tcemg-shell-active .page-content-wrapper {
+                        flex: 1 1 auto !important;
+                        min-width: 0 !important;
+                        float: none !important;
+                        width: auto !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                        background-color: #F4F6F9 !important;
+                    }
+
+                    body.tcemg-shell-active .page-content-wrapper .page-content {
+                        margin-left: 0 !important;
+                        flex: 1 1 auto !important;
+                        border-left: 0 !important;
+                        min-height: 0 !important;
+                    }
+
+                    body.tcemg-shell-active .portal-sidebar {
+                        border-right: 1px solid #E5E7EB !important;
+                    }
+
+                    body.tcemg-shell-active .portal-shell .page-content {
+                        border-left: 0 !important;
+                        min-height: calc(100vh - 61px) !important;
+                    }
+                }
+
+                /* --- Centralização do conteúdo em monitores grandes (Home e Subpáginas) --- */
+                body.tcemg-shell-active #formulario {
+                    width: 100% !important;
+                    max-width: 1260px !important;
+                    min-width: 0 !important;
+                    margin-left: auto !important;
+                    margin-right: auto !important;
+                    box-sizing: border-box !important;
+                }
+
+                /* --- Breadcrumb (.page-bar) limpo e alinhado ao eixo central --- */
+                body.tcemg-shell-active .page-bar {
+                    width: 100% !important;
+                    max-width: 1260px !important;
+                    margin: 0 auto 12px auto !important;
+                    padding: 2px 2px 8px 2px !important;
+                    background: transparent !important;
+                    background-color: transparent !important;
+                    border: 0 !important;
+                    border-bottom: 1px solid #E5E7EB !important;
+                    box-shadow: none !important;
+                    min-height: 0 !important;
+                    box-sizing: border-box !important;
+                }
+
+                body.tcemg-shell-active .page-bar .row {
+                    padding-top: 0 !important;
+                    margin-left: 0 !important;
+                    margin-right: 0 !important;
+                }
+
+                body.tcemg-shell-active .page-bar a {
+                    color: #9A1E1E !important;
+                    font-weight: 600 !important;
+                    text-decoration: none !important;
+                }
+
+                body.tcemg-shell-active .page-bar a:hover {
+                    text-decoration: underline !important;
+                }
+
+                /* --- Sidebar Lateral Branca Moderna (Desktop e Mobile) --- */
+                body.tcemg-shell-active .page-sidebar,
+                body.tcemg-shell-active .page-sidebar.navbar-collapse,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu,
+                body.tcemg-shell-active .portal-sidebar {
+                    background-color: #FFFFFF !important;
+                    background-image: none !important;
+                    color: #374151 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu {
+                    padding: 12px 10px 24px 10px !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading {
+                    padding: 14px 10px 5px 10px !important;
+                    margin: 0 !important;
+                    border: 0 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading:first-child {
+                    padding-top: 6px !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading > h3,
+                body.tcemg-shell-active .portal-sidebar h4 {
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                    font-size: 10.5px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 0.06em !important;
+                    text-transform: uppercase !important;
+                    color: #9A1E1E !important;
+                    margin: 0 !important;
+                }
+
+                body.tcemg-shell-active .portal-sidebar h4 {
+                    margin: 16px 6px 6px 6px !important;
+                }
+
+                body.tcemg-shell-active .portal-sidebar h4:first-child {
+                    margin-top: 4px !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.open,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li:hover {
+                    margin: 1px 0 !important;
+                    border: 0 !important;
+                    background: transparent !important;
+                    background-color: transparent !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .selected,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .selected {
+                    display: none !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a,
+                body.tcemg-shell-active .portal-sidebar a {
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                    font-size: 13px !important;
+                    font-weight: 500 !important;
+                    color: #374151 !important;
+                    padding: 8px 10px !important;
+                    border-radius: 8px !important;
+                    border-top: 0 !important;
+                    border-bottom: 0 !important;
+                    background: transparent !important;
+                    text-decoration: none !important;
+                    transition: background 0.15s ease, color 0.15s ease !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a,
+                body.tcemg-shell-active .portal-sidebar a:hover {
+                    background-color: #F4F6F9 !important;
+                    color: #111827 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active.open > a,
+                body.tcemg-shell-active .portal-sidebar a.is-active {
+                    background-color: #FDF2F2 !important;
+                    color: #9A1E1E !important;
+                    font-weight: 700 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > i {
+                    color: #6B7280 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > i,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover > a > i {
+                    color: #9A1E1E !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu {
+                    background: transparent !important;
+                    margin: 2px 0 6px 10px !important;
+                    padding: 0 0 0 8px !important;
+                    border-left: 1.5px solid #E5E7EB !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a {
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                    font-size: 12.5px !important;
+                    font-weight: 500 !important;
+                    color: #4B5563 !important;
+                    padding: 6px 10px !important;
+                    border-radius: 7px !important;
+                    background: transparent !important;
+                    transition: background 0.15s ease, color 0.15s ease !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover {
+                    background-color: #F4F6F9 !important;
+                    color: #111827 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a {
+                    background-color: #FDF2F2 !important;
+                    color: #9A1E1E !important;
+                    font-weight: 700 !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .arrow::before {
+                    color: #9CA3AF !important;
+                }
+
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .arrow::before,
+                body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a > .arrow::before {
+                    color: #9A1E1E !important;
+                }
+
+                /* Backdrop oculto no desktop (>= 992px) */
+                #tcemg-sidebar-backdrop {
+                    display: none;
+                }
+
+                /* --- Comportamento único para Tablet e Smartphone (<= 991px):
+                       Gaveta lateral deslizante fixa à esquerda com backdrop --- */
+                @media (max-width: 991px) {
+                    body.tcemg-shell-active,
+                    body.tcemg-shell-active .page-container {
+                        background-color: #F4F6F9 !important;
+                    }
+
+                    body.tcemg-shell-active .page-content-wrapper .page-content,
+                    body.tcemg-shell-active .portal-shell .page-content {
+                        border-left: 0 !important;
+                        padding: 12px 16px 28px 16px !important;
+                        min-height: calc(100vh - 61px) !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar-wrapper {
+                        position: static !important;
+                        width: 0 !important;
+                        height: 0 !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse,
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse.collapse,
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse.collapsing,
+                    body.tcemg-shell-active .portal-sidebar {
+                        display: block !important;
+                        position: fixed !important;
+                        top: 61px !important;
+                        left: 0 !important;
+                        bottom: 0 !important;
+                        width: 272px !important;
+                        max-width: 82vw !important;
+                        height: calc(100vh - 61px) !important;
+                        max-height: calc(100vh - 61px) !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                        -webkit-overflow-scrolling: touch !important;
+                        background-color: #FFFFFF !important;
+                        border-right: 1px solid #E5E7EB !important;
+                        border-bottom: 0 !important;
+                        box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18) !important;
+                        z-index: 9990 !important;
+                        transform: translateX(-105%) !important;
+                        visibility: hidden !important;
+                        pointer-events: none !important;
+                        transition:
+                            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                            visibility 0s linear 0.28s !important;
+                    }
+
+                    body.tcemg-shell-active .portal-sidebar {
+                        padding: 12px 10px 28px 10px !important;
+                        box-sizing: border-box !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse.in,
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse.show,
+                    body.tcemg-shell-active .portal-sidebar.in {
+                        transform: translateX(0) !important;
+                        visibility: visible !important;
+                        pointer-events: auto !important;
+                        transition:
+                            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                            visibility 0s linear 0s !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar .page-sidebar-menu {
+                        padding: 12px 10px 28px 10px !important;
+                        margin: 0 !important;
+                    }
+
+                    body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a,
+                    body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a,
+                    body.tcemg-shell-active .portal-sidebar a {
+                        min-height: 38px !important;
+                        display: flex !important;
+                        align-items: center !important;
+                    }
+
+                    #tcemg-sidebar-backdrop {
+                        display: block !important;
+                        position: fixed !important;
+                        top: 61px !important;
+                        left: 0 !important;
+                        right: 0 !important;
+                        bottom: 0 !important;
+                        background: rgba(15, 23, 42, 0.42) !important;
+                        backdrop-filter: blur(1.5px) !important;
+                        -webkit-backdrop-filter: blur(1.5px) !important;
+                        z-index: 9985 !important;
+                        opacity: 0 !important;
+                        visibility: hidden !important;
+                        pointer-events: none !important;
+                        transition: opacity 0.24s ease, visibility 0s linear 0.24s !important;
+                    }
+
+                    body.tcemg-shell-active.tcemg-sidebar-open #tcemg-sidebar-backdrop {
+                        opacity: 1 !important;
+                        visibility: visible !important;
+                        pointer-events: auto !important;
+                        transition: opacity 0.24s ease, visibility 0s linear 0s !important;
+                    }
+
+                    body.tcemg-shell-active.tcemg-sidebar-open {
+                        overflow: hidden !important;
+                    }
+                }
+
+                @media (max-width: 720px) {
+                    body.tcemg-shell-active .page-content-wrapper .page-content,
+                    body.tcemg-shell-active .portal-shell .page-content {
+                        width: 100% !important;
+                        padding: 10px 12px 24px 12px !important;
+                    }
+
+                    body.tcemg-shell-active .page-bar {
+                        margin-bottom: 8px !important;
+                        padding: 2px 2px 6px 2px !important;
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    body.tcemg-shell-active .page-sidebar.navbar-collapse,
+                    body.tcemg-shell-active .portal-sidebar,
+                    #tcemg-sidebar-backdrop {
+                        transition: none !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+            PortalShell.vincularDrawerMobile();
+        },
+
+        vincularDrawerMobile() {
+            if (!document.body || document.body.dataset.tcDrawerBound === '1') return;
+            const sidebar =
+                document.querySelector('.page-sidebar.navbar-collapse') ||
+                document.querySelector('.portal-sidebar');
+            if (!sidebar) return;
+
+            document.body.dataset.tcDrawerBound = '1';
+
+            let backdrop = document.getElementById('tcemg-sidebar-backdrop');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'tcemg-sidebar-backdrop';
+                backdrop.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(backdrop);
+            }
+
+            const definirAberto = (aberto) => {
+                const deveAbrir = Boolean(aberto) && window.innerWidth <= 991;
+                sidebar.classList.remove('collapsing');
+                sidebar.style.height = '';
+                sidebar.classList.toggle('in', deveAbrir);
+                document.body.classList.toggle('tcemg-sidebar-open', deveAbrir);
+                const toggler = document.querySelector('.page-header.navbar .menu-toggler.responsive-toggler');
+                if (toggler) {
+                    toggler.setAttribute('aria-expanded', String(deveAbrir));
+                }
+            };
+
+            // Intercepta o clique do botão ☰ no modo <= 991px para resposta imediata (sem atraso do collapse legado)
+            document.addEventListener(
+                'click',
+                (event) => {
+                    const toggler = event.target.closest('.page-header.navbar .menu-toggler.responsive-toggler');
+                    if (!toggler || window.innerWidth > 991) return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    const jaAberto = sidebar.classList.contains('in');
+                    definirAberto(!jaAberto);
+                },
+                true
+            );
+
+            backdrop.addEventListener('click', () => definirAberto(false));
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && document.body.classList.contains('tcemg-sidebar-open')) {
+                    definirAberto(false);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 991 && document.body.classList.contains('tcemg-sidebar-open')) {
+                    definirAberto(false);
+                }
+            });
         }
     };
 
@@ -4439,7 +4927,6 @@
             .divPrincipalSemMargem,
             .divPrincipalFicha,
             .divPrincipalFicha fieldset,
-            #formulario,
             #formulario\\:divConteudo,
             #formulario\\:divConteudo > .ui-panel {
                 width: 100% !important;
@@ -4515,8 +5002,8 @@
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 color: var(--tc-text);
                 width: 100%;
-                max-width: 1220px;
-                margin: 14px 0 22px 0;
+                max-width: 1260px;
+                margin: 10px auto 22px auto;
                 box-sizing: border-box;
                 line-height: 1.45;
                 -webkit-font-smoothing: antialiased;
@@ -6678,7 +7165,6 @@
                     <div class="tc-hero-actions">
                         <div class="tc-date-label">${Utils.escapeHtml(Utils.formatarDataExtenso(agora))}</div>
                         <div class="tc-toolbar">
-                            ${renderPopoverNotificacoes()}
                             <button type="button" class="tc-btn-ghost" id="tc-btn-refresh" title="Atualizar dados do dashboard">
                                 ${Icons.refresh} Atualizar
                             </button>
@@ -7250,7 +7736,7 @@
             <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.12</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.13</span>
             </div>
         `;
 
@@ -7990,7 +8476,6 @@
                 box-sizing: border-box !important;
             }
 
-            body.tcemg-subpage-active #formulario,
             body.tcemg-subpage-active #formulario\\:divCabecalho,
             body.tcemg-subpage-active #formulario\\:divConteudo,
             body.tcemg-subpage-active .divPrincipal,
@@ -8052,8 +8537,8 @@
             #${SLIM_ID} {
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 width: 100%;
-                max-width: 1220px;
-                margin: 12px 0 14px 0;
+                max-width: 1260px;
+                margin: 8px auto 14px auto;
                 padding: 12px 16px;
                 background: #FFFFFF;
                 border: 1px solid #E5E7EB;
@@ -8509,18 +8994,15 @@
                         }
                     </div>
                 </div>
-                <div class="tc-slim-actions">
-                    <button type="button" class="tc-slim-btn is-home" data-tc-go-home>
-                        ${Icons.home} Início
-                    </button>
-                    ${
-                        temDetalhes
-                            ? `<button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
+                ${
+                    temDetalhes
+                        ? `<div class="tc-slim-actions">
+                               <button type="button" class="tc-slim-btn" id="tc-slim-toggle-ficha" aria-expanded="${String(!recolhida)}">
                                    ${Icons.chevronDown}<span class="tc-toggle-label">${recolhida ? 'Ver dados completos' : 'Ocultar detalhes'}</span>
-                               </button>`
-                            : ''
-                    }
-                </div>
+                               </button>
+                           </div>`
+                        : ''
+                }
             </div>
             ${renderDetalhesPerfilHtml(perfil, {
                 incluirSlotAniversario: false,
@@ -9201,8 +9683,8 @@
                     container-name: tcemg-cal;
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                     width: 100%;
-                    max-width: 1220px;
-                    margin: 14px 0 22px 0;
+                    max-width: 1260px;
+                    margin: 12px auto 22px auto;
                     padding: 18px 20px;
                     background: #FFFFFF;
                     border: 1px solid #E5E7EB;

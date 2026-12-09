@@ -4,6 +4,21 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.13.0] - 2026-12-08
+
+### Melhorado
+- **Centralização & Contraste de Superfície em Monitores Grandes (`PortalShell` — Home e todas as subpáginas):**
+  - Container principal centralizado (`max-width: 1260px; margin-inline: auto`) na Home (`#tcemg-dash-root`) e em todas as subpáginas (`#formulario`, Card Slim e Frequência Anual), eliminando o vazio lateral em monitores Full HD / 2K / Ultrawide.
+  - Fundo neutro suave (`#F4F6F9`) em `.page-content` destacando os cards brancos (`#FFFFFF`) com profundidade natural, e `.page-container` em Flexbox com altura 100% sincronizada entre sidebar e conteúdo no desktop (`>= 992px`), sem cortes no rodapé.
+  - Breadcrumb (`.page-bar`) limpo, transparente e alinhado ao mesmo eixo central de `1260px`.
+- **Sidebar Lateral Branca Moderna & Menu Unificado em 2 Comportamentos:**
+  - Tema branco limpo (`#FFFFFF` + divisória `1px #E5E7EB`), títulos de seção em vinho (`#9A1E1E`), itens com cantos arredondados sem vazamento escuro nos `<li>` ativos, hover suave e submenus com linha guia lateral.
+  - **2 comportamentos consistentes:** **Fixo à esquerda** no desktop (`>= 992px`) e **Gaveta lateral deslizante à esquerda (*off-canvas drawer*) com fundo escurecido (*backdrop*)** em todas as telas médias e pequenas (`<= 991px`), com rolagem interna própria, abertura instantânea pelo `[☰]` e fechamento ao clicar fora ou apertar `Esc`.
+- **Remoção de Redundâncias & Alinhamento da Barra Superior:**
+  - Sino de Notificações (`🔔`) unificado apenas na barra superior vermelha (removido do Card Hero na Home).
+  - Botão `Início` unificado apenas na barra superior vermelha (removido do Card Slim nas subpáginas) e alinhado rente ao logotipo oficial `dgp Portal do Servidor` no desktop (`background-size: auto 32px`).
+  - Suprimido o toast flutuante na Home para avisos que já exibem banner visível (Banco de Horas crítico, Contracheque novo/13º, Estágio Probatório e Férias Regulamentares), mantendo notificações desktop do sistema e toasts de tempo real.
+
 ## [1.12.0] - 2026-12-08
 
 ### Adicionado
