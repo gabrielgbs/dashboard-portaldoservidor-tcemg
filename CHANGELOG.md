@@ -4,6 +4,19 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.14.0] - 2026-12-09
+
+### Melhorado
+- **Skin leve e não-destrutiva nas subpáginas legadas PrimeFaces 4 (`body.tcemg-subpage-active`):**
+  - **Painéis & Fieldsets:** `.ui-panel` (exceto `.botoes_acao`) e `fieldset` transformados em cards brancos limpos (`border-radius: 11px`, borda `#E5E7EB`, sombra sutil), com `.ui-panel-titlebar` e `<legend>` discretos no padrão do dashboard.
+  - **Remoção da moldura amarela/bege externa** em subpáginas de menu (ex.: *Aposentadoria*, *Frequência*, *Dados Funcionais*) via CSS `:has(> .ui-panel:not(.botoes_acao))`, preservando o espaçamento de colunas Bootstrap (`col-*`).
+  - **Inputs, Selects & Botões:** `.ui-inputfield`, `.ui-selectonemenu`, `<input>`, `<select>` e `<textarea>` com cantos `8px` e foco vinho suave; botões PrimeFaces de texto em **vinho cheio (`#9A1E1E`)**, preservando intactos botões só-ícone e widgets internos (como o seletor de ano da *Frequência Anual*).
+  - **Tabelas (`.ui-datatable`), Paginadores e Diálogos (`.ui-dialog`):** container arredondado com scroll horizontal seguro no celular, cabeçalhos limpos `#F8FAFC` alinhados à esquerda nas listagens (preservando `.tabelaSaldo`), hover suave e linha selecionada (`.ui-state-highlight`) em vinho claro `#FDF2F2` com filete esquerdo `#9A1E1E`.
+- **Unificação do chip "Próximo evento" na *Frequência Anual*:**
+  - `FrequenciaAnual.encontrarProximoEvento` passa a reutilizar o mesmo motor `CalendarioHome` da Home (`v1.12.0`), exibindo a cor oficial da legenda, férias/licenças além de feriados/recesso, ponte sobre fins de semana/feriados internos e virada de ano em cache.
+- **Acessibilidade de teclado (`:focus-visible`):**
+  - Anel de foco consistente (`2px solid #9A1E1E; outline-offset: 2px`) em todos os controles do dashboard e da sidebar, e em branco translúcido na barra superior vermelha — visível apenas ao navegar por teclado (`Tab`).
+
 ## [1.13.0] - 2026-12-08
 
 ### Melhorado

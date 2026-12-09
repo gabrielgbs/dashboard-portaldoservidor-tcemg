@@ -215,10 +215,37 @@
         </div>
 
         <div id="formulario:divConteudo">
-          <div class="subpage-box">
-            <div style="color:#9A1E1E;font-weight:700;margin-bottom:8px;">APOSENTADORIA</div>
-            <div>- Aposentadoria</div>
-            <div>- Contagem de Tempo</div>
+          <fieldset class="ui-fieldset ui-widget ui-widget-content ui-corner-all">
+            <legend class="ui-fieldset-legend">Consulta · Contracheques (Exemplo PrimeFaces)</legend>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+              <label style="font-size:12px;font-weight:600;color:#4B5563;">Ano:</label>
+              <input type="text" class="ui-inputfield ui-inputtext" value="2026" style="width:88px;" />
+              <label style="font-size:12px;font-weight:600;color:#4B5563;">Tipo:</label>
+              <select><option>Todos</option><option>Mensal</option></select>
+              <button type="button" class="ui-button ui-button-text-only"><span class="ui-button-text">Pesquisar</span></button>
+            </div>
+          </fieldset>
+
+          <div class="ui-datatable ui-widget tabela_cinza">
+            <div class="ui-datatable-header">Folhas Disponíveis</div>
+            <div class="ui-datatable-tablewrapper">
+              <table>
+                <thead>
+                  <tr><th>Folha</th><th>Referência</th><th>Tipo</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="ui-datatable-even ui-datatable-selectable ui-state-highlight">
+                    <td>13/2026-013</td><td>Gratificação de Natal de 2026</td><td>13º Salário</td>
+                  </tr>
+                  <tr class="ui-datatable-odd ui-datatable-selectable">
+                    <td>11/2026-001</td><td>Folha de novembro de 2026</td><td>Mensal</td>
+                  </tr>
+                  <tr class="ui-datatable-even ui-datatable-selectable">
+                    <td>10/2026-001</td><td>Folha de outubro de 2026</td><td>Mensal</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </form>

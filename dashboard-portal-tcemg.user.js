@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.13.0
+// @version      1.14.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -4081,6 +4081,23 @@
                         transition: none !important;
                     }
                 }
+
+                /* --- Acessibilidade de teclado (:focus-visible) em toda a interface --- */
+                #${ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${SLIM_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${FREQ_ANUAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${NOTIF_CENTER_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                body.tcemg-shell-active .page-sidebar a:focus-visible,
+                body.tcemg-shell-active .portal-sidebar a:focus-visible {
+                    outline: 2px solid #9A1E1E !important;
+                    outline-offset: 2px !important;
+                }
+
+                body .page-header.navbar :is(button, a):focus-visible {
+                    outline: 2px solid rgba(255, 255, 255, 0.92) !important;
+                    outline-offset: 2px !important;
+                }
             `;
             document.head.appendChild(style);
             PortalShell.vincularDrawerMobile();
@@ -7751,7 +7768,7 @@
             <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.13</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.14</span>
             </div>
         `;
 
@@ -8523,6 +8540,310 @@
                 max-width: 100%;
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
+            }
+
+            /* --- Skin leve e não-destrutiva para subpáginas legadas PrimeFaces 4 --- */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao),
+            body.tcemg-subpage-active #formulario > .ui-panel:not(.botoes_acao),
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset.ui-fieldset,
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha) {
+                background: #FFFFFF !important;
+                border: 1px solid #E5E7EB !important;
+                border-radius: 11px !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
+                padding: 14px 16px !important;
+                margin-bottom: 14px !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-titlebar {
+                background: #F8FAFC !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                border-radius: 10px 10px 0 0 !important;
+                color: #111827 !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                padding: 10px 14px !important;
+                margin: -14px -16px 14px -16px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-content {
+                background: transparent !important;
+                border: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Remove moldura amarela/bege legada que envolve os .ui-panel em subpáginas de menu (ex.: Aposentadoria, Frequência) */
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):has(> .ui-panel:not(.botoes_acao)),
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):has(> :is(div, table) > .ui-panel:not(.botoes_acao)) {
+                background: transparent !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                border: 0 !important;
+                box-shadow: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):not([class*="col-"]):has(> .ui-panel:not(.botoes_acao)) {
+                padding: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel.botoes_acao,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel.botoes_acao > .ui-panel-content {
+                background: transparent !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                padding: 4px 0 !important;
+                margin-bottom: 10px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset > legend,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-fieldset-legend {
+                background: transparent !important;
+                background-image: none !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                color: #9A1E1E !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.06em !important;
+                padding: 0 4px !important;
+                margin-bottom: 10px !important;
+            }
+
+            /* Inputs, Selects e Textareas legados */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-inputfield,
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="text"],
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="date"],
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="number"],
+            body.tcemg-subpage-active #formulario\\:divConteudo select,
+            body.tcemg-subpage-active #formulario\\:divConteudo textarea {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                border: 1px solid #D1D5DB !important;
+                border-radius: 8px !important;
+                box-shadow: none !important;
+                color: #111827 !important;
+                padding: 6px 10px !important;
+                min-height: 34px !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 12.5px !important;
+                box-sizing: border-box !important;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], select, textarea):focus {
+                border-color: #9A1E1E !important;
+                box-shadow: 0 0 0 3px rgba(154, 30, 30, 0.12) !important;
+                outline: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                border: 1px solid #D1D5DB !important;
+                border-radius: 8px !important;
+                box-shadow: none !important;
+                min-height: 34px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-label {
+                background: transparent !important;
+                color: #111827 !important;
+                padding: 6px 28px 6px 10px !important;
+                font-size: 12.5px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-trigger {
+                background: #F9FAFB !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-left: 1px solid #E5E7EB !important;
+                border-radius: 0 7px 7px 0 !important;
+            }
+
+            /* Botões PrimeFaces de texto em vinho cheio (#9A1E1E) — preserva botões só-ícone e widgets internos */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger),
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="submit"],
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="button"] {
+                background: #9A1E1E !important;
+                background-image: none !important;
+                border: 1px solid #9A1E1E !important;
+                border-radius: 8px !important;
+                color: #FFFFFF !important;
+                text-shadow: none !important;
+                box-shadow: 0 1px 2px rgba(154, 30, 30, 0.18) !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                min-height: 34px !important;
+                padding: 0 14px !important;
+                transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger) .ui-button-text {
+                padding: 6px 2px !important;
+                color: #FFFFFF !important;
+                text-shadow: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger):hover,
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="submit"]:hover,
+            body.tcemg-subpage-active #formulario\\:divConteudo input[type="button"]:hover {
+                background: #7A1515 !important;
+                border-color: #7A1515 !important;
+                color: #FFFFFF !important;
+                box-shadow: 0 3px 8px rgba(154, 30, 30, 0.22) !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-button.ui-button-icon-only:not(.ui-autocomplete-dropdown) {
+                border-radius: 8px !important;
+                border: 1px solid #E5E7EB !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-button.ui-button-icon-only:not(.ui-autocomplete-dropdown):hover {
+                border-color: #9A1E1E !important;
+                box-shadow: 0 2px 6px rgba(154, 30, 30, 0.14) !important;
+            }
+
+            /* Tabelas PrimeFaces (.ui-datatable) com visual limpo e responsivo */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable {
+                background: #FFFFFF !important;
+                border: 1px solid #E5E7EB !important;
+                border-radius: 11px !important;
+                overflow: hidden !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
+                margin-bottom: 14px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-datatable-header {
+                background: #F8FAFC !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                color: #9A1E1E !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.06em !important;
+                text-transform: uppercase !important;
+                padding: 10px 14px !important;
+                text-align: left !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable:not(.tabelaSaldo) thead th {
+                text-align: left !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable thead th {
+                background: #F8FAFC !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                color: #475569 !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.04em !important;
+                padding: 10px 12px !important;
+                text-shadow: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody td {
+                border: 0 !important;
+                border-bottom: 1px solid #F1F5F9 !important;
+                padding: 9px 12px !important;
+                font-size: 12.5px !important;
+                color: #1F2937 !important;
+                vertical-align: middle !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr:last-child td {
+                border-bottom: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-even,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-odd {
+                background: #FFFFFF !important;
+                transition: background 0.12s ease !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-selectable:hover,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-hover {
+                background: #F8FAFC !important;
+                background-image: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight td {
+                background: #FDF2F2 !important;
+                background-image: none !important;
+                color: #9A1E1E !important;
+                font-weight: 600 !important;
+                text-shadow: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight td:first-child {
+                box-shadow: inset 3px 0 0 #9A1E1E !important;
+            }
+
+            /* Paginador e Diálogos PrimeFaces */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator {
+                background: #F8FAFC !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-top: 1px solid #E5E7EB !important;
+                padding: 8px 12px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-page,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-first,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-prev,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-next,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-last {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                border: 1px solid #E5E7EB !important;
+                border-radius: 6px !important;
+                color: #374151 !important;
+                text-shadow: none !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-page.ui-state-active {
+                background: #9A1E1E !important;
+                border-color: #9A1E1E !important;
+                color: #FFFFFF !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog {
+                border: 1px solid #E5E7EB !important;
+                border-radius: 12px !important;
+                box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22) !important;
+                overflow: hidden !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar {
+                background: #F8FAFC !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                border-top: 3px solid #9A1E1E !important;
+                color: #111827 !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-weight: 700 !important;
+                padding: 10px 14px !important;
             }
 
             @media (max-width: 720px) {
@@ -9630,62 +9951,33 @@
             };
         },
 
-        encontrarProximoFeriadoRecesso(dados) {
-            const agora = new Date();
+        encontrarProximoEvento(dados) {
+            const agora = FeriasAnual.obterAgora();
             if (!dados || dados.ano !== agora.getFullYear()) return null;
 
-            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-            const eventosFuturos = [];
+            const anosMap = {
+                [dados.ano]: FrequenciaAnual.serializarParaCache(dados)
+            };
 
-            dados.meses.forEach((mes) => {
-                mes.dias.forEach((info, dia) => {
-                    if (!info.eventKey) return;
-                    const leg = dados.legendas.find((l) => l.key === info.eventKey);
-                    const labelNorm = (leg?.label || info.eventKey).toLowerCase();
-                    if (!/(feriado|recesso)/i.test(labelNorm)) return;
-                    const dt = new Date(dados.ano, mes.monthIdx, dia);
-                    if (dt.getTime() >= hoje.getTime()) {
-                        eventosFuturos.push({ dt, dia, monthIdx: mes.monthIdx, label: leg?.label || 'Feriado' });
-                    }
-                });
-            });
-
-            if (eventosFuturos.length === 0) return null;
-            eventosFuturos.sort((a, b) => a.dt.getTime() - b.dt.getTime());
-
-            // Agrupa dias consecutivos (ex.: 07 e 08 de dezembro, ou 21 a 25 de dezembro)
-            const primeiro = eventosFuturos[0];
-            const grupo = [primeiro];
-            for (let i = 1; i < eventosFuturos.length; i++) {
-                const ant = grupo[grupo.length - 1];
-                const cur = eventosFuturos[i];
-                const diffDias = Math.round((cur.dt.getTime() - ant.dt.getTime()) / 86400000);
-                if (diffDias === 1) {
-                    grupo.push(cur);
-                } else {
-                    break;
-                }
+            // Se o ano seguinte já estiver no cache compartilhado da Home, aproveita para fechar virada de ano (ex.: Recesso 21/12 a 06/01)
+            const cacheRaw = Storage.getJson(CONFIG.storageKeys.calendarioAnualCache, null);
+            const anoSeg = dados.ano + 1;
+            if (cacheRaw?.anos?.[anoSeg]) {
+                anosMap[anoSeg] = cacheRaw.anos[anoSeg];
             }
 
-            const diasAte = Math.round((primeiro.dt.getTime() - hoje.getTime()) / 86400000);
-            const mesNome = FrequenciaAnual.MESES_NOMES[primeiro.monthIdx].toLowerCase();
-            const ult = grupo[grupo.length - 1];
+            const grupos = CalendarioHome.agruparEventos(anosMap);
+            const proximos = CalendarioHome.selecionarProximos(grupos, agora);
+            const destaque = proximos[0];
+            if (!destaque) return null;
 
-            let periodoTxt = '';
-            if (grupo.length === 1) {
-                periodoTxt = `${Utils.pad(primeiro.dia)} de ${mesNome}`;
-            } else if (grupo.length === 2 && primeiro.monthIdx === ult.monthIdx) {
-                periodoTxt = `${Utils.pad(primeiro.dia)} e ${Utils.pad(ult.dia)} de ${mesNome}`;
-            } else if (primeiro.monthIdx === ult.monthIdx) {
-                periodoTxt = `${Utils.pad(primeiro.dia)} a ${Utils.pad(ult.dia)} de ${mesNome}`;
-            } else {
-                periodoTxt = `${Utils.pad(primeiro.dia)}/${Utils.pad(primeiro.monthIdx + 1)} a ${Utils.pad(ult.dia)}/${Utils.pad(ult.monthIdx + 1)}`;
-            }
-
-            const prazoTxt =
-                diasAte === 0 ? 'hoje' : diasAte === 1 ? 'amanhã' : `em ${diasAte} dias`;
-
-            return { periodoTxt, prazoTxt };
+            return {
+                prefixo: destaque.emAndamento ? 'Em andamento hoje:' : 'Próximo evento:',
+                label: destaque.label,
+                bg: destaque.bg,
+                periodoTxt: CalendarioHome.formatarPeriodo(destaque, dados.ano),
+                prazoTxt: CalendarioHome.formatarPrazo(destaque)
+            };
         },
 
         injetarEstilos() {
@@ -9783,9 +10075,10 @@
                     vertical-align: middle !important;
                 }
 
-                #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete-input {
+                body.tcemg-subpage-active #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input {
                     width: 68px !important;
                     height: 30px !important;
+                    min-height: 30px !important;
                     padding: 0 8px !important;
                     margin: 0 !important;
                     font-family: inherit !important;
@@ -9862,6 +10155,13 @@
                     color: #334155;
                     font-size: 11.5px;
                     font-weight: 600;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-next-dot {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    flex-shrink: 0;
                 }
 
                 #${FREQ_ANUAL_ID} .tc-cal-toggle-btn {
@@ -10085,7 +10385,7 @@
             const diaHoje = agora.getDate();
 
             const legendasByKey = new Map(dados.legendas.map((l) => [l.key, l]));
-            const proximo = FrequenciaAnual.encontrarProximoFeriadoRecesso(dados);
+            const proximo = FrequenciaAnual.encontrarProximoEvento(dados);
 
             const filtro = FrequenciaAnual.filtroAtivo;
             const dows = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -10215,8 +10515,12 @@
 
             const nextSlotEl = rootCal.querySelector('#tc-cal-next-slot');
             if (nextSlotEl) {
+                const prazoSufixo =
+                    proximo && !(proximo.prazoTxt === 'hoje' && /hoje/i.test(proximo.prefixo))
+                        ? ` (${Utils.escapeHtml(proximo.prazoTxt)})`
+                        : '';
                 nextSlotEl.innerHTML = proximo
-                    ? `<span class="tc-cal-next-chip">Próximo feriado/recesso: <strong>${Utils.escapeHtml(proximo.periodoTxt)}</strong> (${Utils.escapeHtml(proximo.prazoTxt)})</span>`
+                    ? `<span class="tc-cal-next-chip"><span class="tc-cal-next-dot" style="background:${Utils.escapeHtml(proximo.bg)};"></span>${Utils.escapeHtml(proximo.prefixo)} <strong>${Utils.escapeHtml(proximo.label)}</strong> ${Utils.escapeHtml(proximo.periodoTxt)}${prazoSufixo}</span>`
                     : '';
             }
 
