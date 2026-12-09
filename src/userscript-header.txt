@@ -10,5 +10,5 @@
 // @connect      tcemggovbr-my.sharepoint.com
 // @connect      tcemggovbr.sharepoint.com
 // @connect      sisorg.tce.mg.gov.br
-// @run-at       document-idle
+// @run-at       document-start
 // ==/UserScript==

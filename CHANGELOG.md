@@ -4,6 +4,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.14.1] - 2026-12-09
+
+### Corrigido
+- **Eliminação do flash do estilo antigo (Anti-FOUC em `document_start` — Opção A cirúrgica):**
+  - **Carregamento em `document_start` + inicialização no `DOMContentLoaded`:** `manifest.json` (`run_at: "document_start"`) e userscript (`@run-at document-start`) passam a atuar antes do primeiro frame pintado pelo navegador, sem adicionar novas permissões.
+  - **Shell moderno no frame 0 (Home e Subpáginas):** aplica imediatamente a barra superior vermelha, sidebar lateral branca, fundo `#F4F6F9`, centralização em `1260px` e drawer fechado no mobile, ocultando apenas os blocos legados que serão substituídos até o `DOMContentLoaded` (com reordenação final dos `<style id="tcemg-*">` ao fim do `<head>` e trava de segurança *fail-safe* de `1,8s`).
+  - **Tela de Login sem flash:** aplica o fundo neutro `#F6F7F9` de imediato com transição limpa de opacidade no `body`, sem interferir no reCAPTCHA, e limpa automaticamente regras precoces de subpágina caso uma sessão expirada redirecione para o Login.
+  - **Zero flash na troca de ano da *Frequência Anual*:** mantém `table.frequenciaAnual` e `#legendaFrequenciaAnual` ocultos continuamente via CSS (`html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig)`) durante atualizações AJAX do PrimeFaces, com `MutationObserver` sincronizado via `requestAnimationFrame` (em vez de debounce de `90ms`).
+  - **Preservação do título original da aba:** `ORIGINAL_TITLE` passa a ser atualizado no `DOMContentLoaded` para capturar corretamente o `<title>` quando o script inicia antes do `<head>` concluir o parse.
+
 ## [1.14.0] - 2026-12-09
 
 ### Melhorado

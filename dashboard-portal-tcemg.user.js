@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.14.0
+// @version      1.14.1
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -10,7 +10,7 @@
 // @connect      tcemggovbr-my.sharepoint.com
 // @connect      tcemggovbr.sharepoint.com
 // @connect      sisorg.tce.mg.gov.br
-// @run-at       document-idle
+// @run-at       document-start
 // ==/UserScript==
 
 (function () {
@@ -31,6 +31,7 @@
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
     const STYLE_SHELL_ID = 'tcemg-shell-styles';
+    const STYLE_EARLY_ID = 'tcemg-early-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
@@ -40,9 +41,235 @@
     if (
         document.getElementById(ROOT_ID) ||
         document.getElementById(SLIM_ID) ||
-        document.getElementById(STYLE_LOGIN_ID)
+        document.getElementById(STYLE_LOGIN_ID) ||
+        document.documentElement?.dataset?.tcemgInitialized === '1'
     ) {
         return;
+    }
+    if (document.documentElement) {
+        document.documentElement.dataset.tcemgInitialized = '1';
+    }
+
+    /* =========================================================================
+       1A. ANTI-FOUC PRECOCE (FRAME 0 em document_start — Opção A Cirúrgica)
+       Aplica shell moderno (barra vermelha, sidebar branca, fundo #F4F6F9 e
+       centralização) antes do 1º pixel ser pintado e oculta apenas os blocos
+       legados que serão substituídos até o DOMContentLoaded (fail-safe 1,8s).
+    ========================================================================= */
+
+    const AntiFouc = {
+        failSafeId: null,
+
+        iniciar() {
+            const root = document.documentElement;
+            if (!root || document.getElementById(STYLE_EARLY_ID)) return;
+
+            const path = window.location.pathname || '';
+            const ehLoginUrl =
+                /\/sightWebPortal\/(login\/|login\b|$)/i.test(path) ||
+                /preview-login\.html$/i.test(path);
+            const ehHomeUrl =
+                path.includes('paginaPrincipalPortal.jsf') ||
+                /\/preview\.html$/i.test(path);
+            const ehFreqAnualUrl =
+                path.includes('pesquisarFrequenciaAnual.jsf') ||
+                /preview-frequencia-anual\.html$/i.test(path);
+
+            root.classList.add('tcemg-booting');
+            if (ehLoginUrl) {
+                root.classList.add('tcemg-early-login');
+            } else if (ehHomeUrl) {
+                root.classList.add('tcemg-early-home');
+            } else {
+                root.classList.add('tcemg-early-subpage');
+                if (ehFreqAnualUrl) {
+                    root.classList.add('tcemg-freq-anual-page');
+                }
+            }
+
+            const style = document.createElement('style');
+            style.id = STYLE_EARLY_ID;
+            style.textContent = `
+                /* Login: fundo neutro imediato + fade limpo sem tocar no reCAPTCHA */
+                html.tcemg-early-login,
+                html.tcemg-early-login body {
+                    background: #F6F7F9 !important;
+                }
+                html.tcemg-early-login body {
+                    transition: opacity 0.14s ease;
+                }
+                html.tcemg-early-login.tcemg-booting body {
+                    opacity: 0 !important;
+                }
+
+                /* Home & Subpáginas: shell moderno já no frame 0 (barra vermelha, sidebar branca, canvas #F4F6F9) */
+                html:is(.tcemg-early-home, .tcemg-early-subpage),
+                html:is(.tcemg-early-home, .tcemg-early-subpage) body,
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-container,
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper,
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+                    background-color: #F4F6F9 !important;
+                    background-image: none !important;
+                }
+
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar {
+                    height: 61px !important;
+                    min-height: 61px !important;
+                    padding: 0 !important;
+                    background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%) !important;
+                }
+
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar .menu-toggler.responsive-toggler::before,
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar .menu-toggler.responsive-toggler::after {
+                    content: none !important;
+                    display: none !important;
+                }
+
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar,
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-menu {
+                    background-color: #FFFFFF !important;
+                    background-image: none !important;
+                }
+
+                html:is(.tcemg-early-home, .tcemg-early-subpage) .page-bar {
+                    background: transparent !important;
+                    border: 0 !important;
+                    border-bottom: 1px solid #E5E7EB !important;
+                    max-width: 1260px !important;
+                    margin: 0 auto 12px auto !important;
+                }
+
+                html:is(.tcemg-early-home, .tcemg-early-subpage) #formulario {
+                    width: 100% !important;
+                    max-width: 1260px !important;
+                    margin-left: auto !important;
+                    margin-right: auto !important;
+                }
+
+                @media (min-width: 992px) {
+                    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-container {
+                        display: flex !important;
+                        align-items: stretch !important;
+                        min-height: calc(100vh - 61px) !important;
+                    }
+                    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-wrapper {
+                        flex: 0 0 260px !important;
+                        width: 260px !important;
+                        background-color: #FFFFFF !important;
+                        border-right: 1px solid #E5E7EB !important;
+                    }
+                    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper {
+                        flex: 1 1 auto !important;
+                        min-width: 0 !important;
+                    }
+                    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+                        margin-left: 0 !important;
+                    }
+                }
+
+                @media (max-width: 991px) {
+                    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar.navbar-collapse {
+                        position: fixed !important;
+                        top: 61px !important;
+                        left: 0 !important;
+                        transform: translateX(-105%) !important;
+                        visibility: hidden !important;
+                    }
+                }
+
+                /* Opção A (Cirúrgica): oculta apenas blocos legados substituídos durante o boot */
+                html.tcemg-early-home #formulario\\:divConteudo {
+                    transition: opacity 0.14s ease;
+                }
+                html.tcemg-early-home.tcemg-booting #formulario\\:divConteudo > .ui-panel {
+                    opacity: 0 !important;
+                    visibility: hidden !important;
+                }
+
+                html.tcemg-early-subpage #formulario\\:divConteudo {
+                    transition: opacity 0.14s ease;
+                }
+                html.tcemg-early-subpage.tcemg-booting #formulario\\:divCabecalho .divPrincipalFicha,
+                html.tcemg-early-subpage.tcemg-booting #formulario\\:divCabecalho fieldset.fieldsetFicha {
+                    display: none !important;
+                }
+                html.tcemg-early-subpage.tcemg-booting #formulario\\:divConteudo {
+                    opacity: 0 !important;
+                }
+
+                /* Anti-flash contínuo na Frequência Anual (carga inicial + troca de ano via AJAX PrimeFaces) */
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) table.frequenciaAnual,
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) #legendaFrequenciaAnual,
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFrequenciaAnual) {
+                    display: none !important;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    html.tcemg-early-login body,
+                    html.tcemg-early-home #formulario\\:divConteudo,
+                    html.tcemg-early-subpage #formulario\\:divConteudo {
+                        transition: none !important;
+                    }
+                }
+            `;
+
+            (document.head || root).appendChild(style);
+
+            // Trava de segurança (fail-safe): nunca deixa nada oculto mesmo em erro inesperado
+            AntiFouc.failSafeId = setTimeout(() => {
+                AntiFouc.concluir();
+            }, 1800);
+        },
+
+        reordenarEstilosNoHead() {
+            const head = document.head;
+            if (!head) return;
+            const ids = [
+                STYLE_NAVBAR_ID,
+                STYLE_SHELL_ID,
+                STYLE_GLOBAL_ID,
+                STYLE_NOTIF_CENTER_ID,
+                STYLE_ORG_MODAL_ID,
+                STYLE_FREQ_ANUAL_ID,
+                STYLE_ID,
+                STYLE_LOGIN_ID
+            ];
+            ids.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el && el.parentNode) {
+                    head.appendChild(el);
+                }
+            });
+        },
+
+        concluir({ ehLogin = false } = {}) {
+            if (AntiFouc.failSafeId) {
+                clearTimeout(AntiFouc.failSafeId);
+                AntiFouc.failSafeId = null;
+            }
+            const root = document.documentElement;
+            if (!root) return;
+
+            if (ehLogin) {
+                root.classList.remove('tcemg-early-home', 'tcemg-early-subpage', 'tcemg-freq-anual-page');
+                const early = document.getElementById(STYLE_EARLY_ID);
+                if (early) early.remove();
+            } else {
+                root.classList.remove('tcemg-early-login');
+            }
+
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => {
+                    root.classList.remove('tcemg-booting');
+                });
+            } else {
+                root.classList.remove('tcemg-booting');
+            }
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        AntiFouc.iniciar();
     }
 
     /* =========================================================================
@@ -232,7 +459,7 @@
         }
     };
 
-    const ORIGINAL_TITLE = document.title || 'SIGESP-TCEMG';
+    let ORIGINAL_TITLE = document.title || 'SIGESP-TCEMG';
 
     const state = {
         jornadaDiariaMinutos: Storage.getNumber(
@@ -7768,7 +7995,7 @@
             <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.14</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.14.1</span>
             </div>
         `;
 
@@ -10374,6 +10601,13 @@
                         grid-template-columns: 1fr;
                     }
                 }
+
+                /* Anti-flash contínuo durante atualizações AJAX PrimeFaces (troca de ano) */
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) table.frequenciaAnual,
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) #legendaFrequenciaAnual,
+                html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFrequenciaAnual) {
+                    display: none !important;
+                }
             `;
             document.head.appendChild(style);
         },
@@ -10548,6 +10782,10 @@
             }
 
             const ocultarOrig = !FrequenciaAnual.mostrarTabelaOriginal;
+            if (document.documentElement) {
+                document.documentElement.classList.add('tcemg-freq-anual-page');
+                document.documentElement.classList.toggle('tcemg-freq-show-orig', !ocultarOrig);
+            }
             tabelaEl.classList.toggle('tcemg-ficha-hidden', ocultarOrig);
             if (legendaPanelEl) {
                 legendaPanelEl.classList.toggle('tcemg-ficha-hidden', ocultarOrig);
@@ -10748,15 +10986,17 @@
                 });
                 if (!relevante) return;
 
-                clearTimeout(FrequenciaAnual.debounceId);
-                FrequenciaAnual.debounceId = setTimeout(() => {
+                if (FrequenciaAnual.debounceId) {
+                    cancelAnimationFrame(FrequenciaAnual.debounceId);
+                }
+                FrequenciaAnual.debounceId = requestAnimationFrame(() => {
                     const tab = document.querySelector('table.frequenciaAnual');
                     const cal = document.getElementById(FREQ_ANUAL_ID);
                     if (tab && (!cal || !tab.dataset.tcCalBound)) {
                         tab.dataset.tcCalBound = '1';
                         FrequenciaAnual.montar();
                     }
-                }, 90);
+                });
             });
 
             const tabInicial = document.querySelector('table.frequenciaAnual');
@@ -10770,21 +11010,39 @@
     };
 
     /* =========================================================================
-       13. BOOTSTRAP
+       13. BOOTSTRAP (Executa no DOMContentLoaded — muito antes do document_idle)
     ========================================================================= */
 
-    if (ehPaginaLogin()) {
-        aplicarEstiloLogin();
-    } else if (ehPaginaInicial()) {
-        if (montarEstruturaBase()) {
-            carregarTudo();
+    function iniciarAplicacao() {
+        if (document.title) {
+            ORIGINAL_TITLE = document.title;
         }
+        let ehLogin = false;
+        try {
+            if (ehPaginaLogin()) {
+                ehLogin = true;
+                aplicarEstiloLogin();
+            } else if (ehPaginaInicial()) {
+                if (montarEstruturaBase()) {
+                    carregarTudo();
+                }
+            } else {
+                document.body.classList.add('tcemg-subpage-active');
+                injetarEstilosGlobais();
+                montarBotaoInicioHeader();
+                NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
+                montarPerfilSlimSubpagina();
+                FrequenciaAnual.iniciarSeAplicavel();
+            }
+        } finally {
+            AntiFouc.reordenarEstilosNoHead();
+            AntiFouc.concluir({ ehLogin });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarAplicacao, { once: true });
     } else {
-        document.body.classList.add('tcemg-subpage-active');
-        injetarEstilosGlobais();
-        montarBotaoInicioHeader();
-        NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
-        montarPerfilSlimSubpagina();
-        FrequenciaAnual.iniciarSeAplicavel();
+        iniciarAplicacao();
     }
 })();
