@@ -4,6 +4,27 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.15.0] - 2026-12-09
+
+### Adicionado
+- **Centralização óptica real + Menu lateral recolhível no desktop (Opção 1C):**
+  - **Compensação óptica automática (`>= 992px`):** em monitores largos (Full HD, 2K, Ultrawide), `.page-content` aplica `padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px)` enquanto a sidebar de `260px` está aberta, centralizando o dashboard e as subpáginas no **centro geométrico da tela** (e degradando suavemente em telas menores sem apertar o conteúdo).
+  - **Botão hambúrguer (`☰`) unificado no desktop (`#tcemg-nav-sidebar-toggle`):** permite recolher e expandir o menu lateral com transição suave e persistência em `localStorage` (`tcemg_dash_sidebar_collapsed_v1`, já respeitado também no `AntiFouc` em `document_start`). Quando recolhida, o conteúdo centraliza usando a largura total do monitor.
+
+### Corrigido & Melhorado
+- **Alinhamento de formulários PrimeFaces legados (*Dados Pessoais*, *Endereço* e subpáginas):**
+  - Sub-`.ui-panel` aninhados dentro de `fieldset` ou outro `.ui-panel` (seções internas e wrappers AJAX como `#formulario:panelCep` e `#formulario:panelTelefone`) agora permanecem transparentes com `display: flow-root`, eliminando os "túneis cinzas vazios" acima das seções e as caixas duplicadas em torno de *CEP* e *Telefone*.
+  - Classes `.campoLinhaCompleta/Metade/Terco/Quarto` convertidas para larguras fluidas (evitando que campos da linha seguinte subam para a primeira linha em monitores largos e empilhando limpo em telas `<= 720px`).
+  - Alinhamento de `.ui-autocomplete.campoComponente` (posicionamento absoluto da seta), superfícies suaves (`#F8FAFC`) em campos somente leitura (`:disabled`), alinhamento vertical de tabelas inline (`Período [data] até Hoje`) e estilo limpo para alertas `.ui-messages-error`.
+  - **Paginador de tabelas (`.ui-paginator`):** controles alinhados em linha única com setas vetoriais limpas (`« ‹ 1 › »`) e seletor de registros por página nivelado.
+- **Modais nativos do portal (`.ui-dialog`, `.ui-confirm-dialog` e backdrop desfocado):**
+  - Vencida a especificidade do `estilo.css` (`#formulario .ui-dialog-titlebar.ui-widget-header`) que achatava e escurecia o cabeçalho; botão **Sim** em vinho cheio (`#9A1E1E`), botão **Não** em estilo secundário limpo e remoção da faixa branca vazia quando a pergunta está no título.
+  - **Backdrop com desfoque unificado (`rgba(15, 23, 42, 0.52)` + `backdrop-filter: blur(2.5px)`):** aplicado a todos os `.ui-widget-overlay` (PrimeFaces na Home, Subpáginas e Login) e `.modal-backdrop` (Bootstrap), igualando todos os modais nativos do portal ao modal de hierarquia SISORG.
+- **Persistência do Card de Perfil Slim após atualizações AJAX (`update="@form"` / `ViewRoot`):**
+  - `iniciarObservadorSlimSubpagina()` observa `document.documentElement` e remonta o Perfil Slim sincronamente na microtask do `MutationObserver` sempre que o PrimeFaces substitui `<form id="formulario">` ou `#formulario:divCabecalho` (ao clicar em *Salvar*, *Inserir*, *Alterar* ou exibir erros de validação), com ocultação CSS segura condicionada a `:has(#tcemg-slim-root)`.
+  - Observador da *Frequência Anual* atualizado para observar `.page-content`.
+- **Botão `Início` em sessão expirada:** `voltarParaInicio()` passa a navegar via GET direto (`window.location.href = URLS.home`), abrindo a Home quando logado ou redirecionando imediatamente para a tela de Login quando a sessão expirou.
+
 ## [1.14.1] - 2026-12-09
 
 ### Corrigido

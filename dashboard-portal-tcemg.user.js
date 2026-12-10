@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.14.1
+// @version      1.15.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -24,6 +24,7 @@
     const ROOT_ID = 'tcemg-dash-root';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
+    const NAV_SIDEBAR_TOGGLE_ID = 'tcemg-nav-sidebar-toggle';
     const NAV_BELL_ID = 'tcemg-nav-bell';
     const NOTIF_CENTER_ID = 'tcemg-notif-center';
     const ORG_MODAL_ID = 'tcemg-org-modal';
@@ -76,6 +77,13 @@
                 /preview-frequencia-anual\.html$/i.test(path);
 
             root.classList.add('tcemg-booting');
+            try {
+                if (window.localStorage.getItem('tcemg_dash_sidebar_collapsed_v1') === 'true') {
+                    root.classList.add('tcemg-sidebar-collapsed');
+                }
+            } catch (_) {
+                // Ignora indisponibilidade de storage
+            }
             if (ehLoginUrl) {
                 root.classList.add('tcemg-early-login');
             } else if (ehHomeUrl) {
@@ -164,6 +172,19 @@
                     }
                     html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
                         margin-left: 0 !important;
+                        padding-left: 28px !important;
+                        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+                    }
+                    html.tcemg-sidebar-collapsed:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-wrapper {
+                        flex: 0 0 0px !important;
+                        width: 0 !important;
+                        min-width: 0 !important;
+                        overflow: hidden !important;
+                        border-right: 0 !important;
+                        opacity: 0 !important;
+                    }
+                    html.tcemg-sidebar-collapsed:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+                        padding-right: 28px !important;
                     }
                 }
 
@@ -377,7 +398,8 @@
             alertsDismissed: 'tcemg_dash_alerts_dismissed_v1',
             notifCenterItems: 'tcemg_dash_notif_center_v1',
             dataExercicio: 'tcemg_dash_data_exercicio_v1',
-            calendarioAnualCache: 'tcemg_dash_calendario_anual_v1'
+            calendarioAnualCache: 'tcemg_dash_calendario_anual_v1',
+            sidebarCollapsed: 'tcemg_dash_sidebar_collapsed_v1'
         }
     };
 
@@ -2930,7 +2952,8 @@
                     justify-content: center;
                     padding: 16px;
                     background: rgba(15, 23, 42, 0.52);
-                    backdrop-filter: blur(2px);
+                    backdrop-filter: blur(2.5px);
+                    -webkit-backdrop-filter: blur(2.5px);
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                     box-sizing: border-box;
                 }
@@ -3584,6 +3607,39 @@
                     pointer-events: none !important;
                 }
 
+                /* Botão de recolher/expandir menu lateral no desktop (>= 992px) */
+                #${NAV_SIDEBAR_TOGGLE_ID} {
+                    order: 0 !important;
+                    position: static !important;
+                    flex: 0 0 auto !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: 34px !important;
+                    height: 34px !important;
+                    min-width: 34px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border-radius: 9px !important;
+                    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+                    background: rgba(255, 255, 255, 0.14) !important;
+                    color: #FFFFFF !important;
+                    cursor: pointer !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+                    transition: background 0.15s ease, border-color 0.15s ease !important;
+                    box-sizing: border-box !important;
+                }
+
+                #${NAV_SIDEBAR_TOGGLE_ID}:hover {
+                    background: rgba(255, 255, 255, 0.25) !important;
+                    border-color: rgba(255, 255, 255, 0.58) !important;
+                }
+
+                body.tcemg-sidebar-collapsed #${NAV_SIDEBAR_TOGGLE_ID} {
+                    background: rgba(255, 255, 255, 0.28) !important;
+                    border-color: rgba(255, 255, 255, 0.65) !important;
+                }
+
                 /* Botão hamburger redesenhado (oculto no desktop >= 992px) */
                 body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler {
                     order: 1 !important;
@@ -3813,6 +3869,10 @@
 
                 /* Tablet e Celular (<= 991px): [☰] [🏠]  [Logo centralizado]  [Sino] [Perfil] */
                 @media (max-width: 991px) {
+                    #${NAV_SIDEBAR_TOGGLE_ID} {
+                        display: none !important;
+                    }
+
                     body .page-header.navbar .page-header-inner {
                         padding: 0 12px !important;
                         gap: 8px !important;
@@ -3892,6 +3952,7 @@
                 toggler.setAttribute('title', 'Menu');
                 toggler.innerHTML = Icons.menu;
             }
+            PortalShell.montarToggleDesktop();
         }
     };
 
@@ -3954,11 +4015,14 @@
                         box-sizing: border-box !important;
                         display: flex !important;
                         flex-direction: column !important;
+                        overflow: hidden !important;
+                        transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
                     }
 
                     body.tcemg-shell-active .page-sidebar-wrapper .page-sidebar {
                         float: none !important;
-                        width: 100% !important;
+                        width: 260px !important;
+                        min-width: 260px !important;
                         margin: 0 !important;
                         flex: 1 1 auto !important;
                         background-color: #FFFFFF !important;
@@ -3979,15 +4043,41 @@
                         flex: 1 1 auto !important;
                         border-left: 0 !important;
                         min-height: 0 !important;
+                        padding-left: 28px !important;
+                        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+                        transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
                     }
 
                     body.tcemg-shell-active .portal-sidebar {
                         border-right: 1px solid #E5E7EB !important;
+                        overflow: hidden !important;
+                        transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
                     }
 
                     body.tcemg-shell-active .portal-shell .page-content {
                         border-left: 0 !important;
                         min-height: calc(100vh - 61px) !important;
+                        padding-left: 28px !important;
+                        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+                        transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                    }
+
+                    /* Desktop com sidebar recolhida pelo usuário: conteúdo centralizado na largura total */
+                    body.tcemg-shell-active.tcemg-sidebar-collapsed .page-sidebar-wrapper,
+                    body.tcemg-shell-active.tcemg-sidebar-collapsed .portal-sidebar {
+                        flex: 0 0 0px !important;
+                        width: 0 !important;
+                        min-width: 0 !important;
+                        border-right-width: 0 !important;
+                        opacity: 0 !important;
+                        pointer-events: none !important;
+                        padding-left: 0 !important;
+                        padding-right: 0 !important;
+                    }
+
+                    body.tcemg-shell-active.tcemg-sidebar-collapsed .page-content-wrapper .page-content,
+                    body.tcemg-shell-active.tcemg-sidebar-collapsed .portal-shell .page-content {
+                        padding-right: 28px !important;
                     }
                 }
 
@@ -4303,10 +4393,26 @@
 
                 @media (prefers-reduced-motion: reduce) {
                     body.tcemg-shell-active .page-sidebar.navbar-collapse,
+                    body.tcemg-shell-active .page-sidebar-wrapper,
+                    body.tcemg-shell-active .page-content-wrapper .page-content,
                     body.tcemg-shell-active .portal-sidebar,
+                    body.tcemg-shell-active .portal-shell .page-content,
                     #tcemg-sidebar-backdrop {
                         transition: none !important;
                     }
+                }
+
+                /* Backdrop unificado com desfoque suave para todos os modais nativos (PrimeFaces e Bootstrap) */
+                body.tcemg-shell-active .ui-widget-overlay,
+                body.tcemg-shell-active .modal-backdrop,
+                body.tcemg-shell-active .modal-backdrop.in {
+                    background: rgba(15, 23, 42, 0.52) !important;
+                    background-color: rgba(15, 23, 42, 0.52) !important;
+                    background-image: none !important;
+                    opacity: 1 !important;
+                    filter: none !important;
+                    backdrop-filter: blur(2.5px) !important;
+                    -webkit-backdrop-filter: blur(2.5px) !important;
                 }
 
                 /* --- Acessibilidade de teclado (:focus-visible) em toda a interface --- */
@@ -4386,6 +4492,46 @@
                     definirAberto(false);
                 }
             });
+        },
+
+        aplicarEstadoDesktop(recolhida) {
+            const collapsed = Boolean(recolhida);
+            document.documentElement?.classList.toggle('tcemg-sidebar-collapsed', collapsed);
+            document.body?.classList.toggle('tcemg-sidebar-collapsed', collapsed);
+            const btn = document.getElementById(NAV_SIDEBAR_TOGGLE_ID);
+            if (btn) {
+                btn.setAttribute('aria-expanded', String(!collapsed));
+                btn.setAttribute('aria-label', collapsed ? 'Exibir menu lateral' : 'Recolher menu lateral');
+                btn.title = collapsed ? 'Exibir menu lateral' : 'Recolher menu lateral';
+            }
+        },
+
+        montarToggleDesktop() {
+            const temSidebar = Boolean(
+                document.querySelector('.page-sidebar-wrapper') ||
+                document.querySelector('.portal-sidebar')
+            );
+            if (!temSidebar) return;
+
+            const recolhidaInicial = Storage.getBoolean(CONFIG.storageKeys.sidebarCollapsed, false);
+            PortalShell.aplicarEstadoDesktop(recolhidaInicial);
+
+            const headerInner =
+                document.querySelector('.page-header.navbar .page-header-inner') ||
+                document.querySelector('.page-header.navbar');
+            if (!headerInner || document.getElementById(NAV_SIDEBAR_TOGGLE_ID)) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = NAV_SIDEBAR_TOGGLE_ID;
+            btn.innerHTML = Icons.menu;
+            btn.addEventListener('click', () => {
+                const proximo = !document.body.classList.contains('tcemg-sidebar-collapsed');
+                Storage.set(CONFIG.storageKeys.sidebarCollapsed, proximo);
+                PortalShell.aplicarEstadoDesktop(proximo);
+            });
+            headerInner.appendChild(btn);
+            PortalShell.aplicarEstadoDesktop(recolhidaInicial);
         }
     };
 
@@ -7995,7 +8141,7 @@
             <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.14.1</span>
+                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.15</span>
             </div>
         `;
 
@@ -8693,15 +8839,7 @@
     }
 
     function voltarParaInicio() {
-        // Reutiliza o link nativo "Meus Dados" do breadcrumb (preserva JSF/PrimeFaces sem depender de valorHashPagina)
-        const links = Array.from(document.querySelectorAll('.page-bar a'));
-        const linkMeusDados = links.find(
-            (a) => a.textContent.trim().toLowerCase() === 'meus dados'
-        );
-        if (linkMeusDados) {
-            linkMeusDados.click();
-            return;
-        }
+        // Navegação GET direta para a Home: funciona sempre (se a sessão expirou, o servidor redireciona limpo para o Login)
         window.location.href = URLS.home;
     }
 
@@ -8778,9 +8916,18 @@
                 border: 1px solid #E5E7EB !important;
                 border-radius: 11px !important;
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
-                padding: 14px 16px !important;
+                padding: 16px 18px !important;
                 margin-bottom: 14px !important;
                 box-sizing: border-box !important;
+                display: flow-root !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha) > .ui-fieldset-content,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-content {
+                background: transparent !important;
+                border: 0 !important;
+                padding: 0 !important;
+                display: flow-root !important;
             }
 
             body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-titlebar {
@@ -8793,19 +8940,55 @@
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
                 font-size: 13px !important;
                 font-weight: 700 !important;
-                padding: 10px 14px !important;
-                margin: -14px -16px 14px -16px !important;
+                padding: 10px 16px !important;
+                margin: -16px -18px 14px -18px !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-content {
+            /* Sub-painéis aninhados dentro de fieldset ou outro .ui-panel (ex.: seções de Dados Pessoais/Endereço e wrappers AJAX de CEP/Telefone):
+               permanecem transparentes, sem card duplicado e com flow-root para limpar floats de .campoFormulario */
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao) {
                 background: transparent !important;
+                background-image: none !important;
                 border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 0 6px 0 !important;
+                display: flow-root !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario .ui-panel:not(.botoes_acao) {
+                margin: 0 !important;
                 padding: 0 !important;
             }
 
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao) > .ui-panel-titlebar {
+                background: transparent !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                border-radius: 0 !important;
+                color: #9A1E1E !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 11.5px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.06em !important;
+                text-transform: uppercase !important;
+                padding: 2px 0 7px 0 !important;
+                margin: 2px 0 14px 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .divSeparador {
+                clear: both !important;
+                height: 1px !important;
+                margin: 14px 0 16px 0 !important;
+                background: transparent !important;
+                border: 0 !important;
+            }
+
             /* Remove moldura amarela/bege legada que envolve os .ui-panel em subpáginas de menu (ex.: Aposentadoria, Frequência) */
-            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):has(> .ui-panel:not(.botoes_acao)),
-            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):has(> :is(div, table) > .ui-panel:not(.botoes_acao)) {
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not(.campoFormulario):not([id^="tcemg-"]):has(> .ui-panel:not(.botoes_acao)),
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not(.campoFormulario):not([id^="tcemg-"]):has(> :is(div, table) > .ui-panel:not(.botoes_acao)) {
                 background: transparent !important;
                 background-color: transparent !important;
                 background-image: none !important;
@@ -8813,7 +8996,7 @@
                 box-shadow: none !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not([id^="tcemg-"]):not([class*="col-"]):has(> .ui-panel:not(.botoes_acao)) {
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(div, td):not(.ui-panel):not(.ui-panel-content):not(.campoFormulario):not([class*="col-"]):not([id^="tcemg-"]):has(> .ui-panel:not(.botoes_acao)) {
                 padding: 0 !important;
             }
 
@@ -8826,20 +9009,90 @@
                 margin-bottom: 10px !important;
             }
 
+            body.tcemg-subpage-active #formulario\\:divConteudo table.box_botoes td + td,
+            body.tcemg-subpage-active #formulario\\:divConteudo table.botoes_direita td + td {
+                padding-left: 8px !important;
+            }
+
             body.tcemg-subpage-active #formulario\\:divConteudo fieldset > legend,
             body.tcemg-subpage-active #formulario\\:divConteudo .ui-fieldset-legend {
+                display: block !important;
+                width: 100% !important;
                 background: transparent !important;
                 background-image: none !important;
                 border: 0 !important;
+                border-bottom: 1px solid #E5E7EB !important;
+                border-radius: 0 !important;
                 box-shadow: none !important;
                 color: #9A1E1E !important;
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-                font-size: 11px !important;
+                font-size: 11.5px !important;
                 font-weight: 700 !important;
                 text-transform: uppercase !important;
                 letter-spacing: 0.06em !important;
-                padding: 0 4px !important;
-                margin-bottom: 10px !important;
+                padding: 0 0 8px 0 !important;
+                margin: 0 0 16px 0 !important;
+            }
+
+            /* Alinhamento limpo de blocos .campoFormulario (Dados Pessoais, Endereço e formulários legados) */
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario {
+                box-sizing: border-box !important;
+                max-width: 100% !important;
+                margin-bottom: 14px !important;
+                vertical-align: top !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario > label {
+                display: block !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 12px !important;
+                font-weight: 600 !important;
+                color: #374151 !important;
+                margin: 0 0 5px 0 !important;
+                line-height: 1.3 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario.campoLinhaCompleta {
+                width: 100% !important;
+                margin-right: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario.campoLinhaMetade {
+                width: calc(50% - 9px) !important;
+                margin-right: 16px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario.campoLinhaTerco {
+                width: calc(33.333% - 12px) !important;
+                margin-right: 16px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario.campoLinhaQuarto {
+                width: calc(25% - 13px) !important;
+                margin-right: 16px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario.semMargem {
+                margin-right: 0 !important;
+            }
+
+            /* Campos com tabela inline auxiliar (ex.: "Período [01/06/2026] até Hoje") */
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario table {
+                border-collapse: collapse !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario table td {
+                vertical-align: middle !important;
+                padding: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario table td label {
+                margin: 0 0 0 6px !important;
+                white-space: nowrap !important;
+                font-size: 12px !important;
+                font-weight: 500 !important;
+                color: #4B5563 !important;
+                line-height: 1 !important;
             }
 
             /* Inputs, Selects e Textareas legados */
@@ -8857,10 +9110,23 @@
                 color: #111827 !important;
                 padding: 6px 10px !important;
                 min-height: 34px !important;
+                line-height: 1.35 !important;
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
                 font-size: 12.5px !important;
                 box-sizing: border-box !important;
                 transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario :is(.ui-inputfield, input[type="text"], input[type="date"], input[type="number"], select, textarea) {
+                margin-bottom: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], select, textarea):is(:disabled, .ui-state-disabled) {
+                background: #F8FAFC !important;
+                color: #334155 !important;
+                border-color: #E2E8F0 !important;
+                opacity: 1 !important;
+                cursor: default !important;
             }
 
             body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], select, textarea):focus {
@@ -8869,20 +9135,73 @@
                 outline: none !important;
             }
 
+            /* Autocomplete PrimeFaces (.ui-autocomplete.campoComponente) alinhado sem sobreposição da seta */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente {
+                position: relative !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                width: 100% !important;
+                vertical-align: top !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente .ui-autocomplete-input {
+                width: 100% !important;
+                padding-right: 34px !important;
+                border-radius: 8px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente .ui-autocomplete-input:is(:disabled, .ui-state-disabled) {
+                padding-right: 10px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only {
+                position: absolute !important;
+                right: 3px !important;
+                top: 50% !important;
+                transform: translateY(-50%) !important;
+                margin: 0 !important;
+                width: 28px !important;
+                height: 28px !important;
+                min-height: 28px !important;
+                padding: 0 !important;
+                background: #F3F4F6 !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-radius: 6px !important;
+                box-shadow: none !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only:hover {
+                background: #E5E7EB !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only .ui-button-icon-primary {
+                position: static !important;
+                margin: 0 !important;
+            }
+
             body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu {
+                position: relative !important;
                 background: #FFFFFF !important;
                 background-image: none !important;
                 border: 1px solid #D1D5DB !important;
                 border-radius: 8px !important;
                 box-shadow: none !important;
+                height: auto !important;
                 min-height: 34px !important;
+                box-sizing: border-box !important;
             }
 
             body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-label {
                 background: transparent !important;
                 color: #111827 !important;
-                padding: 6px 28px 6px 10px !important;
+                padding: 6px 30px 6px 10px !important;
                 font-size: 12.5px !important;
+                line-height: 1.35 !important;
+                height: auto !important;
             }
 
             body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-trigger {
@@ -8891,6 +9210,13 @@
                 border: 0 !important;
                 border-left: 1px solid #E5E7EB !important;
                 border-radius: 0 7px 7px 0 !important;
+                height: 100% !important;
+                top: 0 !important;
+                right: 0 !important;
+                padding: 0 5px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
             }
 
             /* Botões PrimeFaces de texto em vinho cheio (#9A1E1E) — preserva botões só-ícone e widgets internos */
@@ -9027,53 +9353,293 @@
             }
 
             /* Paginador e Diálogos PrimeFaces */
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator {
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 6px !important;
+                flex-wrap: wrap !important;
+                margin-top: 0 !important;
                 background: #F8FAFC !important;
                 background-image: none !important;
                 border: 0 !important;
                 border-top: 1px solid #E5E7EB !important;
-                padding: 8px 12px !important;
+                padding: 10px 12px !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-page,
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-first,
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-prev,
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-next,
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-last {
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-paginator-pages {
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 4px !important;
+                margin: 0 2px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-paginator-page, .ui-paginator-first, .ui-paginator-prev, .ui-paginator-next, .ui-paginator-last) {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                min-width: 28px !important;
+                height: 28px !important;
+                margin: 0 !important;
+                padding: 0 6px !important;
+                float: none !important;
                 background: #FFFFFF !important;
                 background-image: none !important;
                 border: 1px solid #E5E7EB !important;
                 border-radius: 6px !important;
                 color: #374151 !important;
+                font-size: 12px !important;
+                font-weight: 600 !important;
                 text-shadow: none !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-paginator .ui-paginator-page.ui-state-active {
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-paginator-first, .ui-paginator-prev, .ui-paginator-next, .ui-paginator-last) {
+                width: 28px !important;
+                padding: 0 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-paginator-first, .ui-paginator-prev, .ui-paginator-next, .ui-paginator-last).ui-state-disabled {
+                opacity: 0.42 !important;
+                cursor: default !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-paginator-first, .ui-paginator-prev, .ui-paginator-next, .ui-paginator-last) .ui-icon {
+                float: none !important;
+                margin: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                background: none !important;
+                background-image: none !important;
+                border-radius: 0 !important;
+                text-indent: 0 !important;
+                font-size: 0 !important;
+                overflow: visible !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                line-height: 1 !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-icon-seek-first::before { content: '«'; font-size: 14px; font-weight: 700; color: #374151; }
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-icon-seek-prev::before  { content: '‹'; font-size: 15px; font-weight: 700; color: #374151; }
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-icon-seek-next::before  { content: '›'; font-size: 15px; font-weight: 700; color: #374151; }
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-icon-seek-end::before   { content: '»'; font-size: 14px; font-weight: 700; color: #374151; }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-paginator-page.ui-state-active {
                 background: #9A1E1E !important;
                 border-color: #9A1E1E !important;
                 color: #FFFFFF !important;
             }
 
-            body.tcemg-subpage-active .ui-dialog {
-                border: 1px solid #E5E7EB !important;
-                border-radius: 12px !important;
-                box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22) !important;
-                overflow: hidden !important;
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator select.ui-paginator-rpp-options {
+                margin: 0 0 0 6px !important;
+                height: 28px !important;
+                min-height: 28px !important;
+                padding: 0 8px !important;
+                border: 1px solid #D1D5DB !important;
+                border-radius: 6px !important;
+                background: #FFFFFF !important;
+                color: #374151 !important;
+                font-size: 12px !important;
             }
 
-            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar {
+            /* Diálogos e Modais de Confirmação (.ui-dialog / .ui-confirm-dialog em body ou dentro de #formulario) */
+            body.tcemg-subpage-active .ui-dialog,
+            body.tcemg-subpage-active #formulario .ui-dialog {
+                background: #FFFFFF !important;
+                border: 1px solid #E5E7EB !important;
+                border-top: 3.5px solid #9A1E1E !important;
+                border-radius: 12px !important;
+                box-shadow: 0 20px 48px rgba(15, 23, 42, 0.24) !important;
+                overflow: hidden !important;
+                padding: 0 !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar.ui-widget-header,
+            body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-titlebar.ui-widget-header,
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar.ui-widget-header.ui-helper-clearfix.ui-corner-top {
                 background: #F8FAFC !important;
+                background-color: #F8FAFC !important;
                 background-image: none !important;
                 border: 0 !important;
                 border-bottom: 1px solid #E5E7EB !important;
-                border-top: 3px solid #9A1E1E !important;
+                border-radius: 0 !important;
                 color: #111827 !important;
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 13.5px !important;
                 font-weight: 700 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                line-height: 1.35 !important;
+                padding: 11px 16px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 10px !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar .ui-dialog-title {
+                color: #111827 !important;
+                font-size: 13.5px !important;
+                font-weight: 700 !important;
+                float: none !important;
+                margin: 0 !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close {
+                float: none !important;
+                position: static !important;
+                margin: 0 0 0 auto !important;
+                width: 26px !important;
+                height: 26px !important;
+                border-radius: 6px !important;
+                background: transparent !important;
+                border: 1px solid transparent !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                padding: 0 !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close:hover {
+                background: #EEF2F6 !important;
+                border-color: #E5E7EB !important;
+            }
+
+            body.tcemg-subpage-active .ui-confirm-dialog .ui-dialog-titlebar:not(:has(.ui-dialog-title:not(:empty))):not(:has(.ui-dialog-titlebar-close)) {
+                display: none !important;
+            }
+
+            /* Se a pergunta do confirmDialog está no titlebar e o content não tem mensagem, remove espaço vazio */
+            body.tcemg-subpage-active .ui-confirm-dialog:has(.ui-confirm-dialog-message:empty) .ui-dialog-titlebar {
+                padding: 16px 20px !important;
+                background: #FFFFFF !important;
+                border-bottom: 0 !important;
+                justify-content: center !important;
+                text-align: center !important;
+            }
+
+            body.tcemg-subpage-active .ui-confirm-dialog .ui-dialog-content:has(.ui-confirm-dialog-message:empty) {
+                display: none !important;
+            }
+
+            /* Mensagens de erro/aviso PrimeFaces (ex.: CEP Inválido) alinhadas ao visual do dashboard */
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-messages-error,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-messages-warn,
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-messages-info {
+                border-radius: 10px !important;
                 padding: 10px 14px !important;
+                margin: 0 0 14px 0 !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 12.5px !important;
+            }
+
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-messages-error {
+                background: #FEF2F2 !important;
+                border: 1px solid #FCA5A5 !important;
+                color: #991B1B !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-content,
+            body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-content {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                color: #1F2937 !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 13.5px !important;
+                line-height: 1.5 !important;
+                padding: 18px 20px !important;
+                box-sizing: border-box !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog .ui-dialog-buttonpane,
+            body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-buttonpane {
+                background: #F9FAFB !important;
+                background-image: none !important;
+                border: 0 !important;
+                border-top: 1px solid #E5E7EB !important;
+                margin: 0 !important;
+                padding: 12px 18px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 10px !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only),
+            body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only),
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only) {
+                background: #9A1E1E !important;
+                background-color: #9A1E1E !important;
+                background-image: none !important;
+                border: 1px solid #9A1E1E !important;
+                border-radius: 8px !important;
+                color: #FFFFFF !important;
+                font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+                font-size: 12.5px !important;
+                font-weight: 600 !important;
+                min-width: 82px !important;
+                min-height: 34px !important;
+                padding: 0 16px !important;
+                margin: 0 4px !important;
+                box-shadow: 0 1px 2px rgba(154, 30, 30, 0.18) !important;
+                text-shadow: none !important;
+                transition: background 0.15s ease, border-color 0.15s ease !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only):hover,
+            body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):hover,
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only):hover {
+                background: #7A1515 !important;
+                background-color: #7A1515 !important;
+                border-color: #7A1515 !important;
+                color: #FFFFFF !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only) .ui-button-text,
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only) .ui-button-text {
+                color: inherit !important;
+                padding: 6px 2px !important;
+                text-shadow: none !important;
+            }
+
+            /* Botão secundário (Não / Cancelar) nos modais de confirmação */
+            body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+            body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-confirmdialog-no,
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type) {
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                border: 1px solid #D1D5DB !important;
+                color: #374151 !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+            }
+
+            body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type):hover,
+            body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type):hover,
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-confirmdialog-no:hover,
+            body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type):hover {
+                background: #F3F4F6 !important;
+                background-color: #F3F4F6 !important;
+                border-color: #9CA3AF !important;
+                color: #111827 !important;
+            }
+
+            /* Ocultação segura da ficha legada: só oculta quando o Perfil Slim estiver efetivamente presente no cabeçalho */
+            body.tcemg-subpage-active #formulario\\:divCabecalho:has(#${SLIM_ID}) .divPrincipalFicha:not(.tcemg-keep-orig),
+            body.tcemg-subpage-active #formulario\\:divCabecalho:has(#${SLIM_ID}) fieldset.fieldsetFicha:not(.tcemg-keep-orig) {
+                display: none !important;
             }
 
             @media (max-width: 720px) {
+                body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario {
+                    float: none !important;
+                    width: 100% !important;
+                    margin-right: 0 !important;
+                }
+
                 body.tcemg-subpage-active .page-content {
                     width: 100% !important;
                     min-width: 0 !important;
@@ -9475,6 +10041,9 @@
         headerInner.appendChild(btn);
     }
 
+    let slimObserver = null;
+    let slimReaplicando = false;
+
     function montarPerfilSlimSubpagina() {
         const cabecalhoEl = document.getElementById('formulario:divCabecalho');
         if (!cabecalhoEl) return;
@@ -9491,6 +10060,15 @@
         const temControles = Boolean(
             fichaWrap.querySelector('select, input:not([type="hidden"]), textarea')
         );
+
+        if (cabecalhoEl.querySelector(`#${SLIM_ID}`)) {
+            if (!temControles) {
+                fichaWrap.classList.add('tcemg-ficha-hidden');
+            } else {
+                fichaWrap.classList.add('tcemg-keep-orig');
+            }
+            return;
+        }
 
         const blocosVaziosCabecalho = Array.from(
             cabecalhoEl.querySelectorAll('.divPrincipalFicha')
@@ -9532,6 +10110,8 @@
         if (!temControles) {
             fichaWrap.classList.add('tcemg-ficha-hidden');
             blocosVaziosCabecalho.forEach((el) => el.classList.add('tcemg-ficha-hidden'));
+        } else {
+            fichaWrap.classList.add('tcemg-keep-orig');
         }
 
         const slimEl = document.createElement('section');
@@ -9621,6 +10201,73 @@
             slimEl.querySelector('#tc-slim-avatar'),
             perfil.nome
         );
+    }
+
+    function iniciarObservadorSlimSubpagina() {
+        if (slimObserver || !document.documentElement) return;
+
+        const sincronizarSubpaginaPosAjax = () => {
+            if (slimReaplicando || ehPaginaLogin()) return;
+            slimReaplicando = true;
+            try {
+                if (document.body) {
+                    if (!document.body.classList.contains('tcemg-subpage-active')) {
+                        document.body.classList.add('tcemg-subpage-active');
+                    }
+                    if (!document.body.classList.contains('tcemg-shell-active')) {
+                        document.body.classList.add('tcemg-shell-active');
+                    }
+                    const recolhida = Storage.getBoolean(CONFIG.storageKeys.sidebarCollapsed, false);
+                    if (document.body.classList.contains('tcemg-sidebar-collapsed') !== recolhida) {
+                        PortalShell.aplicarEstadoDesktop(recolhida);
+                    }
+                }
+                if (!document.getElementById(NAV_HOME_ID)) {
+                    montarBotaoInicioHeader();
+                }
+                if (!document.getElementById(NAV_BELL_ID)) {
+                    NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
+                }
+                const cab = document.getElementById('formulario:divCabecalho');
+                if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
+                    montarPerfilSlimSubpagina();
+                }
+            } finally {
+                slimReaplicando = false;
+            }
+        };
+
+        // Observa documentElement para resistir até a PrimeFaces update="@form" e update="@all" (ViewRoot)
+        slimObserver = new MutationObserver((mutations) => {
+            if (slimReaplicando) return;
+            const relevante = mutations.some((m) => {
+                const t = m.target;
+                if (!t) return false;
+                if (t === document.body && m.type === 'attributes') {
+                    return (
+                        !document.body.classList.contains('tcemg-subpage-active') ||
+                        !document.body.classList.contains('tcemg-shell-active')
+                    );
+                }
+                if (t.nodeType === 1 && t.closest) {
+                    if (t.closest(`#${SLIM_ID}`) || t.closest(`#${FREQ_ANUAL_ID}`) || t.closest(`#${NOTIF_CENTER_ID}`) || t.closest(`#${ORG_MODAL_ID}`)) {
+                        return false;
+                    }
+                }
+                return m.type === 'childList';
+            });
+            if (!relevante) return;
+
+            // Executa sincronamente na microtask do MutationObserver (antes do navegador pintar o frame)
+            sincronizarSubpaginaPosAjax();
+        });
+
+        slimObserver.observe(document.documentElement, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class']
+        });
     }
 
     /* =========================================================================
@@ -9841,6 +10488,16 @@
                     border-radius: 9px !important;
                     font-size: 12.5px !important;
                     margin-bottom: 14px !important;
+                }
+
+                body.tcemg-login-active .ui-widget-overlay {
+                    background: rgba(15, 23, 42, 0.52) !important;
+                    background-color: rgba(15, 23, 42, 0.52) !important;
+                    background-image: none !important;
+                    opacity: 1 !important;
+                    filter: none !important;
+                    backdrop-filter: blur(2.5px) !important;
+                    -webkit-backdrop-filter: blur(2.5px) !important;
                 }
 
                 body.tcemg-login-active iframe[src*="rodapePadrao"] {
@@ -10974,6 +11631,7 @@
 
             // Re-renderiza automaticamente se o servidor trocar o ano e clicar em "Gerar" via AJAX PrimeFaces
             const alvo =
+                document.querySelector('.page-content') ||
                 document.getElementById('formulario:divConteudo') ||
                 document.getElementById('formulario');
             if (!alvo || FrequenciaAnual.observer) return;
@@ -11032,6 +11690,7 @@
                 montarBotaoInicioHeader();
                 NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
                 montarPerfilSlimSubpagina();
+                iniciarObservadorSlimSubpagina();
                 FrequenciaAnual.iniciarSeAplicavel();
             }
         } finally {
