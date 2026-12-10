@@ -7,6 +7,8 @@
     ========================================================================= */
 
     const ROOT_ID = 'tcemg-dash-root';
+    const APP_VERSION = '1.15.0';
+    const CHANGELOG_URL = 'https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg/blob/main/CHANGELOG.md';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
     const NAV_SIDEBAR_TOGGLE_ID = 'tcemg-nav-sidebar-toggle';
@@ -384,6 +386,7 @@
             notifCenterItems: 'tcemg_dash_notif_center_v1',
             dataExercicio: 'tcemg_dash_data_exercicio_v1',
             calendarioAnualCache: 'tcemg_dash_calendario_anual_v1',
+            calendarioAberto: 'tcemg_dash_calendario_aberto_v1',
             sidebarCollapsed: 'tcemg_dash_sidebar_collapsed_v1'
         }
     };
@@ -484,7 +487,13 @@
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
         contracheque: { loading: true, error: null, data: null },
-        calendario: { loading: true, error: null, anos: {}, aberto: false, mesVisivel: null },
+        calendario: {
+            loading: true,
+            error: null,
+            anos: {},
+            aberto: Storage.getBoolean(CONFIG.storageKeys.calendarioAberto, false),
+            mesVisivel: null
+        },
         ultimaAtualizacao: null,
         timerId: null,
         timerMode: null, // 'fast' (1s) | 'slow' (15s) | null
@@ -496,6 +505,15 @@
     /* =========================================================================
        3. UTILITÁRIOS PUROS
     ========================================================================= */
+
+    function obterVersaoExibida() {
+        return (
+            (RuntimeBridge.isExtension &&
+                typeof chrome !== 'undefined' &&
+                chrome.runtime?.getManifest?.()?.version) ||
+            APP_VERSION
+        );
+    }
 
     const Utils = {
         pad(n) {
@@ -7040,6 +7058,35 @@
                 padding: 0 4px;
             }
 
+            #${ROOT_ID} .tc-footer-version-link {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                color: inherit;
+                text-decoration: none;
+                border-radius: 5px;
+                padding: 2px 4px;
+                margin: -2px -4px;
+                transition: color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-footer-version-link svg {
+                width: 11px;
+                height: 11px;
+                opacity: 0.7;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-footer-version-link:hover {
+                color: var(--tc-primary);
+                text-decoration: underline;
+                text-underline-offset: 2px;
+            }
+
+            #${ROOT_ID} .tc-footer-version-link:hover svg {
+                opacity: 1;
+            }
+
             body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
             .tcemg-ficha-hidden {
                 display: none !important;
@@ -8126,7 +8173,9 @@
             <section class="tc-cal-strip" id="tc-home-cal-strip" aria-label="Calendário e próximos eventos"></section>
             <div class="tc-footer-status">
                 <span id="tc-last-updated">Carregando indicadores do portal...</span>
-                <span>${RuntimeBridge.isExtension ? 'Extensão Edge' : 'Dashboard Portal do Servidor'} · v1.15</span>
+                <a class="tc-footer-version-link" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer" title="Ver novidades e histórico de versões (Changelog)">
+                    <span>Dashboard Portal do Servidor TCEMG · v${Utils.escapeHtml(obterVersaoExibida())}</span>${Icons.external}
+                </a>
             </div>
         `;
 
@@ -8700,6 +8749,7 @@
 
             if (event.target.closest('#tc-home-cal-toggle')) {
                 state.calendario.aberto = !state.calendario.aberto;
+                Storage.set(CONFIG.storageKeys.calendarioAberto, state.calendario.aberto);
                 aplicarEstadoStripCalendario();
                 return;
             }
@@ -8893,10 +8943,10 @@
             }
 
             /* --- Skin leve e não-destrutiva para subpáginas legadas PrimeFaces 4 --- */
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao),
-            body.tcemg-subpage-active #formulario > .ui-panel:not(.botoes_acao),
-            body.tcemg-subpage-active #formulario\\:divConteudo fieldset.ui-fieldset,
-            body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha) {
+            body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden),
+            body.tcemg-subpage-active #formulario > .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden),
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset.ui-fieldset:not(.tcemg-ficha-hidden),
+            body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha):not(.tcemg-ficha-hidden) {
                 background: #FFFFFF !important;
                 border: 1px solid #E5E7EB !important;
                 border-radius: 11px !important;
@@ -8905,6 +8955,12 @@
                 margin-bottom: 14px !important;
                 box-sizing: border-box !important;
                 display: flow-root !important;
+            }
+
+            /* Garante que elementos ocultos pelo plugin (ex.: fieldset Pesquisa da Frequência Anual) nunca reapareçam */
+            body.tcemg-subpage-active #formulario .tcemg-ficha-hidden,
+            body.tcemg-subpage-active #formulario\\:divConteudo .tcemg-ficha-hidden {
+                display: none !important;
             }
 
             body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha) > .ui-fieldset-content,
@@ -8931,7 +8987,7 @@
 
             /* Sub-painéis aninhados dentro de fieldset ou outro .ui-panel (ex.: seções de Dados Pessoais/Endereço e wrappers AJAX de CEP/Telefone):
                permanecem transparentes, sem card duplicado e com flow-root para limpar floats de .campoFormulario */
-            body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao) {
+            body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden) {
                 background: transparent !important;
                 background-image: none !important;
                 border: 0 !important;
@@ -9120,8 +9176,8 @@
                 outline: none !important;
             }
 
-            /* Autocomplete PrimeFaces (.ui-autocomplete.campoComponente) alinhado sem sobreposição da seta */
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente {
+            /* Autocomplete PrimeFaces (.ui-autocomplete.campoComponente) em formulários legados (exclui o seletor de ano da Frequência Anual) */
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente {
                 position: relative !important;
                 display: inline-flex !important;
                 align-items: center !important;
@@ -9129,17 +9185,17 @@
                 vertical-align: top !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente .ui-autocomplete-input {
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente .ui-autocomplete-input {
                 width: 100% !important;
                 padding-right: 34px !important;
                 border-radius: 8px !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente .ui-autocomplete-input:is(:disabled, .ui-state-disabled) {
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente .ui-autocomplete-input:is(:disabled, .ui-state-disabled) {
                 padding-right: 10px !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only {
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente > button.ui-button-icon-only {
                 position: absolute !important;
                 right: 3px !important;
                 top: 50% !important;
@@ -9159,11 +9215,11 @@
                 justify-content: center !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only:hover {
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente > button.ui-button-icon-only:hover {
                 background: #E5E7EB !important;
             }
 
-            body.tcemg-subpage-active #formulario\\:divConteudo .ui-autocomplete.campoComponente > button.ui-button-icon-only .ui-button-icon-primary {
+            body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente > button.ui-button-icon-only .ui-button-icon-primary {
                 position: static !important;
                 margin: 0 !important;
             }
@@ -10485,6 +10541,52 @@
                     -webkit-backdrop-filter: blur(2.5px) !important;
                 }
 
+                body.tcemg-login-active .tcemg-login-footer {
+                    width: 100% !important;
+                    max-width: 420px !important;
+                    margin: 14px auto 8px auto !important;
+                    padding: 0 12px !important;
+                    text-align: center !important;
+                    box-sizing: border-box !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer a {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 4px !important;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                    font-size: 11.5px !important;
+                    font-weight: 500 !important;
+                    color: #6B7280 !important;
+                    text-decoration: none !important;
+                    padding: 4px 8px !important;
+                    border-radius: 6px !important;
+                    transition: color 0.15s ease !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer a svg {
+                    width: 11px !important;
+                    height: 11px !important;
+                    opacity: 0.72 !important;
+                    flex-shrink: 0 !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer a:hover {
+                    color: #9A1E1E !important;
+                    text-decoration: underline !important;
+                    text-underline-offset: 2px !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer a:hover svg {
+                    opacity: 1 !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer a:focus-visible {
+                    outline: 2px solid #9A1E1E !important;
+                    outline-offset: 2px !important;
+                }
+
                 body.tcemg-login-active iframe[src*="rodapePadrao"] {
                     display: block !important;
                     max-width: 100% !important;
@@ -10533,6 +10635,24 @@
                 div.classList.add('tcemg-login-browser-note');
             }
         });
+
+        // Rodapé clicável discreto exibindo a versão atual antes mesmo do login
+        if (!document.getElementById('tcemg-login-footer')) {
+            const footerEl = document.createElement('div');
+            footerEl.id = 'tcemg-login-footer';
+            footerEl.className = 'tcemg-login-footer';
+            footerEl.innerHTML = `
+                <a href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer" title="Ver novidades e histórico de versões (Changelog)">
+                    <span>Dashboard Portal do Servidor TCEMG · v${Utils.escapeHtml(obterVersaoExibida())}</span>${Icons.external}
+                </a>
+            `;
+            const boxPrincipal = document.querySelector('.box_principal');
+            if (boxPrincipal) {
+                boxPrincipal.after(footerEl);
+            } else {
+                document.body.appendChild(footerEl);
+            }
+        }
     }
 
     /* =========================================================================
@@ -10935,7 +11055,9 @@
                     color: #6B7280;
                 }
 
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete,
                 #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete {
+                    position: static !important;
                     display: inline-flex !important;
                     align-items: stretch !important;
                     width: auto !important;
@@ -10944,6 +11066,7 @@
                     vertical-align: middle !important;
                 }
 
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input,
                 body.tcemg-subpage-active #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input {
                     width: 68px !important;
                     height: 30px !important;
@@ -10967,8 +11090,14 @@
                     outline: none !important;
                 }
 
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button,
                 #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button {
+                    position: relative !important;
+                    right: auto !important;
+                    top: auto !important;
+                    transform: none !important;
                     height: 30px !important;
+                    min-height: 30px !important;
                     width: 28px !important;
                     min-width: 28px !important;
                     margin: 0 !important;
@@ -10978,10 +11107,13 @@
                     border: 1px solid #CBD5E1 !important;
                     border-radius: 0 7px 7px 0 !important;
                     box-shadow: none !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
                     cursor: pointer !important;
-                    position: relative !important;
                 }
 
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button:hover,
                 #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button:hover {
                     background: #FDF2F2 !important;
                     border-color: #9A1E1E !important;

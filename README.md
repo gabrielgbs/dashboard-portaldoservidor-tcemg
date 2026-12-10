@@ -21,10 +21,15 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
 
 ## Instalação via Tampermonkey (Edge Desktop, Edge Android e Safari iOS)
 
-1. Baixe o arquivo `dashboard-portal-tcemg.user.js`.
-2. Abra o painel do **Tampermonkey** e acesse a aba **Utilitários** (*Utilities*).
-3. Na opção **Importar do arquivo** (*Import from file*), clique em **Escolher arquivo** (*Choose File*) e selecione o `dashboard-portal-tcemg.user.js` baixado.
-4. Confirme a instalação e acesse o Portal do Servidor (`https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf`).
+1. Abra o painel do **Tampermonkey** e acesse a aba **Utilitários** (*Utilities*).
+2. Em **Instalar a partir da URL** (*Install from URL*), cole a URL raw oficial do script:
+   `https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js`
+   *(ou clique diretamente nesse link no navegador com o Tampermonkey ativo para abrir a tela de instalação em 1 clique).*
+3. Clique em **Instalar** e confirme.
+4. Para receber novas versões automaticamente:
+   - Na aba **Scripts instalados**, abra o script **Dashboard Portal do Servidor TCEMG** → aba **Configurações** (*Settings*) → em **Atualizações**, deixe marcada a opção **Verificar atualizações** (*Check for updates*, já configurada automaticamente via `@updateURL`/`@downloadURL`).
+   - No painel geral do Tampermonkey → aba **Configurações** (*Settings*) → **Atualizações de Scripts**, mantenha o intervalo de verificação automática ativo (ex.: *Diariamente*).
+5. Acesse o Portal do Servidor (`https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf`).
 
 > **Dica (Foto do Microsoft 365 no Edge Android):** se a foto corporativa do O365 ainda não aparecer no celular, abra `https://tcemggovbr-my.sharepoint.com` uma única vez no Edge Android para gravar o cookie de sessão SSO — depois disso ela fica salva permanentemente em cache local (*Stale-While-Revalidate*), sem regredir para a foto do SIGESP mesmo quando a sessão do SharePoint expirar.
 

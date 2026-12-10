@@ -17,12 +17,13 @@ const version = manifest.version;
 const header = fs.readFileSync(path.join(srcDir, 'userscript-header.txt'), 'utf8').trimEnd();
 const core = fs.readFileSync(path.join(srcDir, 'dashboard-core.js'), 'utf8').trimStart();
 
-// Garante sincronia de versão no cabeçalho do userscript
+// Garante sincronia de versão no cabeçalho do userscript e na constante APP_VERSION do core
 const syncedHeader = header.replace(/^(\/\/\s*@version\s+).+$/m, `$1${version}`);
+const syncedCore = core.replace(/^(\s*const APP_VERSION = ')[^']+(';)/m, `$1${version}$2`);
 
 // 1. Gera o userscript autocontido na raiz
 const userscriptOut = path.join(root, 'dashboard-portal-tcemg.user.js');
-fs.writeFileSync(userscriptOut, `${syncedHeader}\n\n${core}`, 'utf8');
+fs.writeFileSync(userscriptOut, `${syncedHeader}\n\n${syncedCore}`, 'utf8');
 
 // 2. Monta a pasta dist/edge-extension/ (pronta para "Carregar sem pacote" no Edge)
 fs.rmSync(extOutDir, { recursive: true, force: true });
@@ -30,7 +31,7 @@ fs.mkdirSync(extIconsOutDir, { recursive: true });
 
 fs.copyFileSync(manifestPath, path.join(extOutDir, 'manifest.json'));
 fs.copyFileSync(path.join(extSrcDir, 'background.js'), path.join(extOutDir, 'background.js'));
-fs.writeFileSync(path.join(extOutDir, 'content.js'), core, 'utf8');
+fs.writeFileSync(path.join(extOutDir, 'content.js'), syncedCore, 'utf8');
 
 for (const size of [16, 32, 48, 128]) {
   const srcIcon = path.join(iconsSrcDir, `icon-${size}.png`);

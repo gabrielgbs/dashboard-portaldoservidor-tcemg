@@ -4,6 +4,20 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.15.1] - 2026-12-10
+
+### Adicionado
+- **Rodapé clicável com marca unificada, versão sincronizada e link para o Changelog (Home e Tela de Login):**
+  - Substitui `"Extensão Edge"` por **`Dashboard Portal do Servidor TCEMG · vX.Y.Z ↗`** (inteiro clicável, abrindo o `CHANGELOG.md` completo no GitHub em nova aba), visível tanto na tela inicial (Home) quanto abaixo do card de **Login** (permitindo conferir a versão instalada antes mesmo de autenticar).
+  - `scripts/build.cjs` agora sincroniza automaticamente `APP_VERSION` no `content.js` e no `dashboard-portal-tcemg.user.js` a partir de `src/extension/manifest.json` (além da leitura dinâmica via `chrome.runtime.getManifest().version` no modo extensão).
+- **Persistência do strip de calendário na Home:** salva em `localStorage` (`tcemg_dash_calendario_aberto_v1`) se o usuário deixou a gaveta de eventos do calendário expandida ou contraída, restaurando a preferência nas próximas visitas.
+- **Auto-atualização nativa no Tampermonkey (`@updateURL` / `@downloadURL`):** adicionados os metadados de atualização apontando para a URL raw oficial em `main` e atualizado o `README.md` com o passo a passo de instalação por URL + atualização automática.
+
+### Corrigido
+- **Regressão na *Frequência Anual* (`pesquisarFrequenciaAnual.jsf`):**
+  - Restaurada a ocultação do `<fieldset>` vazio **Pesquisa / Ano** acima do calendário (`display: flow-root !important` da `v1.15.0` estava sobrepondo `.tcemg-ficha-hidden`).
+  - Restaurado o alinhamento e a largura do seletor de ano **`ANO [2026][▾]`** (isolada a regra genérica `.ui-autocomplete.campoComponente` com `:not(.tc-cal-year-box)` e reforçada a especificidade de `#tcemg-freq-anual-root`, evitando que a seta sobrepusesse os dois últimos dígitos do ano).
+
 ## [1.15.0] - 2026-12-09
 
 ### Adicionado

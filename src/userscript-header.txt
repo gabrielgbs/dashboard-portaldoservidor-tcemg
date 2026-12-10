@@ -10,5 +10,7 @@
 // @connect      tcemggovbr-my.sharepoint.com
 // @connect      tcemggovbr.sharepoint.com
 // @connect      sisorg.tce.mg.gov.br
+// @updateURL    https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
+// @downloadURL  https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
 // @run-at       document-start
 // ==/UserScript==
