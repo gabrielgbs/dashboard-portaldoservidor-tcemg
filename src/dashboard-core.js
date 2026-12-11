@@ -1378,6 +1378,47 @@
                     color: var(--tc-brand-text) !important;
                 }
 
+                #${ROOT_ID} .tc-aniversario-slot {
+                    background: var(--tc-surface-alt) !important;
+                    border: 1px solid var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-toggle-label {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-switch-state {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-state {
+                    color: var(--tc-success) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-switch-track {
+                    background: var(--tc-border-strong) !important;
+                    border-color: var(--tc-border-strong) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-track {
+                    background: var(--tc-success) !important;
+                    border-color: var(--tc-success) !important;
+                }
+
+                #${ROOT_ID} .tc-aniv-switch-thumb {
+                    background: #FFFFFF !important;
+                }
+
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-thumb {
+                    background: #090D16 !important;
+                }
+
+                body.tcemg-aniv-auto-picking .ui-autocomplete-panel,
+                body.tcemg-aniv-auto-picking .ui-selectonemenu-panel {
+                    opacity: 0 !important;
+                }
+
                 /* Subpáginas: Perfil Slim */
                 #${SLIM_ID} {
                     background: var(--tc-surface) !important;
@@ -8212,45 +8253,116 @@
             }
 
             #${ROOT_ID} .tc-aniversario-slot {
-                padding: 12px 14px;
-                background: var(--tc-bg);
-                border: 1px dashed var(--tc-border-strong);
+                padding: 11px 14px;
+                background: var(--tc-surface-alt, #F9FAFB);
+                border: 1px solid var(--tc-border);
                 border-radius: 10px;
                 font-size: 12.5px;
                 color: var(--tc-text-secondary);
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                flex-wrap: wrap;
+                position: relative;
             }
 
             #${ROOT_ID} .tc-aniversario-slot.is-empty {
                 display: none !important;
             }
 
-            #${ROOT_ID} .tc-aniversario-slot .divSeparadorFicha {
-                display: none !important;
+            #${ROOT_ID} .tc-aniv-native-host {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 1px !important;
+                height: 1px !important;
+                overflow: hidden !important;
+                opacity: 0 !important;
             }
 
-            #${ROOT_ID} .tc-aniversario-slot label,
-            #${ROOT_ID} .tc-aniversario-slot .ui-outputlabel {
-                font-family: inherit !important;
-                font-size: 12.5px !important;
-                font-weight: 600 !important;
-                color: var(--tc-text-secondary) !important;
-                margin: 0 !important;
+            #${ROOT_ID} .tc-aniv-toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px 16px;
+                width: 100%;
+                flex-wrap: wrap;
             }
 
-            #${ROOT_ID} .tc-aniversario-slot select {
-                font-family: inherit;
+            #${ROOT_ID} .tc-aniv-toggle-label {
                 font-size: 12.5px;
                 font-weight: 600;
-                color: var(--tc-text);
-                background: var(--tc-surface);
-                border: 1px solid var(--tc-border-strong);
-                border-radius: 7px;
-                padding: 5px 10px;
+                color: var(--tc-text-secondary);
+                line-height: 1.35;
+                flex: 1 1 200px;
+            }
+
+            #${ROOT_ID} .tc-aniv-switch {
+                display: inline-flex;
+                align-items: center;
+                gap: 9px;
+                padding: 3px 2px;
+                margin: 0 !important;
+                border: 0;
+                background: transparent;
+                font-family: inherit;
+                cursor: pointer;
+                flex-shrink: 0;
+                user-select: none;
+                transition: opacity 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-aniv-switch.is-busy {
+                opacity: 0.6;
+                cursor: wait;
+            }
+
+            #${ROOT_ID} .tc-aniv-switch-state {
+                font-size: 12px;
+                font-weight: 700;
+                min-width: 28px;
+                text-align: right;
+                color: var(--tc-text-muted);
+                transition: color 0.18s ease;
+            }
+
+            #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-state {
+                color: var(--tc-success);
+            }
+
+            #${ROOT_ID} .tc-aniv-switch-track {
+                position: relative;
+                width: 42px;
+                height: 24px;
+                border-radius: 999px;
+                background: var(--tc-border-strong, #CBD5E1);
+                border: 1px solid var(--tc-border-strong, #CBD5E1);
+                display: inline-flex;
+                align-items: center;
+                padding: 2px;
+                transition: background 0.2s ease, border-color 0.2s ease;
+            }
+
+            #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-track {
+                background: var(--tc-success, #15803D);
+                border-color: var(--tc-success, #15803D);
+            }
+
+            #${ROOT_ID} .tc-aniv-switch-thumb {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+                transform: translateX(0);
+                transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            #${ROOT_ID} .tc-aniv-switch.is-on .tc-aniv-switch-thumb {
+                transform: translateX(18px);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #${ROOT_ID} .tc-aniv-switch-track,
+                #${ROOT_ID} .tc-aniv-switch-thumb {
+                    transition: none !important;
+                }
             }
 
             #${ROOT_ID} .tc-profile {
@@ -10018,7 +10130,8 @@
             }
 
             .tc-aniversario-slot .ui-selectonemenu {
-                margin-top: 6px !important;
+                margin-top: 0 !important;
+                min-width: 130px !important;
                 max-width: 100% !important;
             }
 
@@ -10183,50 +10296,539 @@
         btnEl.setAttribute('title', novoVisivel ? 'Ocultar CPF' : 'Mostrar CPF');
     }
 
-    function moverControleAniversario(panelOriginal, destinoRoot) {
-        if (!panelOriginal || !destinoRoot) return;
-        const slot = destinoRoot.querySelector('#tc-aniversario-slot');
-        if (!slot) return;
+    function lerEstadoControleAniversario(widgetEl) {
+        if (!widgetEl) return true;
+        if (widgetEl.classList.contains('ui-autocomplete')) {
+            const inp = widgetEl.querySelector('input.ui-autocomplete-input, input[type="text"]');
+            const txt = (inp?.value || '').trim();
+            if (/^n[ãa]o$/i.test(txt)) return false;
+            if (/^sim$/i.test(txt)) return true;
+            const h = widgetEl.querySelector('input[type="hidden"]');
+            if (h && /^(n|false|0)$/i.test(String(h.value || '').trim())) return false;
+            return true;
+        }
+        if (widgetEl.classList.contains('ui-selectonemenu')) {
+            const sel = widgetEl.querySelector('select');
+            if (sel && sel.selectedOptions && sel.selectedOptions[0]) {
+                const txt = (sel.selectedOptions[0].textContent || '').trim();
+                if (/^n[ãa]o$/i.test(txt)) return false;
+                if (/^sim$/i.test(txt)) return true;
+            }
+            const lbl = widgetEl.querySelector('.ui-selectonemenu-label');
+            const lblTxt = (lbl?.textContent || '').trim();
+            return !/^n[ãa]o$/i.test(lblTxt);
+        }
+        if (widgetEl.tagName === 'SELECT') {
+            const opt = widgetEl.selectedOptions && widgetEl.selectedOptions[0];
+            const txt = (opt?.textContent || '').trim();
+            if (/^n[ãa]o$/i.test(txt)) return false;
+            if (/^sim$/i.test(txt)) return true;
+            return !/^(n|false|0)$/i.test(String(widgetEl.value || '').trim());
+        }
+        return true;
+    }
 
-        const content = panelOriginal.querySelector('.ui-panel-content') || panelOriginal;
-        const dadosFicha = content.querySelector('.dadosFicha');
-        const fichaRow =
-            dadosFicha?.closest('.row') ||
-            content.querySelector('.divPrincipalFicha');
+    function acionarItemPrimeFaces(el) {
+        if (!el) return;
+        try {
+            const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 10, top: 10, width: 20, height: 20 };
+            const cx = Math.round(rect.left + Math.max(2, rect.width / 2));
+            const cy = Math.round(rect.top + Math.max(2, rect.height / 2));
+            // Sem `view: window` (no Tampermonkey com @grant, `window` é Proxy e lança TypeError em MouseEvent)
+            // e sem `mousedown` em (0,0) (no PrimeFaces 4, body.mousedown fora do painel fecha o autocomplete).
+            el.dispatchEvent(
+                new MouseEvent('mouseover', { bubbles: true, cancelable: true, clientX: cx, clientY: cy })
+            );
+        } catch (_) {
+            // Segue direto para o click nativo
+        }
+        el.click();
+    }
 
-        let blocoAniversario = Array.from(content.children).find(
-            (el) =>
-                el !== fichaRow &&
-                (!dadosFicha || !el.contains(dadosFicha)) &&
-                (/anivers[áa]rio/i.test(el.textContent || '') ||
-                    Boolean(el.querySelector('.ui-selectonemenu, select')))
-        );
+    async function salvarAniversarioViaAjaxDireto(widgetEl, ativar) {
+        try {
+            const widgetId = widgetEl?.id;
+            const form = widgetEl?.closest('form') || document.getElementById('formulario');
+            if (!widgetId || !form) return false;
 
-        if (!blocoAniversario) {
-            const selectEl = content.querySelector('.ui-selectonemenu, select');
-            if (selectEl && (!dadosFicha || !dadosFicha.contains(selectEl))) {
-                let cand = selectEl.parentElement;
-                while (cand && cand !== content && (!dadosFicha || !cand.contains(dadosFicha))) {
-                    if (/anivers[áa]rio/i.test(cand.textContent || '')) {
-                        blocoAniversario = cand;
-                        break;
-                    }
-                    cand = cand.parentElement;
+            const vsInput = form.querySelector('input[name="javax.faces.ViewState"]');
+            const viewState = vsInput?.value;
+            if (!viewState) return false;
+
+            const code = ativar ? 'S' : 'N';
+            const label = ativar ? 'Sim' : 'Não';
+            const formName = form.getAttribute('name') || form.id || 'formulario';
+
+            const params = new URLSearchParams();
+            params.set('javax.faces.partial.ajax', 'true');
+            params.set('javax.faces.source', widgetId);
+            params.set('javax.faces.partial.execute', widgetId);
+            params.set('javax.faces.behavior.event', 'itemSelect');
+            params.set('javax.faces.partial.event', 'itemSelect');
+            params.set(`${widgetId}_itemSelect`, code);
+            params.set(formName, formName);
+            params.set(`${widgetId}_input`, label);
+            params.set(`${widgetId}_hinput`, code);
+            params.set('javax.faces.ViewState', viewState);
+
+            const url = form.getAttribute('action') || window.location.pathname;
+            const resp = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'Faces-Request': 'partial/ajax',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: params.toString()
+            });
+            if (!resp.ok) return false;
+
+            const xmlText = await resp.text();
+            const novoVsMatch = xmlText.match(
+                /javax\.faces\.ViewState[^"]*"><!\[CDATA\[([^\]]+)\]\]>/i
+            );
+            if (novoVsMatch && novoVsMatch[1]) {
+                form.querySelectorAll('input[name="javax.faces.ViewState"]').forEach((inp) => {
+                    inp.value = novoVsMatch[1];
+                });
+            }
+
+            const inp = widgetEl.querySelector('input.ui-autocomplete-input, input[type="text"]');
+            const hinp = widgetEl.querySelector('input[type="hidden"]');
+            if (inp) inp.value = label;
+            if (hinp) hinp.value = code;
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function aplicarValorControleAniversario(widgetEl, ativar) {
+        return new Promise((resolve) => {
+            if (!widgetEl) {
+                resolve(false);
+                return;
+            }
+            const alvoRegex = ativar ? /^sim$/i : /^n[ãa]o$/i;
+            const alvoCode = ativar ? 'S' : 'N';
+            const textoItem = (i) =>
+                String(
+                    i.getAttribute('data-item-label') ||
+                        i.getAttribute('data-label') ||
+                        i.textContent ||
+                        ''
+                ).trim();
+            const itemCombina = (i) => {
+                const v = String(i.getAttribute('data-item-value') || '').trim().toUpperCase();
+                if (v === 'S' || v === 'N') return v === alvoCode;
+                return alvoRegex.test(textoItem(i));
+            };
+
+            // Caso 1: <select> nativo (ex.: preview offline)
+            if (widgetEl.tagName === 'SELECT') {
+                const opts = Array.from(widgetEl.options || []);
+                const alvoOpt =
+                    opts.find((o) => alvoRegex.test((o.textContent || '').trim())) ||
+                    opts.find((o) =>
+                        ativar ? /^(s|sim|true|1)$/i.test(o.value) : /^(n|nao|não|false|0)$/i.test(o.value)
+                    );
+                if (alvoOpt) {
+                    widgetEl.value = alvoOpt.value;
+                    widgetEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    widgetEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    resolve(true);
+                    return;
                 }
-                if (
-                    !blocoAniversario &&
-                    selectEl.parentElement &&
-                    (!dadosFicha || !selectEl.parentElement.contains(dadosFicha))
-                ) {
-                    blocoAniversario = selectEl.parentElement;
+                resolve(false);
+                return;
+            }
+
+            // Caso 2: PrimeFaces AutoComplete (p:autoComplete dropdown="true") ou SelectOneMenu
+            const ehAuto = widgetEl.classList.contains('ui-autocomplete');
+            const itemSelector = ehAuto
+                ? '.ui-autocomplete-item, .ui-autocomplete-list-item, li, tr'
+                : '.ui-selectonemenu-item, .ui-selectonemenu-list-item, li';
+            const panelSelector = ehAuto ? '.ui-autocomplete-panel' : '.ui-selectonemenu-panel';
+            const triggerBtn = ehAuto
+                ? widgetEl.querySelector('button.ui-button-icon-only, button.ui-autocomplete-dropdown, button')
+                : widgetEl.querySelector('.ui-selectonemenu-trigger');
+            const autoInput = ehAuto
+                ? widgetEl.querySelector('input.ui-autocomplete-input, input[type="text"]')
+                : null;
+            const valorAnteriorInput = autoInput ? autoInput.value : '';
+
+            const painelPorId = widgetEl.id ? document.getElementById(`${widgetEl.id}_panel`) : null;
+            const painelVisivel = (p) => Boolean(p && window.getComputedStyle(p).display !== 'none');
+
+            const acharItemNoPainel = ({ exigirVisivel = false } = {}) => {
+                const paineis = [];
+                if (painelPorId) paineis.push(painelPorId);
+                document.querySelectorAll(panelSelector).forEach((p) => {
+                    if (!paineis.includes(p)) paineis.push(p);
+                });
+
+                for (const p of paineis) {
+                    if (exigirVisivel && !painelVisivel(p)) continue;
+                    const itens = Array.from(p.querySelectorAll(itemSelector));
+                    if (p === painelPorId) {
+                        const direto = itens.find((i) => itemCombina(i));
+                        if (direto) return direto;
+                    }
+                    const temSim = itens.some(
+                        (i) =>
+                            String(i.getAttribute('data-item-value') || '').toUpperCase() === 'S' ||
+                            /^sim$/i.test(textoItem(i))
+                    );
+                    const temNao = itens.some(
+                        (i) =>
+                            String(i.getAttribute('data-item-value') || '').toUpperCase() === 'N' ||
+                            /^n[ãa]o$/i.test(textoItem(i))
+                    );
+                    if (temSim && temNao) {
+                        const alvo = itens.find((i) => itemCombina(i));
+                        if (alvo) return alvo;
+                    }
+                }
+                return null;
+            };
+
+            document.body.classList.add('tcemg-aniv-auto-picking');
+
+            const finalizar = (sucesso) => {
+                document.body.classList.remove('tcemg-aniv-auto-picking');
+                if (!sucesso && autoInput && !autoInput.value && valorAnteriorInput) {
+                    autoInput.value = valorAnteriorInput;
+                }
+                resolve(sucesso);
+            };
+
+            // SelectOneMenu: tenta clicar direto no item (ou fallback no <select> interno)
+            if (!ehAuto) {
+                const jaExiste = acharItemNoPainel({ exigirVisivel: false });
+                if (jaExiste) {
+                    acionarItemPrimeFaces(jaExiste);
+                    setTimeout(() => {
+                        if (lerEstadoControleAniversario(widgetEl) !== ativar) {
+                            const selInterno = widgetEl.querySelector('select');
+                            if (selInterno) {
+                                const opts = Array.from(selInterno.options || []);
+                                const alvoOpt = opts.find((o) => alvoRegex.test((o.textContent || '').trim()));
+                                if (alvoOpt) {
+                                    selInterno.value = alvoOpt.value;
+                                    selInterno.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                            }
+                        }
+                        finalizar(lerEstadoControleAniversario(widgetEl) === ativar);
+                    }, 150);
+                    return;
                 }
             }
+
+            // AutoComplete: se o painel ainda não está visível, aciona o botão dropdown nativo
+            if (triggerBtn && !(painelPorId && painelVisivel(painelPorId))) {
+                triggerBtn.click();
+            }
+
+            let tentouLimparInput = false;
+            const inicio = Date.now();
+            const timer = setInterval(() => {
+                const alvo = acharItemNoPainel({ exigirVisivel: ehAuto });
+                if (alvo) {
+                    clearInterval(timer);
+                    acionarItemPrimeFaces(alvo);
+                    setTimeout(async () => {
+                        let confirmado = lerEstadoControleAniversario(widgetEl) === ativar;
+                        if (!confirmado && ehAuto) {
+                            confirmado = await salvarAniversarioViaAjaxDireto(widgetEl, ativar);
+                        }
+                        finalizar(confirmado);
+                    }, 180);
+                    return;
+                }
+
+                // Se dropdownMode="current" filtrou pelo valor atual e ocultou a outra opção, limpa e reabre
+                if (
+                    ehAuto &&
+                    !tentouLimparInput &&
+                    autoInput &&
+                    Date.now() - inicio >= 900 &&
+                    painelPorId &&
+                    painelVisivel(painelPorId)
+                ) {
+                    tentouLimparInput = true;
+                    autoInput.value = '';
+                    if (triggerBtn) {
+                        triggerBtn.click();
+                        setTimeout(() => triggerBtn.click(), 80);
+                    }
+                    return;
+                }
+
+                if (Date.now() - inicio >= 3200) {
+                    clearInterval(timer);
+                    if (ehAuto) {
+                        salvarAniversarioViaAjaxDireto(widgetEl, ativar).then(finalizar);
+                    } else {
+                        finalizar(false);
+                    }
+                }
+            }, 60);
+        });
+    }
+
+    function montarToggleAniversario(slotEl) {
+        if (!slotEl) return;
+        const widgetEl = slotEl.querySelector('.ui-autocomplete, .ui-selectonemenu, select');
+        if (!widgetEl) return;
+
+        // Já montado? Apenas sincroniza o estado visual com o controle nativo
+        const existente = slotEl.querySelector('.tc-aniv-switch');
+        if (existente) {
+            const ativo = lerEstadoControleAniversario(widgetEl);
+            existente.classList.toggle('is-on', ativo);
+            existente.setAttribute('aria-checked', String(ativo));
+            const st = existente.querySelector('.tc-aniv-switch-state');
+            if (st) st.textContent = ativo ? 'Sim' : 'Não';
+            return;
         }
 
-        if (blocoAniversario) {
-            slot.appendChild(blocoAniversario);
-            slot.classList.remove('is-empty');
+        // Extrai rótulo original antes de ocultar o controle nativo (excluindo contêineres que englobam o widget)
+        let textoRotulo = 'Disponibilizar dia e mês de aniversário na Intranet';
+        const lblOrig = Array.from(slotEl.querySelectorAll('label, span, p, div')).find((el) => {
+            if (widgetEl.contains(el) || el.contains(widgetEl)) return false;
+            const txt = (el.textContent || '').replace(/:\s*$/, '').trim();
+            return txt.length > 8 && txt.length <= 140 && /anivers[áa]rio/i.test(txt);
+        });
+        if (lblOrig) {
+            const limpo = (lblOrig.textContent || '').replace(/:\s*$/, '').trim();
+            if (limpo) textoRotulo = limpo;
         }
+
+        // Mantém o conteúdo nativo dentro de um host oculto no mesmo <form> para preservar PrimeFaces/ViewState
+        const nativeHost = document.createElement('div');
+        nativeHost.className = 'tc-aniv-native-host';
+        nativeHost.setAttribute('aria-hidden', 'true');
+        while (slotEl.firstChild) {
+            nativeHost.appendChild(slotEl.firstChild);
+        }
+
+        const estadoInicial = lerEstadoControleAniversario(widgetEl);
+        const toggleRow = document.createElement('div');
+        toggleRow.className = 'tc-aniv-toggle-row';
+        toggleRow.innerHTML = `
+            <span class="tc-aniv-toggle-label">${Utils.escapeHtml(textoRotulo)}</span>
+            <button
+                type="button"
+                class="tc-aniv-switch ${estadoInicial ? 'is-on' : ''}"
+                role="switch"
+                aria-checked="${String(estadoInicial)}"
+                aria-label="${Utils.escapeHtml(textoRotulo)}"
+                title="Alternar visibilidade do aniversário na Intranet"
+            >
+                <span class="tc-aniv-switch-state">${estadoInicial ? 'Sim' : 'Não'}</span>
+                <span class="tc-aniv-switch-track" aria-hidden="true">
+                    <span class="tc-aniv-switch-thumb"></span>
+                </span>
+            </button>
+        `;
+
+        slotEl.appendChild(toggleRow);
+        slotEl.appendChild(nativeHost);
+
+        const switchBtn = toggleRow.querySelector('.tc-aniv-switch');
+        const stateLabel = toggleRow.querySelector('.tc-aniv-switch-state');
+        let ocupado = false;
+
+        const atualizarVisual = (ativo) => {
+            switchBtn.classList.toggle('is-on', ativo);
+            switchBtn.setAttribute('aria-checked', String(ativo));
+            if (stateLabel) stateLabel.textContent = ativo ? 'Sim' : 'Não';
+        };
+
+        switchBtn.addEventListener('click', async () => {
+            if (ocupado) return;
+            ocupado = true;
+            const atual = switchBtn.classList.contains('is-on');
+            const proximo = !atual;
+
+            switchBtn.classList.add('is-busy');
+            switchBtn.setAttribute('aria-busy', 'true');
+            atualizarVisual(proximo);
+
+            const ok = await aplicarValorControleAniversario(widgetEl, proximo);
+            setTimeout(() => {
+                ocupado = false;
+                switchBtn.classList.remove('is-busy');
+                switchBtn.removeAttribute('aria-busy');
+                // Confirma o valor real no widget nativo (ou reverte se houve falha de sessão)
+                atualizarVisual(ok ? lerEstadoControleAniversario(widgetEl) : atual);
+            }, 250);
+        });
+    }
+
+    function normalizarDropdownAniversario(slotEl) {
+        montarToggleAniversario(slotEl);
+    }
+
+    function moverControleAniversario(panelOriginal, destinoRoot) {
+        if (!destinoRoot) return false;
+        const slot = destinoRoot.querySelector('#tc-aniversario-slot');
+        if (!slot) return false;
+
+        // Já populado com o controle real? Apenas garante largura/visibilidade
+        if (slot.querySelector('.ui-selectonemenu, .ui-autocomplete, select')) {
+            slot.classList.remove('is-empty');
+            normalizarDropdownAniversario(slot);
+            return true;
+        }
+
+        const escopos = [];
+        const pushEscopo = (el) => {
+            if (el && !escopos.includes(el)) escopos.push(el);
+        };
+        if (panelOriginal) {
+            pushEscopo(panelOriginal.querySelector('.ui-panel-content') || panelOriginal);
+            pushEscopo(panelOriginal);
+        }
+        pushEscopo(document.getElementById('formulario:divConteudo'));
+        pushEscopo(document.getElementById('formulario'));
+
+        const dadosFicha =
+            (panelOriginal && panelOriginal.querySelector('.dadosFicha')) ||
+            document.querySelector('.dadosFicha');
+        const imagemFicha =
+            (panelOriginal && panelOriginal.querySelector('.imagemFicha')) ||
+            document.querySelector('.imagemFicha');
+
+        const contemFicha = (el) =>
+            Boolean(
+                el &&
+                    ((dadosFicha && (el === dadosFicha || el.contains(dadosFicha))) ||
+                        (imagemFicha && (el === imagemFicha || el.contains(imagemFicha))) ||
+                        el === destinoRoot ||
+                        el.contains(destinoRoot))
+            );
+
+        const resolverWidgetDropdown = (el) => {
+            if (!el) return null;
+            return el.closest('.ui-selectonemenu') || el.closest('.ui-autocomplete') || el;
+        };
+
+        const buscarNoEscopo = (escopo) => {
+            if (!escopo) return false;
+
+            // 1. Tenta localizar o elemento de texto/rótulo de "aniversário" (mais interno)
+            const candidatosTexto = Array.from(
+                escopo.querySelectorAll('label, span, p, div, td, th, li')
+            ).filter((el) => {
+                if (destinoRoot.contains(el) || contemFicha(el)) return false;
+                const txt = (el.textContent || '').trim();
+                return txt.length > 0 && txt.length <= 160 && /anivers[áa]rio/i.test(txt);
+            });
+            // Prioriza elemento folha/mais específico (menor texto ou sem filho que também dê match)
+            const labelEl =
+                candidatosTexto.find(
+                    (el) =>
+                        !Array.from(el.children).some((ch) =>
+                            /anivers[áa]rio/i.test((ch.textContent || '').trim())
+                        )
+                ) || candidatosTexto[0] || null;
+
+            // 2. Localiza o controle dropdown (.ui-selectonemenu, .ui-autocomplete ou <select>) fora do nosso dashboard
+            const todosDropdowns = [];
+            escopo.querySelectorAll('.ui-selectonemenu, .ui-autocomplete, select').forEach((rawEl) => {
+                if (destinoRoot.contains(rawEl)) return;
+                const widget = resolverWidgetDropdown(rawEl);
+                if (widget && !todosDropdowns.includes(widget) && !contemFicha(widget)) {
+                    todosDropdowns.push(widget);
+                }
+            });
+
+            // Escolhe o dropdown associado ao label (por `for`, ancestral comum ou proximidade no DOM)
+            let dropdownEl = null;
+            if (labelEl) {
+                const forId = labelEl.getAttribute('for');
+                if (forId) {
+                    const alvoFor = document.getElementById(forId);
+                    if (alvoFor && !destinoRoot.contains(alvoFor)) {
+                        dropdownEl = resolverWidgetDropdown(alvoFor);
+                    }
+                }
+                if (!dropdownEl) {
+                    dropdownEl = todosDropdowns.find((w) => {
+                        let p = labelEl.parentElement;
+                        for (let i = 0; i < 4 && p && !contemFicha(p); i++) {
+                            if (p.contains(w)) return true;
+                            p = p.parentElement;
+                        }
+                        return false;
+                    });
+                }
+            }
+            if (!dropdownEl && todosDropdowns.length > 0) {
+                dropdownEl =
+                    todosDropdowns.find((w) =>
+                        /anivers|intranet/i.test(`${w.id || ''} ${w.getAttribute('name') || ''}`)
+                    ) || todosDropdowns[0];
+            }
+
+            if (!dropdownEl && !labelEl) return false;
+
+            // 3. Procura o menor contêiner comum que envolva label + dropdown SEM conter .dadosFicha
+            const referencia = dropdownEl || labelEl;
+            let blocoComum = null;
+            let cand = referencia.parentElement;
+            while (cand && cand !== document.body && !contemFicha(cand)) {
+                const temAniv = /anivers[áa]rio/i.test(cand.textContent || '');
+                const temDrop = !dropdownEl || cand.contains(dropdownEl);
+                const temLbl = !labelEl || cand.contains(labelEl);
+                if (temAniv && temDrop && temLbl) {
+                    blocoComum = cand;
+                    break;
+                }
+                cand = cand.parentElement;
+            }
+
+            if (blocoComum && blocoComum.tagName !== 'TR' && blocoComum.tagName !== 'TBODY' && blocoComum.tagName !== 'TABLE') {
+                slot.appendChild(blocoComum);
+                slot.classList.remove('is-empty');
+                normalizarDropdownAniversario(slot);
+                return true;
+            }
+
+            // 4. Caso label e dropdown sejam irmãos diretos de um contêiner que também envolve .dadosFicha
+            //    (ou estejam dentro de uma <tr> da tabela): monta wrapper seguro e move ambos preservando JSF/PrimeFaces
+            const wrap = document.createElement('div');
+            wrap.className = 'tc-aniversario-wrap';
+
+            if (labelEl && (!dropdownEl || !labelEl.contains(dropdownEl))) {
+                wrap.appendChild(labelEl);
+            } else if (dropdownEl && !/anivers[áa]rio/i.test(dropdownEl.textContent || '')) {
+                const lblFallback = document.createElement('label');
+                lblFallback.className = 'ui-outputlabel';
+                lblFallback.textContent = 'Disponibilizar dia e mês de aniversário na Intranet:';
+                wrap.appendChild(lblFallback);
+            }
+
+            if (dropdownEl) {
+                wrap.appendChild(dropdownEl);
+            }
+
+            if (wrap.childNodes.length > 0) {
+                slot.appendChild(wrap);
+                slot.classList.remove('is-empty');
+                normalizarDropdownAniversario(slot);
+                return true;
+            }
+            return false;
+        };
+
+        for (const escopo of escopos) {
+            if (buscarNoEscopo(escopo)) return true;
+        }
+        return false;
     }
 
     function renderHero(perfil) {
@@ -10874,7 +11476,15 @@
         fichaOriginalEl.before(rootEl);
         // Oculta visualmente o painel original definitivamente (mantendo-o no DOM p/ ViewState) e realoca o dropdown de aniversário
         fichaOriginalEl.classList.add('tcemg-ficha-hidden');
-        moverControleAniversario(fichaOriginalEl, rootEl);
+        const moveuAniv = moverControleAniversario(fichaOriginalEl, rootEl);
+        if (!moveuAniv) {
+            const tentarNovamenteAniv = () => moverControleAniversario(fichaOriginalEl, rootEl);
+            if (document.readyState !== 'complete') {
+                window.addEventListener('load', tentarNovamenteAniv, { once: true });
+            }
+            setTimeout(tentarNovamenteAniv, 350);
+            setTimeout(tentarNovamenteAniv, 1100);
+        }
         aplicarVisibilidadeFicha();
         NotificationCenter.onChangeCallback = atualizarAlertasERodape;
         NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: false });
@@ -10898,6 +11508,10 @@
         if (drawer) {
             drawer.classList.toggle('is-collapsed', state.fichaRecolhida);
             drawer.setAttribute('aria-hidden', String(state.fichaRecolhida));
+            if (!state.fichaRecolhida) {
+                moverControleAniversario(fichaOriginalEl, rootEl);
+                normalizarDropdownAniversario(rootEl.querySelector('#tc-aniversario-slot'));
+            }
         }
         const btn = rootEl?.querySelector('#tc-btn-toggle-ficha');
         if (btn) {

@@ -4,6 +4,13 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.17.1] - 2026-12-11
+
+### Corrigido & Melhorado
+- **Restauração e modernização do controle *"Disponibilizar dia e mês de aniversário na Intranet"* no Card Hero expandido:**
+  - Corrigida a busca em `moverControleAniversario()` para localizar o bloco nativo `.campoFormulario.campoTres` mesmo quando ele é irmão direto do `<fieldset>` dentro de `.divPrincipalFicha`, com rechecagem pós-`load` para o boot em `document_start`.
+  - Substituído visualmente o antigo `p:autoComplete` Aristo por um **Toggle Switch moderno (`Sim` / `Não`)** integrado aos 5 esquemas de cores (Claro, Escuro e Alto Contraste), mantendo o componente nativo dentro de `<form id="formulario">` e acionando o salvamento AJAX `itemSelect` do PrimeFaces silenciosamente (com correção de `MouseEvent` compatível com o sandbox do Tampermonkey e fallback direto via `POST` JSF `partial/ajax` com atualização de `ViewState`).
+
 ## [1.17.0] - 2026-12-11
 
 ### Adicionado
