@@ -4,6 +4,14 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.17.2] - 2026-12-11
+
+### Corrigido
+- **Blindagem de cantos arredondados (`border-radius`) contra o reset global do Metronic:**
+  - Adicionado `!important` em todas as **96** regras de `border-radius` que ainda eram sobrescritas pelo `components.css` do portal (`div, input, select, span, a, button, li { border-radius: 0 !important }`), restaurando o visual fiel dos mocks em 100% dos elementos: **ponto piscante circular (`.tc-pulse`)** quando o servidor está em expediente, contador/indicador da Central de Notificações, avatar, pílulas, botões, toggle de aniversário na Intranet, banners, badges, barra de progresso, registros de ponto, seletor de jornada, caixas do Banco de Horas, strip/gaveta do calendário, popovers, modais, menu lateral e tela de Login.
+- **Tematização completa da breadcrumb (`.page-bar`) em todos os esquemas de cores:**
+  - Adicionado `PortalShell.tematizarBreadcrumb()` (executado no boot, no `load` e após atualizações AJAX do PrimeFaces) para substituir cores inline legadas com `!important` (como o laranja `#D67F00` em segmentos intermediários como *Dados Cadastrais* e *Ficha Cadastral*) pelas variáveis reativas `--tc-brand-text` e `--tc-text-secondary`, acompanhando instantaneamente os 5 esquemas de cores e os modos claro/escuro.
+
 ## [1.17.1] - 2026-12-11
 
 ### Corrigido & Melhorado

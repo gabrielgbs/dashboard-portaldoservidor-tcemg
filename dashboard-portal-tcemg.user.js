@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.17.1
+// @version      1.17.2
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -25,7 +25,7 @@
     ========================================================================= */
 
     const ROOT_ID = 'tcemg-dash-root';
-    const APP_VERSION = '1.17.1';
+    const APP_VERSION = '1.17.2';
     const CHANGELOG_URL = 'https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg/blob/main/CHANGELOG.md';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
@@ -590,7 +590,7 @@
                     background: var(--tc-surface);
                     color: var(--tc-text);
                     border: var(--tc-border-w) solid var(--tc-border);
-                    border-radius: 13px;
+                    border-radius: 13px !important;
                     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
                     padding: 13px 14px;
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -628,7 +628,7 @@
                     gap: 4px;
                     background: var(--tc-surface-muted);
                     padding: 3px;
-                    border-radius: 9px;
+                    border-radius: 9px !important;
                     margin-bottom: 12px;
                 }
 
@@ -640,7 +640,7 @@
                     font-size: 11.5px;
                     font-weight: 600;
                     padding: 6px 4px;
-                    border-radius: 7px;
+                    border-radius: 7px !important;
                     cursor: pointer;
                     display: inline-flex;
                     align-items: center;
@@ -672,7 +672,7 @@
                     gap: 10px;
                     width: 100%;
                     padding: 7px 9px;
-                    border-radius: 9px;
+                    border-radius: 9px !important;
                     border: 1px solid transparent;
                     background: transparent;
                     color: var(--tc-text);
@@ -694,7 +694,7 @@
                 #${THEME_POPOVER_ID} .tc-tp-swatch {
                     width: 24px;
                     height: 24px;
-                    border-radius: 7px;
+                    border-radius: 7px !important;
                     flex-shrink: 0;
                     display: flex;
                     overflow: hidden;
@@ -810,6 +810,11 @@
                     color: var(--tc-text-secondary) !important;
                 }
 
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu li > a,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar a {
+                    border-radius: 8px !important;
+                }
+
                 html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover,
                 html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover > span,
                 html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover,
@@ -859,7 +864,11 @@
                     color: var(--tc-text-secondary) !important;
                 }
 
-                html[data-tc-theme] body.tcemg-shell-active .page-bar a {
+                html[data-tc-theme] body.tcemg-shell-active .page-bar a,
+                html[data-tc-theme] body.tcemg-shell-active .page-bar a:visited,
+                html[data-tc-theme] body.tcemg-shell-active .page-bar a *,
+                html[data-tc-theme] body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"],
+                html[data-tc-theme] body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"] * {
                     color: var(--tc-brand-text) !important;
                 }
 
@@ -5518,7 +5527,7 @@
                     background: #FFFFFF;
                     border: 1px solid #E5E7EB;
                     border-top: 3.5px solid #9A1E1E;
-                    border-radius: 14px;
+                    border-radius: 14px !important;
                     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
                     display: flex;
                     flex-direction: column;
@@ -5555,7 +5564,7 @@
                     border: 1px solid #E5E7EB;
                     background: #FFFFFF;
                     color: #4B5563;
-                    border-radius: 8px;
+                    border-radius: 8px !important;
                     width: 32px;
                     height: 32px;
                     padding: 0;
@@ -5645,7 +5654,7 @@
                     align-items: center;
                     gap: 12px;
                     padding: 10px 13px;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     border: 1px solid #E5E7EB;
                     background: #F9FAFB;
                 }
@@ -5665,7 +5674,7 @@
                 #${ORG_MODAL_ID} .tc-org-avatar {
                     width: 44px;
                     height: 44px;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     overflow: hidden;
                     flex-shrink: 0;
                     display: flex;
@@ -5681,7 +5690,7 @@
                 #${ORG_MODAL_ID} .tc-org-node.is-inst .tc-org-avatar {
                     width: 34px;
                     height: 34px;
-                    border-radius: 8px;
+                    border-radius: 8px !important;
                     color: #6B7280;
                 }
 
@@ -5721,7 +5730,7 @@
                     background: #9A1E1E;
                     color: #FFFFFF;
                     padding: 2px 7px;
-                    border-radius: 999px;
+                    border-radius: 999px !important;
                 }
 
                 #${ORG_MODAL_ID} .tc-org-mgr {
@@ -5734,7 +5743,7 @@
 
                 #${ORG_MODAL_ID} .tc-org-notice {
                     padding: 14px;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     background: #FFFBEB;
                     border: 1px solid #FCD34D;
                     color: #92400E;
@@ -5747,7 +5756,7 @@
 
                 #${ORG_MODAL_ID} .tc-org-error {
                     padding: 14px;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     background: #FEF2F2;
                     border: 1px solid #FCA5A5;
                     color: #DC2626;
@@ -5764,7 +5773,7 @@
                     align-items: center;
                     gap: 6px;
                     padding: 6px 11px;
-                    border-radius: 8px;
+                    border-radius: 8px !important;
                     border: 1px solid #FCA5A5;
                     background: #FFFFFF;
                     color: #DC2626;
@@ -5776,7 +5785,7 @@
 
                 #${ORG_MODAL_ID} .tc-org-skel {
                     height: 58px;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
                     background-size: 200% 100%;
                     animation: tc-org-shimmer 1.3s ease-in-out infinite;
@@ -6659,7 +6668,10 @@
                     margin-right: 0 !important;
                 }
 
-                body.tcemg-shell-active .page-bar a {
+                body.tcemg-shell-active .page-bar a,
+                body.tcemg-shell-active .page-bar a *,
+                body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"],
+                body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"] * {
                     color: var(--tc-brand-text, #9A1E1E) !important;
                     font-weight: 600 !important;
                     text-decoration: none !important;
@@ -6982,9 +6994,69 @@
             document.head.appendChild(style);
             PortalShell.vincularDrawerMobile();
             PortalShell.tematizarTitulosSidebar();
+            PortalShell.tematizarBreadcrumb();
             if (document.readyState !== 'complete') {
-                window.addEventListener('load', () => PortalShell.tematizarTitulosSidebar(), { once: true });
+                window.addEventListener(
+                    'load',
+                    () => {
+                        PortalShell.tematizarTitulosSidebar();
+                        PortalShell.tematizarBreadcrumb();
+                    },
+                    { once: true }
+                );
             }
+        },
+
+        tematizarBreadcrumb() {
+            const bars = document.querySelectorAll('.page-bar');
+            if (!bars.length) return;
+
+            bars.forEach((bar) => {
+                bar.querySelectorAll('a, span, font, label, b, strong, li, td, p, div').forEach((el) => {
+                    const inlineColor = ((el.style && el.style.getPropertyValue('color')) || '').trim();
+                    if (inlineColor.startsWith('var(--tc-')) return;
+
+                    const isLink = el.tagName === 'A' || Boolean(el.closest('a'));
+                    const hasColorAttr = el.hasAttribute('color');
+
+                    if (isLink) {
+                        el.setAttribute('data-tc-bc-accent', '1');
+                        el.style.setProperty('color', 'var(--tc-brand-text)', 'important');
+                        if (hasColorAttr) el.removeAttribute('color');
+                        return;
+                    }
+
+                    // Container externo que envolve links e texto final (ex.: <span><a>Meus Dados</a> > ... > Página</span>)
+                    if (el.querySelector('a')) {
+                        if (inlineColor || hasColorAttr) {
+                            el.style.setProperty('color', 'var(--tc-text-secondary)', 'important');
+                            if (hasColorAttr) el.removeAttribute('color');
+                        }
+                        return;
+                    }
+
+                    // Segmento intermediário sem link (ex.: <span style="color:#D67F00">Dados Cadastrais</span>)
+                    const cs = window.getComputedStyle(el);
+                    const m = (cs.color || '').match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
+                    const r = m ? Number(m[1]) : 0;
+                    const g = m ? Number(m[2]) : 0;
+                    const b = m ? Number(m[3]) : 0;
+                    const ehCorDestaqueLegada =
+                        Boolean(m) &&
+                        r > 110 &&
+                        r - b > 55 &&
+                        Math.max(r, g, b) - Math.min(r, g, b) > 45;
+
+                    if (ehCorDestaqueLegada || el.getAttribute('data-tc-bc-accent') === '1') {
+                        el.setAttribute('data-tc-bc-accent', '1');
+                        el.style.setProperty('color', 'var(--tc-brand-text)', 'important');
+                        if (hasColorAttr) el.removeAttribute('color');
+                    } else if (inlineColor || hasColorAttr) {
+                        el.style.setProperty('color', 'var(--tc-text-secondary)', 'important');
+                        if (hasColorAttr) el.removeAttribute('color');
+                    }
+                });
+            });
         },
 
         tematizarTitulosSidebar() {
@@ -7286,7 +7358,7 @@
                     min-width: 18px;
                     height: 18px;
                     padding: 0 5px;
-                    border-radius: 999px;
+                    border-radius: 999px !important;
                     background: #F59E0B;
                     color: #FFFFFF;
                     font-size: 10.5px;
@@ -7314,7 +7386,7 @@
                 #${NAV_BELL_ID} .tc-nav-bell-dot {
                     width: 7px;
                     height: 7px;
-                    border-radius: 50%;
+                    border-radius: 50% !important;
                     background: rgba(255, 255, 255, 0.45);
                 }
 
@@ -7334,7 +7406,7 @@
                     background: #FFFFFF;
                     border: 1px solid #E5E7EB;
                     border-top: 3px solid #9A1E1E;
-                    border-radius: 12px;
+                    border-radius: 12px !important;
                     box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                     color: #111827;
@@ -7381,7 +7453,7 @@
                     border: 1px solid #E5E7EB;
                     background: #FFFFFF;
                     color: #4B5563;
-                    border-radius: 7px;
+                    border-radius: 7px !important;
                     height: 28px;
                     padding: 0 8px;
                     margin: 0 !important;
@@ -7422,7 +7494,7 @@
                 #${NOTIF_CENTER_ID} .tc-nc-empty-icon {
                     width: 34px;
                     height: 34px;
-                    border-radius: 999px;
+                    border-radius: 999px !important;
                     background: #ECFDF5;
                     color: #15803D;
                     display: inline-flex;
@@ -7434,7 +7506,7 @@
                 #${NOTIF_CENTER_ID} .tc-nc-card {
                     border: 1px solid #E5E7EB;
                     border-left: 3.5px solid #D97706;
-                    border-radius: 9px;
+                    border-radius: 9px !important;
                     padding: 10px 12px;
                     background: #FFFFFF;
                     display: flex;
@@ -7509,7 +7581,7 @@
                     border: 1px solid #15803D;
                     background: #15803D;
                     color: #FFFFFF;
-                    border-radius: 6px;
+                    border-radius: 6px !important;
                     padding: 4px 9px;
                     margin: 0 !important;
                     font-family: inherit;
@@ -7535,7 +7607,7 @@
                     border: 1px solid #D1D5DB;
                     background: #FFFFFF;
                     color: #374151;
-                    border-radius: 6px;
+                    border-radius: 6px !important;
                     padding: 3px 8px;
                     margin: 0 !important;
                     font-family: inherit;
@@ -8114,7 +8186,7 @@
                 background: var(--tc-surface);
                 border: 1px solid var(--tc-border);
                 border-top: 3px solid var(--tc-brand);
-                border-radius: var(--tc-radius);
+                border-radius: var(--tc-radius) !important;
                 box-shadow: var(--tc-shadow);
                 padding: 18px 22px;
                 display: flex;
@@ -8212,7 +8284,7 @@
             #${ROOT_ID} .tc-detail-item {
                 background: var(--tc-bg);
                 border: 1px solid var(--tc-border);
-                border-radius: 9px;
+                border-radius: 9px !important;
                 padding: 9px 12px;
                 min-width: 0;
                 transition: border-color 0.15s ease;
@@ -8252,7 +8324,7 @@
                 border: 1px solid var(--tc-border);
                 background: var(--tc-surface);
                 color: var(--tc-text-secondary);
-                border-radius: 6px;
+                border-radius: 6px !important;
                 width: 26px;
                 height: 26px;
                 padding: 0;
@@ -8274,7 +8346,7 @@
                 padding: 11px 14px;
                 background: var(--tc-surface-alt, #F9FAFB);
                 border: 1px solid var(--tc-border);
-                border-radius: 10px;
+                border-radius: 10px !important;
                 font-size: 12.5px;
                 color: var(--tc-text-secondary);
                 position: relative;
@@ -8348,7 +8420,7 @@
                 position: relative;
                 width: 42px;
                 height: 24px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 background: var(--tc-border-strong, #CBD5E1);
                 border: 1px solid var(--tc-border-strong, #CBD5E1);
                 display: inline-flex;
@@ -8365,7 +8437,7 @@
             #${ROOT_ID} .tc-aniv-switch-thumb {
                 width: 18px;
                 height: 18px;
-                border-radius: 50%;
+                border-radius: 50% !important;
                 background: #FFFFFF;
                 box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
                 transform: translateX(0);
@@ -8394,7 +8466,7 @@
             #${ROOT_ID} .tc-avatar {
                 width: 108px;
                 height: 136px;
-                border-radius: 14px;
+                border-radius: 14px !important;
                 overflow: hidden;
                 flex-shrink: 0;
                 background: var(--tc-brand-soft);
@@ -8420,7 +8492,7 @@
             #${ROOT_ID} .tc-avatar.is-m365 {
                 width: 116px;
                 height: 116px;
-                border-radius: 16px;
+                border-radius: 16px !important;
             }
 
             #${ROOT_ID} .tc-avatar.is-m365 img {
@@ -8471,7 +8543,7 @@
                 gap: 5px;
                 padding: 3px 10px;
                 margin: 0 !important;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 font-size: 11.5px;
                 font-weight: 500;
                 line-height: 1.25;
@@ -8554,7 +8626,7 @@
                 display: inline-flex;
                 background: var(--tc-bg);
                 border: 1px solid var(--tc-border);
-                border-radius: 8px;
+                border-radius: 8px !important;
                 padding: 2px;
             }
 
@@ -8566,7 +8638,7 @@
                 font-size: 11.5px;
                 font-weight: 600;
                 padding: 4px 8px;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 cursor: pointer;
                 transition: background 0.15s ease, color 0.15s ease;
             }
@@ -8586,7 +8658,7 @@
                 align-items: center;
                 gap: 6px;
                 padding: 6px 11px;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 border: 1px solid var(--tc-border);
                 background: var(--tc-surface);
                 color: var(--tc-text-secondary);
@@ -8616,7 +8688,7 @@
             #${ROOT_ID} .tc-notif-dot {
                 width: 7px;
                 height: 7px;
-                border-radius: 50%;
+                border-radius: 50% !important;
                 background: #9CA3AF;
                 display: inline-block;
             }
@@ -8636,7 +8708,7 @@
                 min-width: 18px;
                 height: 18px;
                 padding: 0 5px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 background: #D97706;
                 color: #FFFFFF;
                 font-size: 10.5px;
@@ -8660,7 +8732,7 @@
                 max-width: calc(100vw - 32px);
                 background: var(--tc-surface);
                 border: 1px solid var(--tc-border);
-                border-radius: 12px;
+                border-radius: 12px !important;
                 box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
                 padding: 14px;
                 z-index: 10050;
@@ -8750,7 +8822,7 @@
                 color: #111827;
                 border: 1px solid #E5E7EB;
                 border-left: 4px solid #9A1E1E;
-                border-radius: 10px;
+                border-radius: 10px !important;
                 box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
                 padding: 12px 14px;
                 display: flex;
@@ -8810,7 +8882,7 @@
                 justify-content: space-between;
                 gap: 12px;
                 padding: 10px 14px;
-                border-radius: 10px;
+                border-radius: 10px !important;
                 font-size: 12.5px;
                 font-weight: 600;
                 border: 1px solid transparent;
@@ -8869,7 +8941,7 @@
                 border: 1px solid currentColor;
                 background: var(--tc-success);
                 color: #FFFFFF;
-                border-radius: 7px;
+                border-radius: 7px !important;
                 padding: 5px 12px;
                 margin: 0 !important;
                 font-family: inherit;
@@ -8899,7 +8971,7 @@
                 height: 24px;
                 padding: 0;
                 border: 1px solid transparent;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 background: transparent;
                 color: inherit;
                 opacity: 0.72;
@@ -8926,7 +8998,7 @@
                 border: 1px solid currentColor;
                 background: rgba(255, 255, 255, 0.58);
                 color: inherit;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 padding: 3px 9px;
                 margin: 0 !important;
                 font-family: inherit;
@@ -8955,7 +9027,7 @@
             #${ROOT_ID} .tc-card {
                 background: var(--tc-surface);
                 border: 1px solid var(--tc-border);
-                border-radius: var(--tc-radius);
+                border-radius: var(--tc-radius) !important;
                 box-shadow: var(--tc-shadow);
                 padding: 20px;
                 display: flex;
@@ -8997,7 +9069,7 @@
             #${ROOT_ID} .tc-card-icon {
                 width: 34px;
                 height: 34px;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 background: var(--tc-brand-soft);
                 color: var(--tc-brand);
                 display: inline-flex;
@@ -9041,7 +9113,7 @@
                 align-items: center;
                 gap: 6px;
                 padding: 3px 9px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: 0.02em;
@@ -9081,7 +9153,7 @@
             #${ROOT_ID} .tc-dot {
                 width: 7px;
                 height: 7px;
-                border-radius: 50%;
+                border-radius: 50% !important;
                 background: currentColor;
                 animation: tc-pulse 1.8s ease-in-out infinite;
             }
@@ -9148,13 +9220,13 @@
                 width: 100%;
                 height: 7px;
                 background: #ECEFF3;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 overflow: hidden;
             }
 
             #${ROOT_ID} .tc-progress-fill {
                 height: 100%;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 background: var(--tc-brand);
                 transition: width 0.35s ease;
             }
@@ -9191,7 +9263,7 @@
                 justify-content: space-between;
                 gap: 8px;
                 padding: 6px 10px;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 background: var(--tc-bg);
                 font-size: 12.5px;
                 font-weight: 600;
@@ -9209,7 +9281,7 @@
                 font-size: 10.5px;
                 font-weight: 700;
                 padding: 2px 7px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 background: var(--tc-surface);
                 color: var(--tc-text-muted);
                 border: 1px solid var(--tc-border);
@@ -9225,7 +9297,7 @@
             #${ROOT_ID} .tc-callout {
                 margin-top: 12px;
                 padding: 10px 12px;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 background: var(--tc-warning-bg);
                 border: 1px solid var(--tc-warning-border);
                 border-left: 4px solid var(--tc-warning);
@@ -9253,7 +9325,7 @@
 
             #${ROOT_ID} .tc-kpi-box {
                 padding: 11px 12px;
-                border-radius: 10px;
+                border-radius: 10px !important;
                 background: var(--tc-bg);
                 border: 1px solid var(--tc-border);
                 display: flex;
@@ -9375,7 +9447,7 @@
                 gap: 8px;
                 width: 100%;
                 padding: 10px 14px;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 background: var(--tc-brand);
                 color: var(--tc-btn-text, #FFFFFF) !important;
                 font-family: inherit;
@@ -9393,7 +9465,7 @@
 
             /* --- Skeletons & Erros --- */
             #${ROOT_ID} .tc-skel {
-                border-radius: 6px;
+                border-radius: 6px !important;
                 background: linear-gradient(90deg, var(--tc-surface-alt, #F3F4F6) 25%, var(--tc-surface-muted, #E5E7EB) 50%, var(--tc-surface-alt, #F3F4F6) 75%);
                 background-size: 200% 100%;
                 animation: tc-shimmer 1.3s ease-in-out infinite;
@@ -9401,7 +9473,7 @@
 
             #${ROOT_ID} .tc-error-box {
                 padding: 12px;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 background: var(--tc-danger-bg);
                 border: 1px solid var(--tc-danger-border);
                 color: var(--tc-danger);
@@ -9416,7 +9488,7 @@
                 margin-top: 16px;
                 background: var(--tc-surface);
                 border: 1px solid var(--tc-border);
-                border-radius: var(--tc-radius);
+                border-radius: var(--tc-radius) !important;
                 box-shadow: var(--tc-shadow);
                 overflow: hidden;
             }
@@ -9442,7 +9514,7 @@
             #${ROOT_ID} .tc-cal-strip-icon {
                 width: 28px;
                 height: 28px;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 background: var(--tc-brand-soft);
                 color: var(--tc-brand);
                 display: inline-flex;
@@ -9454,7 +9526,7 @@
             #${ROOT_ID} .tc-cal-strip-dot {
                 width: 9px;
                 height: 9px;
-                border-radius: 50%;
+                border-radius: 50% !important;
                 flex-shrink: 0;
                 box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.06);
             }
@@ -9486,7 +9558,7 @@
                 display: inline-flex;
                 align-items: center;
                 padding: 2px 9px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 font-size: 11px;
                 font-weight: 700;
                 background: #F1F5F9;
@@ -9521,7 +9593,7 @@
                 gap: 6px;
                 padding: 6px 11px;
                 margin: 0 !important;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 border: 1px solid var(--tc-border);
                 background: var(--tc-bg);
                 color: #4B5563;
@@ -9552,7 +9624,7 @@
                 align-items: center;
                 gap: 5px;
                 padding: 6px 11px;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 border: 1px solid var(--tc-brand-border);
                 background: var(--tc-brand-soft);
                 color: var(--tc-brand);
@@ -9618,7 +9690,7 @@
             #${ROOT_ID} .tc-mini-cal {
                 background: #FFFFFF;
                 border: 1px solid var(--tc-border);
-                border-radius: 10px;
+                border-radius: 10px !important;
                 padding: 10px 12px;
             }
 
@@ -9647,7 +9719,7 @@
                 height: 24px;
                 padding: 0;
                 margin: 0 !important;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 border: 1px solid var(--tc-border);
                 background: var(--tc-bg);
                 color: var(--tc-text);
@@ -9693,7 +9765,7 @@
 
             #${ROOT_ID} .tc-mini-day {
                 height: 24px;
-                border-radius: 5px;
+                border-radius: 5px !important;
                 font-size: 11px;
                 font-weight: 600;
                 color: #374151;
@@ -9744,7 +9816,7 @@
             #${ROOT_ID} .tc-mini-leg-dot {
                 width: 8px;
                 height: 8px;
-                border-radius: 2px;
+                border-radius: 2px !important;
                 flex-shrink: 0;
             }
 
@@ -9777,7 +9849,7 @@
                 gap: 10px;
                 padding: 8px 11px;
                 margin: 0 !important;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 border: 1px solid var(--tc-border);
                 background: #FFFFFF;
                 color: var(--tc-text);
@@ -9815,7 +9887,7 @@
 
             #${ROOT_ID} .tc-cal-upcoming-days {
                 padding: 2px 7px;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 background: #F1F5F9;
                 color: #475569;
                 font-weight: 700;
@@ -9824,7 +9896,7 @@
             #${ROOT_ID} .tc-cal-upcoming-empty {
                 background: #FFFFFF;
                 border: 1px dashed var(--tc-border-strong);
-                border-radius: 9px;
+                border-radius: 9px !important;
                 padding: 12px 14px;
                 font-size: 12.5px;
                 color: var(--tc-text-muted);
@@ -9868,7 +9940,7 @@
                 gap: 4px;
                 color: inherit;
                 text-decoration: none;
-                border-radius: 5px;
+                border-radius: 5px !important;
                 padding: 2px 4px;
                 margin: -2px -4px;
                 transition: color 0.15s ease;
@@ -9939,18 +10011,18 @@
                 #${ROOT_ID} .tc-avatar {
                     width: 88px;
                     height: 110px;
-                    border-radius: 12px;
+                    border-radius: 12px !important;
                     font-size: 24px;
                 }
                 #${ROOT_ID} .tc-avatar.is-m365 {
                     width: 92px;
                     height: 92px;
-                    border-radius: 14px;
+                    border-radius: 14px !important;
                 }
                 #${ROOT_ID} .tc-pill {
                     white-space: normal;
                     line-height: 1.3;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                 }
                 #${ROOT_ID} .tc-hero-actions {
                     width: 100%;
@@ -10081,7 +10153,7 @@
             .tc-detail-item {
                 background: #F9FAFB;
                 border: 1px solid #ECEFF3;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 padding: 9px 12px;
                 min-width: 0;
             }
@@ -10116,7 +10188,7 @@
                 border: 1px solid #E5E7EB;
                 background: #FFFFFF;
                 color: #4B5563;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 width: 26px;
                 height: 26px;
                 padding: 0;
@@ -10137,7 +10209,7 @@
             .tc-aniversario-slot {
                 background: #F9FAFB;
                 border: 1px solid #ECEFF3;
-                border-radius: 10px;
+                border-radius: 10px !important;
                 padding: 12px 14px;
                 font-size: 12.5px;
                 color: #374151;
@@ -13079,7 +13151,7 @@
                 background: #FFFFFF;
                 border: 1px solid #E5E7EB;
                 border-left: 3.5px solid #9A1E1E;
-                border-radius: 10px;
+                border-radius: 10px !important;
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
                 display: flex;
                 flex-direction: column;
@@ -13104,7 +13176,7 @@
             #${SLIM_ID} .tc-slim-avatar {
                 width: 46px;
                 height: 58px;
-                border-radius: 9px;
+                border-radius: 9px !important;
                 overflow: hidden;
                 flex-shrink: 0;
                 background: #FDF2F2;
@@ -13128,7 +13200,7 @@
             #${SLIM_ID} .tc-slim-avatar.is-m365 {
                 width: 48px;
                 height: 48px;
-                border-radius: 10px;
+                border-radius: 10px !important;
             }
 
             #${SLIM_ID} .tc-slim-avatar.is-m365 img {
@@ -13159,7 +13231,7 @@
                 color: #4B5563;
                 background: #F6F7F9;
                 border: 1px solid #E5E7EB;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 padding: 2px 8px;
                 white-space: nowrap;
             }
@@ -13182,7 +13254,7 @@
                 gap: 5px;
                 padding: 3px 10px;
                 margin: 0 !important;
-                border-radius: 999px;
+                border-radius: 999px !important;
                 border: 1.5px solid #CBD5E1;
                 background: #FFFFFF;
                 color: #111827;
@@ -13224,7 +13296,7 @@
                 align-items: center;
                 gap: 6px;
                 padding: 6px 11px;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 border: 1px solid #E5E7EB;
                 background: #FFFFFF;
                 color: #4B5563;
@@ -13341,7 +13413,7 @@
             #${SLIM_ID} .tc-detail-item {
                 background: #F9FAFB;
                 border: 1px solid #ECEFF3;
-                border-radius: 8px;
+                border-radius: 8px !important;
                 padding: 8px 11px;
                 min-width: 0;
             }
@@ -13371,7 +13443,7 @@
                 border: 1px solid #E5E7EB;
                 background: #FFFFFF;
                 color: #4B5563;
-                border-radius: 6px;
+                border-radius: 6px !important;
                 width: 24px;
                 height: 24px;
                 padding: 0;
@@ -13642,6 +13714,7 @@
                 if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
                     montarPerfilSlimSubpagina();
                 }
+                PortalShell.tematizarBreadcrumb();
             } finally {
                 slimReaplicando = false;
             }
@@ -13756,7 +13829,7 @@
                     margin: 0 auto !important;
                     background: #FFFFFF;
                     padding: 12px 18px;
-                    border-radius: 14px;
+                    border-radius: 14px !important;
                     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
                 }
 
@@ -14355,7 +14428,7 @@
                     background: #FFFFFF;
                     border: 1px solid #E5E7EB;
                     border-top: 3px solid #9A1E1E;
-                    border-radius: 12px;
+                    border-radius: 12px !important;
                     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
                     color: #111827;
                     box-sizing: border-box;
@@ -14386,7 +14459,7 @@
                 #${FREQ_ANUAL_ID} .tc-cal-icon {
                     width: 34px;
                     height: 34px;
-                    border-radius: 9px;
+                    border-radius: 9px !important;
                     background: #FDF2F2;
                     color: #9A1E1E;
                     display: inline-flex;
@@ -14408,7 +14481,7 @@
                     align-items: center;
                     gap: 6px;
                     padding: 2px 4px 2px 9px;
-                    border-radius: 9px;
+                    border-radius: 9px !important;
                     background: #F9FAFB;
                     border: 1px solid #E5E7EB;
                 }
@@ -14520,7 +14593,7 @@
                     align-items: center;
                     gap: 6px;
                     padding: 4px 10px;
-                    border-radius: 999px;
+                    border-radius: 999px !important;
                     background: #F1F5F9;
                     border: 1px solid #CBD5E1;
                     color: #334155;
@@ -14531,7 +14604,7 @@
                 #${FREQ_ANUAL_ID} .tc-cal-next-dot {
                     width: 8px;
                     height: 8px;
-                    border-radius: 50%;
+                    border-radius: 50% !important;
                     flex-shrink: 0;
                 }
 
@@ -14541,7 +14614,7 @@
                     gap: 6px;
                     padding: 6px 11px;
                     margin: 0 !important;
-                    border-radius: 8px;
+                    border-radius: 8px !important;
                     border: 1px solid #E5E7EB;
                     background: #FFFFFF;
                     color: #4B5563;
@@ -14571,7 +14644,7 @@
                     gap: 6px;
                     padding: 4px 10px;
                     margin: 0 !important;
-                    border-radius: 999px;
+                    border-radius: 999px !important;
                     border: 1px solid #E5E7EB;
                     background: #F9FAFB;
                     color: #374151;
@@ -14597,7 +14670,7 @@
                 #${FREQ_ANUAL_ID} .tc-cal-swatch {
                     width: 10px;
                     height: 10px;
-                    border-radius: 3px;
+                    border-radius: 3px !important;
                     flex-shrink: 0;
                     border: 1px solid rgba(15, 23, 42, 0.14);
                 }
@@ -14618,7 +14691,7 @@
                 #${FREQ_ANUAL_ID} .tc-cal-month {
                     background: #FFFFFF;
                     border: 1px solid #E5E7EB;
-                    border-radius: 10px;
+                    border-radius: 10px !important;
                     padding: 11px 12px;
                     display: flex;
                     flex-direction: column;
@@ -14676,7 +14749,7 @@
 
                 #${FREQ_ANUAL_ID} .tc-cal-day {
                     height: 26px;
-                    border-radius: 6px;
+                    border-radius: 6px !important;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -14712,7 +14785,7 @@
                     right: 2px;
                     width: 4px;
                     height: 4px;
-                    border-radius: 50%;
+                    border-radius: 50% !important;
                     background: rgba(255, 255, 255, 0.85);
                 }
 
