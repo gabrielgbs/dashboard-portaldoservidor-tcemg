@@ -122,6 +122,13 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 
 ![Login mobile](docs/screenshots/login-mobile.png)
 
+### 15. Esquemas de Cores & Modo Claro / Escuro (Personalização Discreta)
+Além do esquema padrão **Institucional** (bordô TCE-MG), um seletor discreto na barra superior (e no rodapé do Login) permite alternar entre **Claro**, **Escuro** e **Auto** (sistema) em **5 esquemas calibrados**: *Institucional*, *Oceano*, *Esmeralda*, *Grafite* e *Alto Contraste* (tríade Okabe-Ito com Laranja Terracota + detalhes em Azul, WCAG AAA).
+
+![Esquemas de cores no Modo Claro](docs/screenshots/temas-modo-claro.png)
+
+![Esquemas de cores no Modo Escuro](docs/screenshots/temas-modo-escuro.png)
+
 ## Roadmap / Melhorias Futuras
 
 - **Canal externo de avisos (`avisos.json` via GitHub Pages / GitHub):** carregar comunicados e prazos adicionais a partir de um arquivo JSON declarativo no repositório (sem código remoto, compatível com MV3), alimentando automaticamente a Central de Notificações.
@@ -135,7 +142,7 @@ Sirva a pasta localmente (ex.: `python -m http.server 5500 --bind 127.0.0.1` ou 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.14.0`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.16.0`), pronto para Tampermonkey.
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
 - `docs/screenshots/` — Capturas de tela dos cenários mockados (desktop e mobile).

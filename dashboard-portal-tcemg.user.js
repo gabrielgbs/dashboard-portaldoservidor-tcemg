@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.15.1
+// @version      1.16.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -24,11 +24,13 @@
     ========================================================================= */
 
     const ROOT_ID = 'tcemg-dash-root';
-    const APP_VERSION = '1.15.1';
+    const APP_VERSION = '1.16.0';
     const CHANGELOG_URL = 'https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg/blob/main/CHANGELOG.md';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
     const NAV_SIDEBAR_TOGGLE_ID = 'tcemg-nav-sidebar-toggle';
+    const NAV_THEME_ID = 'tcemg-nav-theme';
+    const THEME_POPOVER_ID = 'tcemg-theme-popover';
     const NAV_BELL_ID = 'tcemg-nav-bell';
     const NOTIF_CENTER_ID = 'tcemg-notif-center';
     const ORG_MODAL_ID = 'tcemg-org-modal';
@@ -37,11 +39,14 @@
     const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
     const STYLE_SHELL_ID = 'tcemg-shell-styles';
     const STYLE_EARLY_ID = 'tcemg-early-styles';
+    const STYLE_THEME_ID = 'tcemg-theme-styles';
     const STYLE_LOGIN_ID = 'tcemg-login-styles';
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
     const STYLE_FREQ_ANUAL_ID = 'tcemg-freq-anual-styles';
     const STYLE_ID = 'tcemg-dash-styles';
+    const THEME_STORAGE_SCHEME_KEY = 'tcemg_dash_theme_scheme_v1';
+    const THEME_STORAGE_MODE_KEY = 'tcemg_dash_theme_mode_v1';
 
     if (
         document.getElementById(ROOT_ID) ||
@@ -54,6 +59,2071 @@
     if (document.documentElement) {
         document.documentElement.dataset.tcemgInitialized = '1';
     }
+
+    /* =========================================================================
+       1A-0. GERENCIADOR DE TEMAS & ESQUEMAS DE CORES (CLARO / ESCURO / AUTO)
+       5 esquemas calibrados (WCAG AA+ / AAA): Institucional, Oceano, Esmeralda,
+       Grafite e Alto Contraste (Okabe-Ito: Laranja Terracota + detalhes em Azul).
+       Injetado já em document_start para zero flash branco no modo escuro.
+    ========================================================================= */
+
+    const ThemeManager = {
+        SCHEMES: [
+            {
+                id: 'institucional',
+                nome: 'Institucional',
+                subtitulo: 'Padrão bordô TCE-MG',
+                swatches: ['#9A1E1E', '#F4F6F9']
+            },
+            {
+                id: 'oceano',
+                nome: 'Oceano',
+                subtitulo: 'Azul corporativo sereno',
+                swatches: ['#1D4ED8', '#EFF6FF']
+            },
+            {
+                id: 'esmeralda',
+                nome: 'Esmeralda',
+                subtitulo: 'Verde-petróleo suave',
+                swatches: ['#0F766E', '#F0FDFA']
+            },
+            {
+                id: 'grafite',
+                nome: 'Grafite',
+                subtitulo: 'Neutro minimalista',
+                swatches: ['#334155', '#E2E8F0']
+            },
+            {
+                id: 'alto-contraste',
+                nome: 'Alto Contraste',
+                subtitulo: 'Cores de alta distinção · WCAG AAA',
+                swatches: ['#A83200', '#005B8F']
+            }
+        ],
+        MODES: [
+            { id: 'light', label: 'Claro' },
+            { id: 'dark', label: 'Escuro' },
+            { id: 'auto', label: 'Auto' }
+        ],
+        scheme: 'institucional',
+        modePref: 'light',
+        aberto: false,
+        anchorEl: null,
+        panelEl: null,
+        eventosGlobaisBound: false,
+        mediaBound: false,
+
+        PALETTE_SVG:
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+
+        validarScheme(id) {
+            return ThemeManager.SCHEMES.some((s) => s.id === id) ? id : 'institucional';
+        },
+
+        validarMode(id) {
+            return id === 'light' || id === 'dark' || id === 'auto' ? id : 'light';
+        },
+
+        lerPreferencias() {
+            let scheme = 'institucional';
+            let mode = 'light';
+            try {
+                scheme = ThemeManager.validarScheme(
+                    window.localStorage.getItem(THEME_STORAGE_SCHEME_KEY)
+                );
+                mode = ThemeManager.validarMode(
+                    window.localStorage.getItem(THEME_STORAGE_MODE_KEY)
+                );
+            } catch (_) {
+                // Ignora indisponibilidade de storage
+            }
+
+            // Permite override por querystring apenas em previews locais (file:/preview*.html)
+            try {
+                if (
+                    window.location.protocol === 'file:' ||
+                    /preview[^/]*\.html$/i.test(window.location.pathname || '')
+                ) {
+                    const params = new URLSearchParams(window.location.search || '');
+                    if (params.get('tcTheme')) {
+                        scheme = ThemeManager.validarScheme(params.get('tcTheme'));
+                    }
+                    if (params.get('tcMode')) {
+                        mode = ThemeManager.validarMode(params.get('tcMode'));
+                    }
+                }
+            } catch (_) {
+                // Ignora erro de URL
+            }
+
+            ThemeManager.scheme = scheme;
+            ThemeManager.modePref = mode;
+        },
+
+        resolverModoEfetivo(modePref) {
+            if (modePref === 'dark') return 'dark';
+            if (modePref === 'auto') {
+                try {
+                    if (
+                        typeof window.matchMedia === 'function' &&
+                        window.matchMedia('(prefers-color-scheme: dark)').matches
+                    ) {
+                        return 'dark';
+                    }
+                } catch (_) {
+                    // Fallback para claro
+                }
+            }
+            return 'light';
+        },
+
+        aplicarAtributos() {
+            const root = document.documentElement;
+            if (!root) return;
+            const efetivo = ThemeManager.resolverModoEfetivo(ThemeManager.modePref);
+            root.setAttribute('data-tc-theme', ThemeManager.scheme);
+            root.setAttribute('data-tc-mode', efetivo);
+        },
+
+        definir(novoScheme, novoMode) {
+            if (novoScheme) {
+                ThemeManager.scheme = ThemeManager.validarScheme(novoScheme);
+                try {
+                    window.localStorage.setItem(THEME_STORAGE_SCHEME_KEY, ThemeManager.scheme);
+                } catch (_) {
+                    // Ignora indisponibilidade
+                }
+            }
+            if (novoMode) {
+                ThemeManager.modePref = ThemeManager.validarMode(novoMode);
+                try {
+                    window.localStorage.setItem(THEME_STORAGE_MODE_KEY, ThemeManager.modePref);
+                } catch (_) {
+                    // Ignora indisponibilidade
+                }
+            }
+            ThemeManager.aplicarAtributos();
+            if (ThemeManager.aberto) {
+                ThemeManager.renderizarPainel();
+            }
+        },
+
+        injetarEstilos() {
+            if (document.getElementById(STYLE_THEME_ID)) return;
+            const root = document.documentElement;
+            if (!root) return;
+
+            const style = document.createElement('style');
+            style.id = STYLE_THEME_ID;
+            style.textContent = `
+                /* --- 1. Tokens globais padrão (Institucional · Modo Claro) --- */
+                :root,
+                html[data-tc-theme="institucional"][data-tc-mode="light"] {
+                    color-scheme: light;
+                    --tc-brand: #9A1E1E;
+                    --tc-brand-dark: #7A1515;
+                    --tc-brand-soft: #FDF2F2;
+                    --tc-brand-border: #F5C2C2;
+                    --tc-brand-text: #9A1E1E;
+                    --tc-btn-text: #FFFFFF;
+                    --tc-nav-bg: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%);
+                    --tc-canvas: #F4F6F9;
+                    --tc-bg: #F6F7F9;
+                    --tc-surface: #FFFFFF;
+                    --tc-surface-alt: #F8FAFC;
+                    --tc-surface-muted: #F1F5F9;
+                    --tc-border: #E5E7EB;
+                    --tc-border-strong: #D1D5DB;
+                    --tc-border-w: 1px;
+                    --tc-text: #111827;
+                    --tc-text-secondary: #4B5563;
+                    --tc-text-muted: #6B7280;
+                    --tc-success: #15803D;
+                    --tc-success-bg: #ECFDF5;
+                    --tc-success-border: #A7F3D0;
+                    --tc-warning: #B45309;
+                    --tc-warning-bg: #FFFBEB;
+                    --tc-warning-border: #FCD34D;
+                    --tc-danger: #DC2626;
+                    --tc-danger-bg: #FEF2F2;
+                    --tc-danger-border: #FCA5A5;
+                    --tc-info: #1D4ED8;
+                    --tc-info-bg: #EFF6FF;
+                    --tc-info-border: #BFDBFE;
+                    --tc-sidebar-bg: #FFFFFF;
+                    --tc-sidebar-hover: #F4F6F9;
+                    --tc-sidebar-active-bg: #FDF2F2;
+                    --tc-sidebar-active-text: #9A1E1E;
+                    --tc-wk-bg: #EEF2F6;
+                    --tc-wk-text: #475569;
+                    --tc-radius: 12px;
+                    --tc-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
+                }
+
+                /* --- 1B. Institucional · Modo Escuro --- */
+                html[data-tc-theme="institucional"][data-tc-mode="dark"] {
+                    color-scheme: dark;
+                    --tc-brand: #C53030;
+                    --tc-brand-dark: #DC3C3C;
+                    --tc-brand-soft: rgba(224, 82, 82, 0.14);
+                    --tc-brand-border: rgba(248, 113, 113, 0.34);
+                    --tc-brand-text: #F87171;
+                    --tc-btn-text: #FFFFFF;
+                    --tc-nav-bg: linear-gradient(125deg, #5C1111 0%, #6E1616 62%, #470B0B 62.2%, #360808 100%);
+                    --tc-canvas: #0D1117;
+                    --tc-bg: #161B22;
+                    --tc-surface: #161B22;
+                    --tc-surface-alt: #1C232D;
+                    --tc-surface-muted: #212936;
+                    --tc-border: rgba(240, 246, 252, 0.11);
+                    --tc-border-strong: rgba(240, 246, 252, 0.22);
+                    --tc-text: #F0F6FC;
+                    --tc-text-secondary: #C9D1D9;
+                    --tc-text-muted: #8B949E;
+                    --tc-success: #4ADE80;
+                    --tc-success-bg: rgba(74, 222, 128, 0.13);
+                    --tc-success-border: rgba(74, 222, 128, 0.30);
+                    --tc-warning: #FBBF24;
+                    --tc-warning-bg: rgba(251, 191, 36, 0.12);
+                    --tc-warning-border: rgba(251, 191, 36, 0.32);
+                    --tc-danger: #F87171;
+                    --tc-danger-bg: rgba(248, 113, 113, 0.14);
+                    --tc-danger-border: rgba(248, 113, 113, 0.34);
+                    --tc-info: #60A5FA;
+                    --tc-info-bg: rgba(96, 165, 250, 0.14);
+                    --tc-info-border: rgba(96, 165, 250, 0.32);
+                    --tc-sidebar-bg: #11161D;
+                    --tc-sidebar-hover: rgba(255, 255, 255, 0.06);
+                    --tc-sidebar-active-bg: rgba(224, 82, 82, 0.18);
+                    --tc-sidebar-active-text: #FCA5A5;
+                    --tc-wk-bg: #1F2937;
+                    --tc-wk-text: #94A3B8;
+                    --tc-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
+                }
+
+                /* --- 2. Oceano (Azul Corporativo) · Claro & Escuro --- */
+                html[data-tc-theme="oceano"][data-tc-mode="light"] {
+                    color-scheme: light;
+                    --tc-brand: #1D4ED8;
+                    --tc-brand-dark: #1E40AF;
+                    --tc-brand-soft: #EFF6FF;
+                    --tc-brand-border: #BFDBFE;
+                    --tc-brand-text: #1D4ED8;
+                    --tc-nav-bg: linear-gradient(125deg, #1B3B6F 0%, #1E4985 62%, #132B52 62.2%, #0E2140 100%);
+                    --tc-canvas: #F3F6FA;
+                    --tc-sidebar-active-bg: #EFF6FF;
+                    --tc-sidebar-active-text: #1D4ED8;
+                }
+
+                html[data-tc-theme="oceano"][data-tc-mode="dark"] {
+                    color-scheme: dark;
+                    --tc-brand: #2563EB;
+                    --tc-brand-dark: #3B82F6;
+                    --tc-brand-soft: rgba(59, 130, 246, 0.16);
+                    --tc-brand-border: rgba(96, 165, 250, 0.36);
+                    --tc-brand-text: #60A5FA;
+                    --tc-btn-text: #FFFFFF;
+                    --tc-nav-bg: linear-gradient(125deg, #10254A 0%, #163363 62%, #0C1B38 62.2%, #081329 100%);
+                    --tc-canvas: #0B1120;
+                    --tc-bg: #131C31;
+                    --tc-surface: #131C31;
+                    --tc-surface-alt: #1A2540;
+                    --tc-surface-muted: #202E4F;
+                    --tc-border: rgba(148, 163, 184, 0.16);
+                    --tc-border-strong: rgba(148, 163, 184, 0.28);
+                    --tc-text: #F1F5F9;
+                    --tc-text-secondary: #CBD5E1;
+                    --tc-text-muted: #94A3B8;
+                    --tc-success: #4ADE80;
+                    --tc-success-bg: rgba(74, 222, 128, 0.13);
+                    --tc-success-border: rgba(74, 222, 128, 0.30);
+                    --tc-warning: #FBBF24;
+                    --tc-warning-bg: rgba(251, 191, 36, 0.12);
+                    --tc-warning-border: rgba(251, 191, 36, 0.32);
+                    --tc-danger: #F87171;
+                    --tc-danger-bg: rgba(248, 113, 113, 0.14);
+                    --tc-danger-border: rgba(248, 113, 113, 0.34);
+                    --tc-info: #38BDF8;
+                    --tc-info-bg: rgba(56, 189, 248, 0.14);
+                    --tc-info-border: rgba(56, 189, 248, 0.32);
+                    --tc-sidebar-bg: #0F172A;
+                    --tc-sidebar-hover: rgba(255, 255, 255, 0.06);
+                    --tc-sidebar-active-bg: rgba(59, 130, 246, 0.20);
+                    --tc-sidebar-active-text: #93C5FD;
+                    --tc-wk-bg: #1E293B;
+                    --tc-wk-text: #94A3B8;
+                    --tc-shadow: 0 2px 12px rgba(0, 0, 0, 0.40);
+                }
+
+                /* --- 3. Esmeralda (Verde-Petróleo) · Claro & Escuro --- */
+                html[data-tc-theme="esmeralda"][data-tc-mode="light"] {
+                    color-scheme: light;
+                    --tc-brand: #0F766E;
+                    --tc-brand-dark: #115E59;
+                    --tc-brand-soft: #F0FDFA;
+                    --tc-brand-border: #99F6E4;
+                    --tc-brand-text: #0F766E;
+                    --tc-nav-bg: linear-gradient(125deg, #0F5E59 0%, #11706A 62%, #0B4642 62.2%, #083532 100%);
+                    --tc-canvas: #F2F7F6;
+                    --tc-sidebar-active-bg: #F0FDFA;
+                    --tc-sidebar-active-text: #0F766E;
+                }
+
+                html[data-tc-theme="esmeralda"][data-tc-mode="dark"] {
+                    color-scheme: dark;
+                    --tc-brand: #0F766E;
+                    --tc-brand-dark: #149187;
+                    --tc-brand-soft: rgba(20, 184, 166, 0.16);
+                    --tc-brand-border: rgba(45, 212, 191, 0.34);
+                    --tc-brand-text: #2DD4BF;
+                    --tc-btn-text: #FFFFFF;
+                    --tc-nav-bg: linear-gradient(125deg, #0C3B38 0%, #104D48 62%, #082B29 62.2%, #06201E 100%);
+                    --tc-canvas: #0A1414;
+                    --tc-bg: #112020;
+                    --tc-surface: #112020;
+                    --tc-surface-alt: #172B2B;
+                    --tc-surface-muted: #1E3636;
+                    --tc-border: rgba(148, 184, 180, 0.15);
+                    --tc-border-strong: rgba(148, 184, 180, 0.28);
+                    --tc-text: #ECFDF5;
+                    --tc-text-secondary: #C4DAD6;
+                    --tc-text-muted: #86A5A0;
+                    --tc-success: #4ADE80;
+                    --tc-success-bg: rgba(74, 222, 128, 0.13);
+                    --tc-success-border: rgba(74, 222, 128, 0.30);
+                    --tc-warning: #FBBF24;
+                    --tc-warning-bg: rgba(251, 191, 36, 0.12);
+                    --tc-warning-border: rgba(251, 191, 36, 0.32);
+                    --tc-danger: #FB7185;
+                    --tc-danger-bg: rgba(251, 113, 133, 0.14);
+                    --tc-danger-border: rgba(251, 113, 133, 0.34);
+                    --tc-info: #38BDF8;
+                    --tc-info-bg: rgba(56, 189, 248, 0.14);
+                    --tc-info-border: rgba(56, 189, 248, 0.32);
+                    --tc-sidebar-bg: #0D1919;
+                    --tc-sidebar-hover: rgba(255, 255, 255, 0.06);
+                    --tc-sidebar-active-bg: rgba(20, 184, 166, 0.18);
+                    --tc-sidebar-active-text: #5EEAD4;
+                    --tc-wk-bg: #182E2E;
+                    --tc-wk-text: #8EB2AC;
+                    --tc-shadow: 0 2px 12px rgba(0, 0, 0, 0.40);
+                }
+
+                /* --- 4. Grafite (Neutro Minimalista) · Claro & Escuro --- */
+                html[data-tc-theme="grafite"][data-tc-mode="light"] {
+                    color-scheme: light;
+                    --tc-brand: #334155;
+                    --tc-brand-dark: #1E293B;
+                    --tc-brand-soft: #F1F5F9;
+                    --tc-brand-border: #CBD5E1;
+                    --tc-brand-text: #1E293B;
+                    --tc-nav-bg: linear-gradient(125deg, #273244 0%, #334155 62%, #1E293B 62.2%, #141C2B 100%);
+                    --tc-canvas: #F4F5F7;
+                    --tc-sidebar-active-bg: #F1F5F9;
+                    --tc-sidebar-active-text: #111827;
+                }
+
+                html[data-tc-theme="grafite"][data-tc-mode="dark"] {
+                    color-scheme: dark;
+                    --tc-brand: #94A3B8;
+                    --tc-brand-dark: #CBD5E1;
+                    --tc-brand-soft: rgba(148, 163, 184, 0.15);
+                    --tc-brand-border: rgba(148, 163, 184, 0.34);
+                    --tc-brand-text: #E2E8F0;
+                    --tc-btn-text: #0F172A;
+                    --tc-nav-bg: linear-gradient(125deg, #1F242D 0%, #272D38 62%, #171B22 62.2%, #11141A 100%);
+                    --tc-canvas: #111317;
+                    --tc-bg: #1A1D23;
+                    --tc-surface: #1A1D23;
+                    --tc-surface-alt: #22262E;
+                    --tc-surface-muted: #2A2F3A;
+                    --tc-border: rgba(255, 255, 255, 0.10);
+                    --tc-border-strong: rgba(255, 255, 255, 0.20);
+                    --tc-text: #F3F4F6;
+                    --tc-text-secondary: #D1D5DB;
+                    --tc-text-muted: #9CA3AF;
+                    --tc-success: #4ADE80;
+                    --tc-success-bg: rgba(74, 222, 128, 0.13);
+                    --tc-success-border: rgba(74, 222, 128, 0.30);
+                    --tc-warning: #FBBF24;
+                    --tc-warning-bg: rgba(251, 191, 36, 0.12);
+                    --tc-warning-border: rgba(251, 191, 36, 0.32);
+                    --tc-danger: #F87171;
+                    --tc-danger-bg: rgba(248, 113, 113, 0.14);
+                    --tc-danger-border: rgba(248, 113, 113, 0.34);
+                    --tc-info: #60A5FA;
+                    --tc-info-bg: rgba(96, 165, 250, 0.14);
+                    --tc-info-border: rgba(96, 165, 250, 0.32);
+                    --tc-sidebar-bg: #15181D;
+                    --tc-sidebar-hover: rgba(255, 255, 255, 0.06);
+                    --tc-sidebar-active-bg: rgba(255, 255, 255, 0.11);
+                    --tc-sidebar-active-text: #FFFFFF;
+                    --tc-wk-bg: #262B35;
+                    --tc-wk-text: #9CA3AF;
+                    --tc-shadow: 0 2px 12px rgba(0, 0, 0, 0.42);
+                }
+
+                /* --- 5. Alto Contraste (Tríade Okabe-Ito · WCAG AAA · Laranja Terracota + detalhes em Azul) --- */
+                html[data-tc-theme="alto-contraste"][data-tc-mode="light"] {
+                    color-scheme: light;
+                    --tc-brand: #A83200;
+                    --tc-brand-dark: #8A2800;
+                    --tc-brand-soft: #FFF1E6;
+                    --tc-brand-border: #B83A00;
+                    --tc-brand-text: #942B00;
+                    --tc-btn-text: #FFFFFF;
+                    --tc-nav-bg: linear-gradient(125deg, #9E3000 0%, #B83A00 62%, #7D2500 62.2%, #631C00 100%);
+                    --tc-canvas: #F3F2F0;
+                    --tc-bg: #FAF9F7;
+                    --tc-surface: #FFFFFF;
+                    --tc-surface-alt: #FAF9F7;
+                    --tc-surface-muted: #EBE9E5;
+                    --tc-border: #64748B;
+                    --tc-border-strong: #334155;
+                    --tc-border-w: 1.5px;
+                    --tc-text: #090D16;
+                    --tc-text-secondary: #1E293B;
+                    --tc-text-muted: #334155;
+                    --tc-success: #005B8F;
+                    --tc-success-bg: #E0F2FE;
+                    --tc-success-border: #005B8F;
+                    --tc-warning: #7C3A00;
+                    --tc-warning-bg: #FEF3C7;
+                    --tc-warning-border: #B45309;
+                    --tc-danger: #8E105E;
+                    --tc-danger-bg: #FCE7F3;
+                    --tc-danger-border: #9D174D;
+                    --tc-info: #004E98;
+                    --tc-info-bg: #DBEAFE;
+                    --tc-info-border: #005B8F;
+                    --tc-sidebar-bg: #FFFFFF;
+                    --tc-sidebar-hover: #F5EFEA;
+                    --tc-sidebar-active-bg: #FFF1E6;
+                    --tc-sidebar-active-text: #8A2800;
+                    --tc-wk-bg: #E6ECF5;
+                    --tc-wk-text: #1E293B;
+                    --tc-shadow: 0 2px 6px rgba(9, 13, 22, 0.10);
+                }
+
+                html[data-tc-theme="alto-contraste"][data-tc-mode="dark"] {
+                    color-scheme: dark;
+                    --tc-brand: #FB923C;
+                    --tc-brand-dark: #FDBA74;
+                    --tc-brand-soft: rgba(251, 146, 60, 0.18);
+                    --tc-brand-border: #FB923C;
+                    --tc-brand-text: #FDBA74;
+                    --tc-btn-text: #090D16;
+                    --tc-nav-bg: linear-gradient(125deg, #6E2100 0%, #852900 62%, #521800 62.2%, #3D1100 100%);
+                    --tc-canvas: #0A0D12;
+                    --tc-bg: #131820;
+                    --tc-surface: #131820;
+                    --tc-surface-alt: #1A212C;
+                    --tc-surface-muted: #232C3A;
+                    --tc-border: #64748B;
+                    --tc-border-strong: #94A3B8;
+                    --tc-border-w: 1.5px;
+                    --tc-text: #FFFFFF;
+                    --tc-text-secondary: #E2E8F0;
+                    --tc-text-muted: #CBD5E1;
+                    --tc-success: #38BDF8;
+                    --tc-success-bg: rgba(56, 189, 248, 0.16);
+                    --tc-success-border: #38BDF8;
+                    --tc-warning: #FDE047;
+                    --tc-warning-bg: rgba(253, 224, 71, 0.14);
+                    --tc-warning-border: #FACC15;
+                    --tc-danger: #F472B6;
+                    --tc-danger-bg: rgba(244, 114, 182, 0.16);
+                    --tc-danger-border: #F472B6;
+                    --tc-info: #7DD3FC;
+                    --tc-info-bg: rgba(56, 189, 248, 0.16);
+                    --tc-info-border: #38BDF8;
+                    --tc-sidebar-bg: #0E1218;
+                    --tc-sidebar-hover: rgba(255, 255, 255, 0.08);
+                    --tc-sidebar-active-bg: rgba(251, 146, 60, 0.22);
+                    --tc-sidebar-active-text: #FFFFFF;
+                    --tc-wk-bg: #1E293B;
+                    --tc-wk-text: #E2E8F0;
+                    --tc-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+                }
+
+                /* --- 2. Botão discreto de Aparência na barra superior & Popover flutuante --- */
+                #${NAV_THEME_ID} {
+                    order: 4 !important;
+                    position: static !important;
+                    flex: 0 0 auto !important;
+                    margin: 0 0 0 auto !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: 34px !important;
+                    height: 34px !important;
+                    min-width: 34px !important;
+                    padding: 0 !important;
+                    border-radius: 9px !important;
+                    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+                    background: rgba(255, 255, 255, 0.14) !important;
+                    color: #FFFFFF !important;
+                    cursor: pointer !important;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+                    transition: background 0.15s ease, border-color 0.15s ease !important;
+                    box-sizing: border-box !important;
+                }
+
+                #${NAV_THEME_ID}:hover,
+                #${NAV_THEME_ID}[aria-expanded="true"] {
+                    background: rgba(255, 255, 255, 0.25) !important;
+                    border-color: rgba(255, 255, 255, 0.58) !important;
+                }
+
+                @media (max-width: 991px) {
+                    #${NAV_THEME_ID} {
+                        order: 4 !important;
+                        margin-left: 0 !important;
+                    }
+                }
+
+                #${THEME_POPOVER_ID} {
+                    position: fixed;
+                    z-index: 10180;
+                    width: min(290px, calc(100vw - 24px));
+                    background: var(--tc-surface);
+                    color: var(--tc-text);
+                    border: var(--tc-border-w) solid var(--tc-border);
+                    border-radius: 13px;
+                    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.26);
+                    padding: 13px 14px;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    box-sizing: border-box;
+                    display: none;
+                }
+
+                #${THEME_POPOVER_ID}.is-open {
+                    display: block;
+                }
+
+                #${THEME_POPOVER_ID} *, #${THEME_POPOVER_ID} *::before, #${THEME_POPOVER_ID} *::after {
+                    box-sizing: border-box;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    margin-bottom: 9px;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-title {
+                    font-size: 10.5px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: var(--tc-text-muted);
+                    margin: 0;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-modes {
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 4px;
+                    background: var(--tc-surface-muted);
+                    padding: 3px;
+                    border-radius: 9px;
+                    margin-bottom: 12px;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-mode-btn {
+                    border: 0;
+                    background: transparent;
+                    color: var(--tc-text-secondary);
+                    font-family: inherit;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    padding: 6px 4px;
+                    border-radius: 7px;
+                    cursor: pointer;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px;
+                    transition: background 0.14s ease, color 0.14s ease;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-mode-btn:hover {
+                    color: var(--tc-text);
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-mode-btn.is-active {
+                    background: var(--tc-surface);
+                    color: var(--tc-text);
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                    margin-top: 7px;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    width: 100%;
+                    padding: 7px 9px;
+                    border-radius: 9px;
+                    border: 1px solid transparent;
+                    background: transparent;
+                    color: var(--tc-text);
+                    font-family: inherit;
+                    text-align: left;
+                    cursor: pointer;
+                    transition: background 0.14s ease, border-color 0.14s ease;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-item:hover {
+                    background: var(--tc-surface-alt);
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-item.is-active {
+                    background: var(--tc-brand-soft);
+                    border-color: var(--tc-brand-border);
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-swatch {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 7px;
+                    flex-shrink: 0;
+                    display: flex;
+                    overflow: hidden;
+                    border: 1px solid rgba(128, 128, 128, 0.35);
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-swatch i {
+                    flex: 1;
+                    display: block;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-info {
+                    min-width: 0;
+                    flex: 1;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-name {
+                    display: block;
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: var(--tc-text);
+                    line-height: 1.25;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-sub {
+                    display: block;
+                    font-size: 10.5px;
+                    color: var(--tc-text-muted);
+                    margin-top: 1px;
+                    line-height: 1.25;
+                }
+
+                #${THEME_POPOVER_ID} .tc-tp-check {
+                    font-size: 13px;
+                    font-weight: 800;
+                    color: var(--tc-brand-text);
+                    flex-shrink: 0;
+                }
+
+                #${THEME_POPOVER_ID} :is(button):focus-visible {
+                    outline: 2px solid var(--tc-brand-text) !important;
+                    outline-offset: 2px !important;
+                }
+
+                /* --- 3. Cobertura global de tema em 100% do portal (Navbar, Sidebar, Home, Subpáginas, Modais, Login) --- */
+                body .page-header.navbar {
+                    background: var(--tc-nav-bg) !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > .dropdown-menu {
+                    background-color: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > .dropdown-menu > li > a {
+                    color: var(--tc-text) !important;
+                }
+
+                body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > .dropdown-menu > li > a:hover {
+                    background-color: var(--tc-surface-alt) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                /* Shell, Canvas, Sidebar e Breadcrumb (alta especificidade com html[data-tc-theme] para vencer Metronic/estilo.css) */
+                html[data-tc-theme] body.tcemg-shell-active,
+                html[data-tc-theme] body.tcemg-shell-active .page-container,
+                html[data-tc-theme] body.tcemg-shell-active .page-content-wrapper,
+                html[data-tc-theme] body.tcemg-shell-active .page-content-wrapper .page-content,
+                html[data-tc-theme] body.tcemg-shell-active .portal-shell .page-content {
+                    background-color: var(--tc-canvas) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar-wrapper,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar-wrapper .page-sidebar,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar.navbar-collapse,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar.navbar-collapse.collapse,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar.navbar-collapse.in,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar-menu,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar {
+                    background: var(--tc-sidebar-bg) !important;
+                    background-color: var(--tc-sidebar-bg) !important;
+                    background-image: none !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar > form,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar > div {
+                    background: transparent !important;
+                    background-color: transparent !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading > h3,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading > h3.uppercase,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading *,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu li.heading,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu li.heading *,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar h3,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar h3.uppercase,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar h4 {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar a {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover > span,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar a:hover {
+                    background-color: var(--tc-sidebar-hover) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active.open > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar a.active,
+                html[data-tc-theme] body.tcemg-shell-active .portal-sidebar a.is-active {
+                    background-color: var(--tc-sidebar-active-bg) !important;
+                    color: var(--tc-sidebar-active-text) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover > span,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover > span {
+                    background-color: transparent !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > i,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .arrow::before {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > i,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover > a > i,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .arrow::before,
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a > .arrow::before {
+                    color: var(--tc-sidebar-active-text) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu {
+                    border-left-color: var(--tc-border) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-bar {
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                html[data-tc-theme] body.tcemg-shell-active .page-bar a {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                /* Home Dashboard: elementos com cores antigas fixas + bordas Alto Contraste */
+                #${ROOT_ID} .tc-hero,
+                #${ROOT_ID} .tc-card,
+                #${ROOT_ID} .tc-cal-strip {
+                    border-width: var(--tc-border-w);
+                    border-color: var(--tc-border);
+                    background: var(--tc-surface);
+                    color: var(--tc-text);
+                }
+
+                #${ROOT_ID} .tc-hero {
+                    border-top-width: 3.5px;
+                    border-top-color: var(--tc-brand);
+                }
+
+                #${ROOT_ID} .tc-card.is-highlight {
+                    border-color: var(--tc-warning-border);
+                }
+
+                #${ROOT_ID} .tc-greeting,
+                #${ROOT_ID} .tc-card-icon,
+                #${ROOT_ID} .tc-card-link:hover,
+                #${ROOT_ID} .tc-cal-strip-link,
+                #${ROOT_ID} .tc-footer-version-link:hover {
+                    color: var(--tc-brand-text);
+                }
+
+                #${ROOT_ID} .tc-primary-btn,
+                #${ROOT_ID} .tc-btn-primary {
+                    background: var(--tc-brand) !important;
+                    border-color: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                #${ROOT_ID} .tc-primary-btn:hover,
+                #${ROOT_ID} .tc-btn-primary:hover {
+                    background: var(--tc-brand-dark) !important;
+                    border-color: var(--tc-brand-dark) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                #${ROOT_ID} .tc-pill.is-clickable {
+                    background: var(--tc-surface-alt);
+                    color: var(--tc-text);
+                    border-color: var(--tc-border-strong);
+                }
+
+                #${ROOT_ID} .tc-pill.is-clickable svg {
+                    color: var(--tc-text-secondary);
+                }
+
+                #${ROOT_ID} .tc-pill.is-clickable svg:last-child,
+                #${ROOT_ID} .tc-pill.is-clickable:hover,
+                #${ROOT_ID} .tc-pill.is-clickable:hover svg {
+                    color: var(--tc-brand-text);
+                }
+
+                #${ROOT_ID} .tc-pill.is-clickable:hover {
+                    background: var(--tc-surface);
+                    border-color: var(--tc-brand);
+                }
+
+                #${ROOT_ID} .tc-icon-btn,
+                #${ROOT_ID} .tc-btn-subtle,
+                #${ROOT_ID} .tc-cal-strip-toggle,
+                #${ROOT_ID} .tc-cal-strip-link,
+                #${ROOT_ID} .tc-mini-nav-btn {
+                    background: var(--tc-surface-alt);
+                    color: var(--tc-text);
+                    border-color: var(--tc-border);
+                }
+
+                #${ROOT_ID} .tc-icon-btn:hover,
+                #${ROOT_ID} .tc-btn-subtle:hover,
+                #${ROOT_ID} .tc-cal-strip-toggle:hover,
+                #${ROOT_ID} .tc-cal-strip-link:hover,
+                #${ROOT_ID} .tc-mini-nav-btn:hover {
+                    background: var(--tc-brand-soft);
+                    border-color: var(--tc-brand-border);
+                    color: var(--tc-brand-text);
+                }
+
+                #${ROOT_ID} .tc-jornada-seg,
+                #${ROOT_ID} .tc-ponto-row,
+                #${ROOT_ID} .tc-metric-box,
+                #${ROOT_ID} .tc-drawer-item,
+                #${ROOT_ID} .tc-mini-cal,
+                #${ROOT_ID} .tc-cal-upcoming-item {
+                    background: var(--tc-surface-alt);
+                    border-color: var(--tc-border);
+                    color: var(--tc-text);
+                }
+
+                #${ROOT_ID} .tc-jornada-seg button {
+                    color: var(--tc-text-secondary);
+                }
+
+                #${ROOT_ID} .tc-jornada-seg button.is-active {
+                    background: var(--tc-surface);
+                    color: var(--tc-brand-text);
+                    border-color: var(--tc-brand-border);
+                }
+
+                #${ROOT_ID} .tc-cal-strip-drawer-body {
+                    background: var(--tc-surface-alt) !important;
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-strip-desc {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-mini-cal {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                }
+
+                #${ROOT_ID} .tc-mini-legend {
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                #${ROOT_ID} .tc-mini-leg-item {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-title {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-item {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-item:hover {
+                    background: var(--tc-brand-soft) !important;
+                    border-color: var(--tc-brand-border) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-period {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-days {
+                    background: var(--tc-surface-muted) !important;
+                    color: var(--tc-text-secondary) !important;
+                    border: 1px solid var(--tc-border) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-upcoming-empty {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text-muted) !important;
+                }
+
+                #${ROOT_ID} .tc-cal-strip-pill {
+                    background: var(--tc-surface-muted);
+                    color: var(--tc-text-secondary);
+                    border: 1px solid var(--tc-border);
+                }
+
+                #${ROOT_ID} .tc-cal-strip-pill.is-soon {
+                    background: var(--tc-info-bg);
+                    color: var(--tc-info);
+                    border-color: var(--tc-info-border);
+                }
+
+                #${ROOT_ID} .tc-cal-strip-pill.is-now {
+                    background: var(--tc-success-bg);
+                    color: var(--tc-success);
+                    border-color: var(--tc-success-border);
+                }
+
+                #${ROOT_ID} .tc-mini-day.is-wk {
+                    background: var(--tc-wk-bg);
+                    color: var(--tc-wk-text);
+                }
+
+                #${ROOT_ID} .tc-mini-day:not(.has-event):not(.is-wk) {
+                    color: var(--tc-text);
+                }
+
+                #${ROOT_ID} .tc-mini-day.is-today {
+                    box-shadow: inset 0 0 0 2px var(--tc-brand-text);
+                }
+
+                #${ROOT_ID} .tc-skeleton {
+                    background: linear-gradient(90deg, var(--tc-surface-alt) 25%, var(--tc-surface-muted) 50%, var(--tc-surface-alt) 75%);
+                    background-size: 200% 100%;
+                }
+
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner-btn-done {
+                    background: rgba(15, 23, 42, 0.45) !important;
+                }
+
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner-btn-done:hover {
+                    background: rgba(15, 23, 42, 0.72) !important;
+                }
+
+                /* Central de Notificações & Toasts */
+                #${NOTIF_CENTER_ID} {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    border-top: 3px solid var(--tc-brand) !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-head,
+                #${NOTIF_CENTER_ID} .tc-nc-foot {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-title,
+                #${NOTIF_CENTER_ID} .tc-nc-foot strong,
+                #${NOTIF_CENTER_ID} .tc-nc-empty strong,
+                #${NOTIF_CENTER_ID} .tc-nc-card-title,
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item.is-master {
+                    color: var(--tc-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-empty,
+                #${NOTIF_CENTER_ID} .tc-nc-card-msg,
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-empty-icon {
+                    background: var(--tc-success-bg) !important;
+                    color: var(--tc-success) !important;
+                    border: 1px solid var(--tc-success-border) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-icon-btn,
+                #${NOTIF_CENTER_ID} .tc-nc-action-btn {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-icon-btn:hover,
+                #${NOTIF_CENTER_ID} .tc-nc-action-btn:hover {
+                    background: var(--tc-brand-soft) !important;
+                    border-color: var(--tc-brand-border) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    border-left-color: var(--tc-warning) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-danger {
+                    background: var(--tc-danger-bg) !important;
+                    border-color: var(--tc-danger-border) !important;
+                    border-left-color: var(--tc-danger) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-warning {
+                    background: var(--tc-warning-bg) !important;
+                    border-color: var(--tc-warning-border) !important;
+                    border-left-color: var(--tc-warning) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-dismissed {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    border-left-color: var(--tc-border-strong) !important;
+                    opacity: 0.88 !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-link {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-dismissed-toggle {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-dismissed-toggle:hover {
+                    color: var(--tc-text) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item.is-master {
+                    border-bottom-color: var(--tc-border) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-pref-item input[type="checkbox"] {
+                    accent-color: var(--tc-brand) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast.is-success {
+                    border-left-color: var(--tc-success) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast.is-warning {
+                    border-left-color: var(--tc-warning) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast.is-danger {
+                    border-left-color: var(--tc-danger) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast-title {
+                    color: var(--tc-text) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast-text {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast-close {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                #tcemg-toast-stack .tcemg-toast-close:hover {
+                    color: var(--tc-text) !important;
+                }
+
+                /* Modal Hierarquia SISORG */
+                #${ORG_MODAL_ID} .tc-org-dialog {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                    border-top-color: var(--tc-brand) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-head,
+                #${ORG_MODAL_ID} .tc-org-toolbar,
+                #${ORG_MODAL_ID} .tc-org-foot {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-foot a {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-toggle-label input[type="checkbox"] {
+                    accent-color: var(--tc-brand) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-title,
+                #${ORG_MODAL_ID} .tc-org-unit {
+                    color: var(--tc-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-subtitle,
+                #${ORG_MODAL_ID} .tc-org-mgr {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-mgr strong {
+                    color: var(--tc-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node,
+                #${ORG_MODAL_ID} .tc-org-close,
+                #${ORG_MODAL_ID} .tc-org-avatar {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-inst {
+                    background: var(--tc-surface-muted) !important;
+                    border-color: var(--tc-border-strong) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-current {
+                    background: var(--tc-brand-soft) !important;
+                    border-color: var(--tc-brand) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-node.is-current .tc-org-unit {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-badge {
+                    background: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-connector-line {
+                    background: var(--tc-border-strong) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-connector-line::after {
+                    border-top-color: var(--tc-text-muted) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-skel {
+                    background: linear-gradient(90deg, var(--tc-surface-alt) 25%, var(--tc-surface-muted) 50%, var(--tc-surface-alt) 75%) !important;
+                    background-size: 200% 100% !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-notice {
+                    background: var(--tc-warning-bg) !important;
+                    border-color: var(--tc-warning-border) !important;
+                    color: var(--tc-warning) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-error {
+                    background: var(--tc-danger-bg) !important;
+                    border-color: var(--tc-danger-border) !important;
+                    color: var(--tc-danger) !important;
+                }
+
+                #${ORG_MODAL_ID} .tc-org-retry {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-danger-border) !important;
+                    color: var(--tc-danger) !important;
+                }
+
+                /* Gavetas "Ver dados completos" (Home Hero + Subpágina Slim) */
+                #${ROOT_ID} .tc-details-section-title,
+                #${SLIM_ID} .tc-details-section-title {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${ROOT_ID} .tc-detail-item,
+                #${SLIM_ID} .tc-detail-item {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                }
+
+                #${ROOT_ID} .tc-detail-label,
+                #${SLIM_ID} .tc-detail-label {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                #${ROOT_ID} .tc-detail-val,
+                #${SLIM_ID} .tc-detail-val {
+                    color: var(--tc-text) !important;
+                }
+
+                #${ROOT_ID} .tc-cpf-toggle,
+                #${SLIM_ID} .tc-cpf-toggle {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${ROOT_ID} .tc-cpf-toggle:hover,
+                #${SLIM_ID} .tc-cpf-toggle:hover {
+                    background: var(--tc-brand-soft) !important;
+                    border-color: var(--tc-brand-border) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                /* Subpáginas: Perfil Slim */
+                #${SLIM_ID} {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    border-left: 3.5px solid var(--tc-brand) !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                html[data-tc-theme] #${SLIM_ID} .tc-details-drawer,
+                html[data-tc-theme] #${ROOT_ID} .tc-details-drawer,
+                html[data-tc-theme] #${SLIM_ID} .tc-slim-drawer-inner {
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                #${SLIM_ID} .tc-slim-name {
+                    color: var(--tc-text) !important;
+                }
+
+                #${SLIM_ID} .tc-slim-sub {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                #${SLIM_ID} .tc-slim-mat,
+                #${SLIM_ID} .tc-slim-btn,
+                #${SLIM_ID} .tc-slim-org-link {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${SLIM_ID} .tc-slim-org-link svg,
+                #${SLIM_ID} .tc-slim-org-link:hover,
+                #${SLIM_ID} .tc-slim-btn:hover {
+                    color: var(--tc-brand-text) !important;
+                    border-color: var(--tc-brand-border) !important;
+                }
+
+                /* Subpáginas: PrimeFaces 4 (Cards, Fieldsets, Inputs, Botões, Tabelas, Paginador, Diálogos) */
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden),
+                body.tcemg-subpage-active #formulario > .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden),
+                body.tcemg-subpage-active #formulario\\:divConteudo fieldset.ui-fieldset:not(.tcemg-ficha-hidden),
+                body.tcemg-subpage-active #formulario\\:divConteudo fieldset:not(.fieldsetFicha):not(.tcemg-ficha-hidden) {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-panel:not(.botoes_acao) > .ui-panel-titlebar {
+                    background: var(--tc-surface-alt) !important;
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao):not(.tcemg-ficha-hidden) {
+                    background: transparent !important;
+                    border: 0 !important;
+                    box-shadow: none !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :is(fieldset, .ui-panel) .ui-panel:not(.botoes_acao) > .ui-panel-titlebar,
+                body.tcemg-subpage-active #formulario\\:divConteudo fieldset > legend,
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-fieldset-legend {
+                    background: transparent !important;
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario > label,
+                body.tcemg-subpage-active #formulario\\:divConteudo .campoFormulario table td label,
+                body.tcemg-subpage-active #formulario\\:divConteudo label {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo a:not(.ui-button) {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], input[type="date"], input[type="number"], select, textarea) {
+                    background: var(--tc-surface-alt) !important;
+                    border: var(--tc-border-w) solid var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], select, textarea):is(:disabled, .ui-state-disabled) {
+                    background: var(--tc-surface-muted) !important;
+                    color: var(--tc-text-secondary) !important;
+                    border-color: var(--tc-border) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :is(.ui-inputfield, input[type="text"], select, textarea):focus {
+                    border-color: var(--tc-brand) !important;
+                    box-shadow: 0 0 0 3px var(--tc-brand-soft) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo :not(.tc-cal-year-box) > .ui-autocomplete.campoComponente > button.ui-button-icon-only {
+                    background: var(--tc-surface-muted) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border-strong) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-label {
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-selectonemenu .ui-selectonemenu-trigger {
+                    background: var(--tc-surface-muted) !important;
+                    border-left-color: var(--tc-border) !important;
+                }
+
+                /* Popups e dropdowns globais PrimeFaces / jQuery UI / Bootstrap (anexados direto ao <body>) */
+                html[data-tc-theme] .ui-autocomplete-panel,
+                html[data-tc-theme] .ui-selectonemenu-panel,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel,
+                html[data-tc-theme] .ui-overlaypanel,
+                html[data-tc-theme] .ui-menu.ui-menu-dynamic,
+                html[data-tc-theme] .ui-datepicker,
+                html[data-tc-theme] .dropdown-menu {
+                    background: var(--tc-surface) !important;
+                    background-color: var(--tc-surface) !important;
+                    background-image: none !important;
+                    border: var(--tc-border-w) solid var(--tc-border-strong) !important;
+                    border-radius: 10px !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-items,
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-list,
+                html[data-tc-theme] .ui-autocomplete-panel .ui-widget-content,
+                html[data-tc-theme] .ui-autocomplete-panel ul,
+                html[data-tc-theme] .ui-autocomplete-panel table,
+                html[data-tc-theme] .ui-autocomplete-panel tbody,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-items-wrapper,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-items,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-list,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-widget-content,
+                html[data-tc-theme] .ui-selectonemenu-panel ul,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-items-wrapper,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-items,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-widget-content,
+                html[data-tc-theme] .ui-overlaypanel .ui-overlaypanel-content {
+                    background: var(--tc-surface) !important;
+                    background-color: var(--tc-surface) !important;
+                    background-image: none !important;
+                    color: var(--tc-text) !important;
+                    border-color: var(--tc-border) !important;
+                }
+
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-filter-container,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-header,
+                html[data-tc-theme] .ui-datepicker .ui-datepicker-header {
+                    background: var(--tc-surface-alt) !important;
+                    background-image: none !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-filter-container input,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-filter-container input {
+                    background: var(--tc-surface) !important;
+                    border: 1px solid var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-item,
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-list-item,
+                html[data-tc-theme] .ui-autocomplete-panel td,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-item,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-list-item,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-item,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-item label,
+                html[data-tc-theme] .ui-menu.ui-menu-dynamic .ui-menuitem-link,
+                html[data-tc-theme] .dropdown-menu > li > a {
+                    background: transparent !important;
+                    background-image: none !important;
+                    color: var(--tc-text) !important;
+                    text-shadow: none !important;
+                }
+
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-item:hover,
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-item.ui-state-hover,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-item:hover,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-item.ui-state-hover,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-item:hover,
+                html[data-tc-theme] .ui-menu.ui-menu-dynamic .ui-menuitem-link:hover,
+                html[data-tc-theme] .dropdown-menu > li > a:hover,
+                html[data-tc-theme] .dropdown-menu > li > a:focus {
+                    background: var(--tc-surface-alt) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-item.ui-state-highlight,
+                html[data-tc-theme] .ui-autocomplete-panel .ui-autocomplete-item.ui-state-active,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-item.ui-state-highlight,
+                html[data-tc-theme] .ui-selectonemenu-panel .ui-selectonemenu-item.ui-state-active,
+                html[data-tc-theme] .ui-selectcheckboxmenu-panel .ui-selectcheckboxmenu-item.ui-state-highlight,
+                html[data-tc-theme] .ui-datepicker td a.ui-state-active,
+                html[data-tc-theme] .ui-datepicker td a.ui-state-highlight {
+                    background: var(--tc-brand-soft) !important;
+                    background-image: none !important;
+                    color: var(--tc-brand-text) !important;
+                    border-color: var(--tc-brand-border) !important;
+                    font-weight: 600 !important;
+                    text-shadow: none !important;
+                }
+
+                html[data-tc-theme] .ui-datepicker th {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                html[data-tc-theme] .ui-datepicker td a {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                html[data-tc-theme] .ui-datepicker td a:hover {
+                    background: var(--tc-brand-soft) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                html[data-tc-theme] .dropdown-menu .divider {
+                    background-color: var(--tc-border) !important;
+                }
+
+                html[data-tc-theme] select option,
+                html[data-tc-theme] select optgroup {
+                    background-color: var(--tc-surface);
+                    color: var(--tc-text);
+                }
+
+                html[data-tc-theme] .ui-messages-error,
+                html[data-tc-theme] .ui-message-error {
+                    background: var(--tc-danger-bg) !important;
+                    border-color: var(--tc-danger-border) !important;
+                    color: var(--tc-danger) !important;
+                }
+
+                html[data-tc-theme] .ui-messages-warn,
+                html[data-tc-theme] .ui-message-warn {
+                    background: var(--tc-warning-bg) !important;
+                    border-color: var(--tc-warning-border) !important;
+                    color: var(--tc-warning) !important;
+                }
+
+                html[data-tc-theme] .ui-messages-info,
+                html[data-tc-theme] .ui-message-info {
+                    background: var(--tc-info-bg) !important;
+                    border-color: var(--tc-info-border) !important;
+                    color: var(--tc-info) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger),
+                body.tcemg-subpage-active #formulario\\:divConteudo input[type="submit"],
+                body.tcemg-subpage-active #formulario\\:divConteudo input[type="button"] {
+                    background: var(--tc-brand) !important;
+                    border-color: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger) .ui-button-text {
+                    color: var(--tc-btn-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-button:not(.ui-button-icon-only):not(.ui-autocomplete-dropdown):not(.ui-datepicker-trigger):hover,
+                body.tcemg-subpage-active #formulario\\:divConteudo input[type="submit"]:hover,
+                body.tcemg-subpage-active #formulario\\:divConteudo input[type="button"]:hover {
+                    background: var(--tc-brand-dark) !important;
+                    border-color: var(--tc-brand-dark) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                /* Tabelas PrimeFaces & Paginador */
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-datatable-header,
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable thead th {
+                    background: var(--tc-surface-alt) !important;
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-datatable-header {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-even,
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-odd {
+                    background: var(--tc-surface) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody td {
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-datatable-selectable:hover,
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-hover {
+                    background: var(--tc-surface-alt) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight,
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight td {
+                    background: var(--tc-brand-soft) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable tbody tr.ui-state-highlight td:first-child {
+                    box-shadow: inset 3px 0 0 var(--tc-brand) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator {
+                    background: var(--tc-surface-alt) !important;
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-paginator-page, .ui-paginator-first, .ui-paginator-prev, .ui-paginator-next, .ui-paginator-last),
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator select.ui-paginator-rpp-options {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator :is(.ui-icon-seek-first, .ui-icon-seek-prev, .ui-icon-seek-next, .ui-icon-seek-end)::before {
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-datatable .ui-paginator .ui-paginator-page.ui-state-active {
+                    background: var(--tc-brand) !important;
+                    border-color: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                /* Diálogos PrimeFaces */
+                body.tcemg-subpage-active .ui-dialog,
+                body.tcemg-subpage-active #formulario .ui-dialog {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    border-top: 3.5px solid var(--tc-brand) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar.ui-widget-header,
+                body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-titlebar.ui-widget-header,
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar.ui-widget-header.ui-helper-clearfix.ui-corner-top {
+                    background: var(--tc-surface-alt) !important;
+                    background-color: var(--tc-surface-alt) !important;
+                    border-bottom-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-titlebar .ui-dialog-title,
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-content,
+                body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-content {
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-content,
+                body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-content {
+                    background: var(--tc-surface) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog .ui-dialog-buttonpane,
+                body.tcemg-subpage-active #formulario .ui-dialog .ui-dialog-buttonpane {
+                    background: var(--tc-surface-alt) !important;
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only),
+                body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only),
+                body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only) {
+                    background: var(--tc-brand) !important;
+                    background-color: var(--tc-brand) !important;
+                    border-color: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                body.tcemg-subpage-active .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+                body.tcemg-subpage-active #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+                body.tcemg-subpage-active .ui-confirm-dialog button.ui-confirmdialog-no,
+                body.tcemg-subpage-active .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type) {
+                    background: var(--tc-surface) !important;
+                    background-color: var(--tc-surface) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo .ui-messages-error {
+                    background: var(--tc-danger-bg) !important;
+                    border-color: var(--tc-danger-border) !important;
+                    color: var(--tc-danger) !important;
+                }
+
+                /* Frequência Anual (Calendário Moderno) */
+                #${FREQ_ANUAL_ID} {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    border-top: 3.5px solid var(--tc-brand) !important;
+                    color: var(--tc-text) !important;
+                    box-shadow: var(--tc-shadow) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-head {
+                    border-bottom-color: var(--tc-border) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-icon {
+                    background: var(--tc-brand-soft) !important;
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-title,
+                #${FREQ_ANUAL_ID} .tc-cal-month-name,
+                #${FREQ_ANUAL_ID} .tc-cal-day:not(.has-event):not(.is-wk) {
+                    color: var(--tc-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-year-box,
+                #${FREQ_ANUAL_ID} .tc-cal-toggle-btn,
+                #${FREQ_ANUAL_ID} .tc-cal-chip,
+                #${FREQ_ANUAL_ID} .tc-cal-month {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month-head {
+                    border-bottom-color: var(--tc-border) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month.is-current-month {
+                    border-color: var(--tc-brand-border) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-month.is-current-month .tc-cal-month-name,
+                #${FREQ_ANUAL_ID} .tc-cal-chip.is-active {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-chip.is-active {
+                    background: var(--tc-brand-soft) !important;
+                    border-color: var(--tc-brand) !important;
+                    box-shadow: 0 0 0 1px var(--tc-brand) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-next-chip {
+                    background: var(--tc-surface-muted) !important;
+                    border-color: var(--tc-border) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-wk {
+                    background: var(--tc-wk-bg) !important;
+                    color: var(--tc-wk-text) !important;
+                }
+
+                #${FREQ_ANUAL_ID} .tc-cal-day.is-today {
+                    box-shadow: inset 0 0 0 2px var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input,
+                body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                /* Tela de Login */
+                body.tcemg-login-active {
+                    background: var(--tc-canvas) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-login-active .container,
+                body.tcemg-login-active .titulo_branco {
+                    background: var(--tc-nav-bg) !important;
+                }
+
+                body.tcemg-login-active .cabecalho {
+                    background: transparent !important;
+                }
+
+                body.tcemg-login-active .box_login {
+                    background: var(--tc-surface) !important;
+                    border: var(--tc-border-w) solid var(--tc-border) !important;
+                    border-top: none !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-login-active #j_spring_security_check label.largo {
+                    color: var(--tc-text-secondary) !important;
+                }
+
+                body.tcemg-login-active #j_username,
+                body.tcemg-login-active #j_password {
+                    background: var(--tc-surface-alt) !important;
+                    border-color: var(--tc-border-strong) !important;
+                    color: var(--tc-text) !important;
+                }
+
+                body.tcemg-login-active #j_username:focus,
+                body.tcemg-login-active #j_password:focus {
+                    background: var(--tc-surface) !important;
+                    border-color: var(--tc-brand) !important;
+                    box-shadow: 0 0 0 3px var(--tc-brand-soft) !important;
+                }
+
+                body.tcemg-login-active .btn_entrar {
+                    background: var(--tc-brand) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                body.tcemg-login-active .btn_entrar:hover,
+                body.tcemg-login-active .btn_entrar:focus {
+                    background: var(--tc-brand-dark) !important;
+                    color: var(--tc-btn-text) !important;
+                }
+
+                body.tcemg-login-active #formSenha {
+                    border-top-color: var(--tc-border) !important;
+                }
+
+                body.tcemg-login-active #formSenha a,
+                body.tcemg-login-active .tcemg-login-footer a:hover,
+                body.tcemg-login-active .tcemg-login-theme-btn:hover {
+                    color: var(--tc-brand-text) !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-browser-note,
+                body.tcemg-login-active .tcemg-login-footer a {
+                    color: var(--tc-text-muted) !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-footer {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    flex-wrap: wrap !important;
+                    gap: 8px 12px !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-theme-btn {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 5px !important;
+                    padding: 4px 9px !important;
+                    border-radius: 999px !important;
+                    border: 1px solid var(--tc-border) !important;
+                    background: var(--tc-surface) !important;
+                    color: var(--tc-text-secondary) !important;
+                    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                    font-size: 11px !important;
+                    font-weight: 600 !important;
+                    cursor: pointer !important;
+                    transition: border-color 0.15s ease, color 0.15s ease !important;
+                }
+
+                body.tcemg-login-active .tcemg-login-theme-btn:hover {
+                    border-color: var(--tc-brand-border) !important;
+                }
+
+                /* Foco acessível acompanhando a cor do tema */
+                #${ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${SLIM_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${FREQ_ANUAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${NOTIF_CENTER_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                #${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+                body.tcemg-shell-active .page-sidebar a:focus-visible,
+                body.tcemg-shell-active .portal-sidebar a:focus-visible {
+                    outline: 2px solid var(--tc-brand-text) !important;
+                    outline-offset: 2px !important;
+                }
+            `;
+            (document.head || root).appendChild(style);
+        },
+
+        vincularMediaQuery() {
+            if (ThemeManager.mediaBound || typeof window.matchMedia !== 'function') return;
+            ThemeManager.mediaBound = true;
+            try {
+                const mq = window.matchMedia('(prefers-color-scheme: dark)');
+                const onChange = () => {
+                    if (ThemeManager.modePref === 'auto') {
+                        ThemeManager.aplicarAtributos();
+                    }
+                };
+                if (typeof mq.addEventListener === 'function') {
+                    mq.addEventListener('change', onChange);
+                } else if (typeof mq.addListener === 'function') {
+                    mq.addListener(onChange);
+                }
+            } catch (_) {
+                // Ignora indisponibilidade
+            }
+        },
+
+        iniciarPrecoce() {
+            ThemeManager.lerPreferencias();
+            ThemeManager.aplicarAtributos();
+            ThemeManager.injetarEstilos();
+            ThemeManager.vincularMediaQuery();
+        },
+
+        garantirPainelDom() {
+            if (ThemeManager.panelEl && document.body?.contains(ThemeManager.panelEl)) {
+                return ThemeManager.panelEl;
+            }
+            const el = document.createElement('div');
+            el.id = THEME_POPOVER_ID;
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-label', 'Aparência e esquema de cores');
+            document.body.appendChild(el);
+            ThemeManager.panelEl = el;
+
+            el.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const btnMode = event.target.closest('[data-tc-set-mode]');
+                if (btnMode) {
+                    ThemeManager.definir(null, btnMode.getAttribute('data-tc-set-mode'));
+                    return;
+                }
+                const btnScheme = event.target.closest('[data-tc-set-theme]');
+                if (btnScheme) {
+                    ThemeManager.definir(btnScheme.getAttribute('data-tc-set-theme'), null);
+                }
+            });
+
+            if (!ThemeManager.eventosGlobaisBound) {
+                ThemeManager.eventosGlobaisBound = true;
+                document.addEventListener('click', (event) => {
+                    if (!ThemeManager.aberto) return;
+                    if (
+                        !event.target.closest(`#${THEME_POPOVER_ID}`) &&
+                        !event.target.closest(`#${NAV_THEME_ID}`) &&
+                        !event.target.closest('#tcemg-login-theme-btn')
+                    ) {
+                        ThemeManager.fechar();
+                    }
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && ThemeManager.aberto) {
+                        ThemeManager.fechar();
+                    }
+                });
+                window.addEventListener('resize', () => {
+                    if (ThemeManager.aberto) ThemeManager.posicionarPainel();
+                });
+            }
+
+            return el;
+        },
+
+        posicionarPainel() {
+            const el = ThemeManager.panelEl;
+            const anchor = ThemeManager.anchorEl;
+            if (!el || !anchor) return;
+
+            const rect = anchor.getBoundingClientRect();
+            const panelW = Math.min(290, window.innerWidth - 24);
+            const panelH = el.offsetHeight || 340;
+
+            let left = rect.right - panelW;
+            if (left < 12) left = rect.left;
+            if (left + panelW > window.innerWidth - 12) {
+                left = window.innerWidth - panelW - 12;
+            }
+            if (left < 12) left = 12;
+
+            // Se estiver perto do rodapé (ex.: tela de Login), abre para cima
+            let top = rect.bottom + 8;
+            if (top + panelH > window.innerHeight - 12 && rect.top - panelH - 8 >= 12) {
+                top = rect.top - panelH - 8;
+            } else if (top + panelH > window.innerHeight - 12) {
+                top = Math.max(12, window.innerHeight - panelH - 12);
+            }
+
+            el.style.left = `${Math.round(left)}px`;
+            el.style.top = `${Math.round(top)}px`;
+        },
+
+        renderizarPainel() {
+            const el = ThemeManager.garantirPainelDom();
+            el.classList.toggle('is-open', ThemeManager.aberto);
+            if (!ThemeManager.aberto) return;
+
+            const modesHtml = ThemeManager.MODES.map((m) => {
+                const icon = m.id === 'light' ? '☀' : m.id === 'dark' ? '☾' : '◐';
+                return `
+                    <button type="button" class="tc-tp-mode-btn ${ThemeManager.modePref === m.id ? 'is-active' : ''}" data-tc-set-mode="${m.id}" aria-pressed="${String(ThemeManager.modePref === m.id)}">
+                        <span aria-hidden="true">${icon}</span><span>${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const schemesHtml = ThemeManager.SCHEMES.map((s) => {
+                const active = ThemeManager.scheme === s.id;
+                return `
+                    <button type="button" class="tc-tp-item ${active ? 'is-active' : ''}" data-tc-set-theme="${s.id}" aria-pressed="${String(active)}">
+                        <span class="tc-tp-swatch" aria-hidden="true">
+                            <i style="background:${s.swatches[0]};"></i>
+                            <i style="background:${s.swatches[1]};"></i>
+                        </span>
+                        <span class="tc-tp-info">
+                            <span class="tc-tp-name">${s.nome}</span>
+                            <span class="tc-tp-sub">${s.subtitulo}</span>
+                        </span>
+                        <span class="tc-tp-check" aria-hidden="true">${active ? '✓' : ''}</span>
+                    </button>
+                `;
+            }).join('');
+
+            el.innerHTML = `
+                <div class="tc-tp-head">
+                    <span class="tc-tp-title">Modo de exibição</span>
+                </div>
+                <div class="tc-tp-modes" role="group" aria-label="Modo claro ou escuro">${modesHtml}</div>
+                <div class="tc-tp-head">
+                    <span class="tc-tp-title">Esquema de cores</span>
+                </div>
+                <div class="tc-tp-list" role="group" aria-label="Esquema de cores">${schemesHtml}</div>
+            `;
+
+            ThemeManager.posicionarPainel();
+        },
+
+        alternar(anchorEl) {
+            if (ThemeManager.aberto && ThemeManager.anchorEl === anchorEl) {
+                ThemeManager.fechar();
+                return;
+            }
+            if (typeof NotificationCenter !== 'undefined' && NotificationCenter.aberto) {
+                NotificationCenter.fechar();
+            }
+            ThemeManager.anchorEl = anchorEl;
+            ThemeManager.aberto = true;
+            ThemeManager.renderizarPainel();
+            if (anchorEl) anchorEl.setAttribute('aria-expanded', 'true');
+        },
+
+        fechar() {
+            ThemeManager.aberto = false;
+            if (ThemeManager.panelEl) {
+                ThemeManager.panelEl.classList.remove('is-open');
+            }
+            [
+                document.getElementById(NAV_THEME_ID),
+                document.getElementById('tcemg-login-theme-btn')
+            ].forEach((b) => {
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
+        },
+
+        montarBotaoBarraSuperior() {
+            const headerInner =
+                document.querySelector('.page-header.navbar .page-header-inner') ||
+                document.querySelector('.page-header.navbar') ||
+                document.querySelector('.portal-header');
+            if (!headerInner || document.getElementById(NAV_THEME_ID)) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = NAV_THEME_ID;
+            btn.title = 'Aparência e esquema de cores';
+            btn.setAttribute('aria-label', 'Alterar aparência e esquema de cores');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.innerHTML = ThemeManager.PALETTE_SVG;
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                ThemeManager.alternar(btn);
+            });
+            headerInner.appendChild(btn);
+        },
+
+        montarBotaoLogin(footerEl) {
+            if (!footerEl || document.getElementById('tcemg-login-theme-btn')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'tcemg-login-theme-btn';
+            btn.className = 'tcemg-login-theme-btn';
+            btn.title = 'Alterar aparência e esquema de cores';
+            btn.setAttribute('aria-label', 'Alterar aparência e esquema de cores');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.innerHTML = `${ThemeManager.PALETTE_SVG}<span>Aparência</span>`;
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                ThemeManager.alternar(btn);
+            });
+            footerEl.appendChild(btn);
+        }
+    };
+
+    ThemeManager.iniciarPrecoce();
 
     /* =========================================================================
        1A. ANTI-FOUC PRECOCE (FRAME 0 em document_start — Opção A Cirúrgica)
@@ -102,10 +2172,10 @@
             const style = document.createElement('style');
             style.id = STYLE_EARLY_ID;
             style.textContent = `
-                /* Login: fundo neutro imediato + fade limpo sem tocar no reCAPTCHA */
+                /* Login: fundo imediato acompanhando o tema escolhido + fade limpo sem tocar no reCAPTCHA */
                 html.tcemg-early-login,
                 html.tcemg-early-login body {
-                    background: #F6F7F9 !important;
+                    background: var(--tc-canvas, #F6F7F9) !important;
                 }
                 html.tcemg-early-login body {
                     transition: opacity 0.14s ease;
@@ -114,13 +2184,13 @@
                     opacity: 0 !important;
                 }
 
-                /* Home & Subpáginas: shell moderno já no frame 0 (barra vermelha, sidebar branca, canvas #F4F6F9) */
+                /* Home & Subpáginas: shell moderno já no frame 0 respeitando tema e modo escuro */
                 html:is(.tcemg-early-home, .tcemg-early-subpage),
                 html:is(.tcemg-early-home, .tcemg-early-subpage) body,
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-container,
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper,
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
-                    background-color: #F4F6F9 !important;
+                    background-color: var(--tc-canvas, #F4F6F9) !important;
                     background-image: none !important;
                 }
 
@@ -128,7 +2198,7 @@
                     height: 61px !important;
                     min-height: 61px !important;
                     padding: 0 !important;
-                    background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%) !important;
+                    background: var(--tc-nav-bg, linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%)) !important;
                 }
 
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar .menu-toggler.responsive-toggler::before,
@@ -139,14 +2209,14 @@
 
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar,
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-menu {
-                    background-color: #FFFFFF !important;
+                    background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
                     background-image: none !important;
                 }
 
                 html:is(.tcemg-early-home, .tcemg-early-subpage) .page-bar {
                     background: transparent !important;
                     border: 0 !important;
-                    border-bottom: 1px solid #E5E7EB !important;
+                    border-bottom: 1px solid var(--tc-border, #E5E7EB) !important;
                     max-width: 1260px !important;
                     margin: 0 auto 12px auto !important;
                 }
@@ -167,8 +2237,8 @@
                     html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-wrapper {
                         flex: 0 0 260px !important;
                         width: 260px !important;
-                        background-color: #FFFFFF !important;
-                        border-right: 1px solid #E5E7EB !important;
+                        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+                        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
                     }
                     html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper {
                         flex: 1 1 auto !important;
@@ -257,7 +2327,8 @@
                 STYLE_ORG_MODAL_ID,
                 STYLE_FREQ_ANUAL_ID,
                 STYLE_ID,
-                STYLE_LOGIN_ID
+                STYLE_LOGIN_ID,
+                STYLE_THEME_ID
             ];
             ids.forEach((id) => {
                 const el = document.getElementById(id);
@@ -3429,10 +5500,10 @@
                                     : `<span>${Utils.escapeHtml(iniciais)}</span>`;
 
                                 const mgrHtml = item.isInstitucional
-                                    ? '<div class="tc-org-mgr" style="font-size:11px;color:#6B7280;">Órgão colegiado / unidade superior</div>'
+                                    ? '<div class="tc-org-mgr" style="font-size:11px;">Órgão colegiado / unidade superior</div>'
                                     : item.chefeNome
                                     ? `<div class="tc-org-mgr">Chefia: <strong>${Utils.escapeHtml(item.chefeNome)}</strong></div>`
-                                    : '<div class="tc-org-mgr" style="color:#6B7280;">Chefia não informada</div>';
+                                    : '<div class="tc-org-mgr">Chefia não informada</div>';
 
                                 return `
                                     <div>
@@ -3742,13 +5813,13 @@
 
                 /* Sino da Central de Notificações (Home e subpáginas) */
                 #${NAV_BELL_ID} {
-                    order: 4 !important;
+                    order: 5 !important;
                     position: static !important;
                     left: auto !important;
                     right: auto !important;
                     top: auto !important;
                     flex: 0 0 auto !important;
-                    margin: 0 0 0 auto !important;
+                    margin: 0 !important;
                     display: inline-flex !important;
                     align-items: center !important;
                     justify-content: center !important;
@@ -3777,7 +5848,7 @@
 
                 /* Menu do usuário à direita — linha única estável em todas as larguras */
                 body .page-header.navbar .page-header-inner .top-menu {
-                    order: 5 !important;
+                    order: 6 !important;
                     position: static !important;
                     left: auto !important;
                     right: auto !important;
@@ -3927,7 +5998,7 @@
                     }
 
                     #${NAV_BELL_ID} {
-                        order: 4 !important;
+                        order: 5 !important;
                         margin-left: 0 !important;
                     }
                 }
@@ -3973,6 +6044,7 @@
                 toggler.innerHTML = Icons.menu;
             }
             PortalShell.montarToggleDesktop();
+            ThemeManager.montarBotaoBarraSuperior();
         }
     };
 
@@ -3992,27 +6064,27 @@
             const style = document.createElement('style');
             style.id = STYLE_SHELL_ID;
             style.textContent = `
-                /* --- Fundo suave (#F4F6F9) no canvas + sidebar branca full-height sincronizada --- */
+                /* --- Fundo do canvas + sidebar full-height sincronizada (usa variáveis --tc-* do tema ativo) --- */
                 body.tcemg-shell-active,
                 body.tcemg-shell-active .page-container {
-                    background-color: #F4F6F9 !important;
+                    background-color: var(--tc-canvas, #F4F6F9) !important;
                     background-image: none !important;
                 }
 
                 body.tcemg-shell-active .page-content-wrapper {
-                    background-color: #F4F6F9 !important;
+                    background-color: var(--tc-canvas, #F4F6F9) !important;
                 }
 
                 body.tcemg-shell-active .page-content-wrapper .page-content,
                 body.tcemg-shell-active .portal-shell .page-content {
-                    background-color: #F4F6F9 !important;
+                    background-color: var(--tc-canvas, #F4F6F9) !important;
                     background-image: none !important;
                     padding: 16px 28px 32px 28px !important;
                     box-sizing: border-box !important;
                 }
 
-                /* Desktop (>= 992px): Flexbox com align-items: stretch garante que sidebar branca
-                   e área de conteúdo #F4F6F9 sempre tenham exatamente a mesma altura total (sem corte no rodapé) */
+                /* Desktop (>= 992px): Flexbox com align-items: stretch garante que sidebar
+                   e área de conteúdo sempre tenham exatamente a mesma altura total (sem corte no rodapé) */
                 @media (min-width: 992px) {
                     body.tcemg-shell-active .page-container {
                         display: flex !important;
@@ -4030,8 +6102,8 @@
                     body.tcemg-shell-active .page-sidebar-wrapper {
                         flex: 0 0 260px !important;
                         width: 260px !important;
-                        background-color: #FFFFFF !important;
-                        border-right: 1px solid #E5E7EB !important;
+                        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+                        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
                         box-sizing: border-box !important;
                         display: flex !important;
                         flex-direction: column !important;
@@ -4045,7 +6117,7 @@
                         min-width: 260px !important;
                         margin: 0 !important;
                         flex: 1 1 auto !important;
-                        background-color: #FFFFFF !important;
+                        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
                     }
 
                     body.tcemg-shell-active .page-content-wrapper {
@@ -4055,7 +6127,7 @@
                         width: auto !important;
                         display: flex !important;
                         flex-direction: column !important;
-                        background-color: #F4F6F9 !important;
+                        background-color: var(--tc-canvas, #F4F6F9) !important;
                     }
 
                     body.tcemg-shell-active .page-content-wrapper .page-content {
@@ -4069,7 +6141,7 @@
                     }
 
                     body.tcemg-shell-active .portal-sidebar {
-                        border-right: 1px solid #E5E7EB !important;
+                        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
                         overflow: hidden !important;
                         transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
                     }
@@ -4120,7 +6192,7 @@
                     background: transparent !important;
                     background-color: transparent !important;
                     border: 0 !important;
-                    border-bottom: 1px solid #E5E7EB !important;
+                    border-bottom: 1px solid var(--tc-border, #E5E7EB) !important;
                     box-shadow: none !important;
                     min-height: 0 !important;
                     box-sizing: border-box !important;
@@ -4133,7 +6205,7 @@
                 }
 
                 body.tcemg-shell-active .page-bar a {
-                    color: #9A1E1E !important;
+                    color: var(--tc-brand-text, #9A1E1E) !important;
                     font-weight: 600 !important;
                     text-decoration: none !important;
                 }
@@ -4142,14 +6214,14 @@
                     text-decoration: underline !important;
                 }
 
-                /* --- Sidebar Lateral Branca Moderna (Desktop e Mobile) --- */
+                /* --- Sidebar Lateral Moderna (Desktop e Mobile · segue o tema ativo) --- */
                 body.tcemg-shell-active .page-sidebar,
                 body.tcemg-shell-active .page-sidebar.navbar-collapse,
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu,
                 body.tcemg-shell-active .portal-sidebar {
-                    background-color: #FFFFFF !important;
+                    background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
                     background-image: none !important;
-                    color: #374151 !important;
+                    color: var(--tc-text-secondary, #374151) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu {
@@ -4173,7 +6245,7 @@
                     font-weight: 700 !important;
                     letter-spacing: 0.06em !important;
                     text-transform: uppercase !important;
-                    color: #9A1E1E !important;
+                    color: var(--tc-brand-text, #9A1E1E) !important;
                     margin: 0 !important;
                 }
 
@@ -4209,7 +6281,7 @@
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
                     font-size: 13px !important;
                     font-weight: 500 !important;
-                    color: #374151 !important;
+                    color: var(--tc-text-secondary, #374151) !important;
                     padding: 8px 10px !important;
                     border-radius: 8px !important;
                     border-top: 0 !important;
@@ -4222,39 +6294,39 @@
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover,
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a,
                 body.tcemg-shell-active .portal-sidebar a:hover {
-                    background-color: #F4F6F9 !important;
-                    color: #111827 !important;
+                    background-color: var(--tc-sidebar-hover, #F4F6F9) !important;
+                    color: var(--tc-text, #111827) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a,
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active.open > a,
                 body.tcemg-shell-active .portal-sidebar a.is-active {
-                    background-color: #FDF2F2 !important;
-                    color: #9A1E1E !important;
+                    background-color: var(--tc-sidebar-active-bg, #FDF2F2) !important;
+                    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
                     font-weight: 700 !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > i {
-                    color: #6B7280 !important;
+                    color: var(--tc-text-muted, #6B7280) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > i,
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover > a > i {
-                    color: #9A1E1E !important;
+                    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu {
                     background: transparent !important;
                     margin: 2px 0 6px 10px !important;
                     padding: 0 0 0 8px !important;
-                    border-left: 1.5px solid #E5E7EB !important;
+                    border-left: 1.5px solid var(--tc-border, #E5E7EB) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a {
                     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
                     font-size: 12.5px !important;
                     font-weight: 500 !important;
-                    color: #4B5563 !important;
+                    color: var(--tc-text-secondary, #4B5563) !important;
                     padding: 6px 10px !important;
                     border-radius: 7px !important;
                     background: transparent !important;
@@ -4262,23 +6334,23 @@
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover {
-                    background-color: #F4F6F9 !important;
-                    color: #111827 !important;
+                    background-color: var(--tc-sidebar-hover, #F4F6F9) !important;
+                    color: var(--tc-text, #111827) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a {
-                    background-color: #FDF2F2 !important;
-                    color: #9A1E1E !important;
+                    background-color: var(--tc-sidebar-active-bg, #FDF2F2) !important;
+                    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
                     font-weight: 700 !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .arrow::before {
-                    color: #9CA3AF !important;
+                    color: var(--tc-text-muted, #9CA3AF) !important;
                 }
 
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .arrow::before,
                 body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a > .arrow::before {
-                    color: #9A1E1E !important;
+                    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
                 }
 
                 /* Backdrop oculto no desktop (>= 992px) */
@@ -4291,7 +6363,7 @@
                 @media (max-width: 991px) {
                     body.tcemg-shell-active,
                     body.tcemg-shell-active .page-container {
-                        background-color: #F4F6F9 !important;
+                        background-color: var(--tc-canvas, #F4F6F9) !important;
                     }
 
                     body.tcemg-shell-active .page-content-wrapper .page-content,
@@ -4327,8 +6399,8 @@
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                         -webkit-overflow-scrolling: touch !important;
-                        background-color: #FFFFFF !important;
-                        border-right: 1px solid #E5E7EB !important;
+                        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+                        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
                         border-bottom: 0 !important;
                         box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18) !important;
                         z-index: 9990 !important;
@@ -4443,7 +6515,7 @@
                 #${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
                 body.tcemg-shell-active .page-sidebar a:focus-visible,
                 body.tcemg-shell-active .portal-sidebar a:focus-visible {
-                    outline: 2px solid #9A1E1E !important;
+                    outline: 2px solid var(--tc-brand-text, #9A1E1E) !important;
                     outline-offset: 2px !important;
                 }
 
@@ -4454,6 +6526,40 @@
             `;
             document.head.appendChild(style);
             PortalShell.vincularDrawerMobile();
+            PortalShell.tematizarTitulosSidebar();
+            if (document.readyState !== 'complete') {
+                window.addEventListener('load', () => PortalShell.tematizarTitulosSidebar(), { once: true });
+            }
+        },
+
+        tematizarTitulosSidebar() {
+            const sidebar =
+                document.querySelector('.page-sidebar-menu') ||
+                document.querySelector('.page-sidebar');
+            if (!sidebar) return;
+
+            // Identifica cabeçalhos de seção da sidebar (ex.: USUÁRIO DE REDE, DADOS CADASTRAIS, SERVIDOR)
+            // mesmo quando estilizados por ID ou inline no tema legado, vinculando à variável reativa --tc-brand-text
+            sidebar.querySelectorAll('li, h1, h2, h3, h4, h5, h6, span, strong, b, label, p, div, font').forEach((el) => {
+                if (el.closest('a') || el.querySelector('a, ul, li')) return;
+                const txt = (el.textContent || '').trim();
+                if (!txt || txt.length > 48) return;
+                const cs = window.getComputedStyle(el);
+                const m = (cs.color || '').match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
+                const ehVermelhoLegado =
+                    Boolean(m) &&
+                    Number(m[1]) > 110 &&
+                    Number(m[1]) > Number(m[2]) * 1.45 &&
+                    Number(m[1]) > Number(m[3]) * 1.45;
+                const ehHeading =
+                    Boolean(el.closest('li.heading')) ||
+                    /^H[1-6]$/.test(el.tagName) ||
+                    ehVermelhoLegado ||
+                    (!el.children.length && el.tagName !== 'I' && cs.textTransform === 'uppercase');
+                if (ehHeading) {
+                    el.style.setProperty('color', 'var(--tc-brand-text)', 'important');
+                }
+            });
         },
 
         vincularDrawerMobile() {
@@ -5279,6 +7385,9 @@
                 NotificationCenter.fechar();
                 return;
             }
+            if (typeof ThemeManager !== 'undefined' && ThemeManager.aberto) {
+                ThemeManager.fechar();
+            }
             NotificationCenter.anchorEl = anchorEl;
             NotificationCenter.aberto = true;
             NotificationCenter.aba = 'avisos';
@@ -5401,29 +7510,6 @@
             #${ROOT_ID} {
                 container-type: inline-size;
                 container-name: tcemg-dash;
-                --tc-brand: #9A1E1E;
-                --tc-brand-dark: #7A1515;
-                --tc-brand-soft: #FDF2F2;
-                --tc-brand-border: #F5C2C2;
-                --tc-bg: #F6F7F9;
-                --tc-surface: #FFFFFF;
-                --tc-border: #E5E7EB;
-                --tc-border-strong: #D1D5DB;
-                --tc-text: #111827;
-                --tc-text-secondary: #4B5563;
-                --tc-text-muted: #6B7280;
-                --tc-success: #15803D;
-                --tc-success-bg: #ECFDF5;
-                --tc-success-border: #A7F3D0;
-                --tc-warning: #B45309;
-                --tc-warning-bg: #FFFBEB;
-                --tc-warning-border: #FCD34D;
-                --tc-danger: #DC2626;
-                --tc-danger-bg: #FEF2F2;
-                --tc-danger-border: #FCA5A5;
-                --tc-radius: 12px;
-                --tc-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
-
                 font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 color: var(--tc-text);
                 width: 100%;
@@ -6413,7 +8499,7 @@
             }
 
             #${ROOT_ID} .tc-reg-item.is-latest {
-                background: #F3F4F6;
+                background: var(--tc-surface-muted);
                 color: var(--tc-text);
                 border: 1px solid var(--tc-border);
             }
@@ -6441,8 +8527,8 @@
                 border-radius: 9px;
                 background: var(--tc-warning-bg);
                 border: 1px solid var(--tc-warning-border);
-                border-left: 4px solid #D97706;
-                color: #78350F;
+                border-left: 4px solid var(--tc-warning);
+                color: var(--tc-warning);
                 font-size: 11.8px;
                 line-height: 1.45;
                 display: flex;
@@ -6453,7 +8539,7 @@
             #${ROOT_ID} .tc-callout svg {
                 flex-shrink: 0;
                 margin-top: 1px;
-                color: #D97706;
+                color: var(--tc-warning);
             }
 
             /* --- Banco de Horas KPIs --- */
@@ -6590,7 +8676,7 @@
                 padding: 10px 14px;
                 border-radius: 9px;
                 background: var(--tc-brand);
-                color: #FFFFFF !important;
+                color: var(--tc-btn-text, #FFFFFF) !important;
                 font-family: inherit;
                 font-size: 13px;
                 font-weight: 600;
@@ -6607,7 +8693,7 @@
             /* --- Skeletons & Erros --- */
             #${ROOT_ID} .tc-skel {
                 border-radius: 6px;
-                background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+                background: linear-gradient(90deg, var(--tc-surface-alt, #F3F4F6) 25%, var(--tc-surface-muted, #E5E7EB) 50%, var(--tc-surface-alt, #F3F4F6) 75%);
                 background-size: 200% 100%;
                 animation: tc-shimmer 1.3s ease-in-out infinite;
             }
@@ -8414,7 +10500,7 @@
                                   <span class="tc-cal-upcoming-left">
                                       <span class="tc-cal-strip-dot" style="background:${Utils.escapeHtml(ev.bg)};"></span>
                                       <strong>${Utils.escapeHtml(ev.label)}</strong>
-                                      <span style="color:#4B5563;">${Utils.escapeHtml(periodoCurto)}${Utils.escapeHtml(desc)}</span>
+                                      <span class="tc-cal-upcoming-period">${Utils.escapeHtml(periodoCurto)}${Utils.escapeHtml(desc)}</span>
                                   </span>
                                   <span class="tc-cal-upcoming-meta">
                                       <span>${Utils.escapeHtml(prazo)}</span>
@@ -10283,6 +12369,9 @@
                 if (!document.getElementById(NAV_HOME_ID)) {
                     montarBotaoInicioHeader();
                 }
+                if (!document.getElementById(NAV_THEME_ID)) {
+                    ThemeManager.montarBotaoBarraSuperior();
+                }
                 if (!document.getElementById(NAV_BELL_ID)) {
                     NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
                 }
@@ -10669,6 +12758,7 @@
             } else {
                 document.body.appendChild(footerEl);
             }
+            ThemeManager.montarBotaoLogin(footerEl);
         }
     }
 
@@ -11446,7 +13536,7 @@
                     `
                 ),
                 `<button type="button" class="tc-cal-chip ${filtro === '__wk__' ? 'is-active' : ''}" data-tc-cal-filter="__wk__" title="Destacar sábados e domingos">
-                    <span class="tc-cal-swatch" style="background:#EEF2F6;border-color:#94A3B8;"></span>
+                    <span class="tc-cal-swatch" style="background:var(--tc-wk-bg, #EEF2F6);border-color:var(--tc-border-strong, #94A3B8);"></span>
                     <span>Fim de semana</span>
                     <span class="tc-cal-count">(${totalFds})</span>
                 </button>`

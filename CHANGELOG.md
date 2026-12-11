@@ -4,6 +4,22 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.16.0] - 2026-12-10
+
+### Adicionado
+- **Esquemas de Cores & Modo Claro / Escuro / Auto (`ThemeManager`) em 100% do portal:**
+  - **5 esquemas de cores selecionáveis** (todos com versões **Claro** e **Escuro** calibradas em contraste WCAG):
+    1. **Institucional** *(padrão)* — bordô TCE-MG clássico (`#9A1E1E` / `#C53030`).
+    2. **Oceano** — azul corporativo sereno (`#1D4ED8` / `#2563EB`).
+    3. **Esmeralda** — verde-petróleo suave (`#0F766E` / `#2DD4BF`).
+    4. **Grafite** — carvão neutro minimalista (`#334155` / `#94A3B8`).
+    5. **Alto Contraste** — paleta de alta distinção com Laranja Terracota como cor principal (`#A83200` / `#FB923C`), Azul para destaques e estados positivos (`#005B8F` / `#38BDF8`), Magenta para alertas críticos (`#8E105E` / `#F472B6`), bordas `1.5px` nítidas e contraste **WCAG AAA**.
+  - **3 modos de luminosidade:** `Claro` (padrão), `Escuro` e `Auto` (acompanha `prefers-color-scheme` do sistema em tempo real).
+  - **Seletor discreto sem poluir a interface:** ícone de paleta (`34×34px`, `#tcemg-nav-theme`) na barra superior ao lado da Central de Notificações (fechando mutuamente com o sino) + pílula discreta **`Aparência`** no rodapé da tela de Login.
+  - **Troca instantânea (`0ms`) e carregamento sem flash no Modo Escuro:** `ThemeManager.iniciarPrecoce()` aplica `data-tc-theme`, `data-tc-mode` e `color-scheme` em `<html>` antes do `AntiFouc` em `document_start`, com persistência em `localStorage`.
+  - **Cobertura completa da interface:** barra superior, menu lateral (incluindo títulos de seção legados sincronizados via `PortalShell.tematizarTitulosSidebar()`), Dashboard da Home, gaveta expandida do Calendário, gavetas *"Ver dados completos"* (Hero e Perfil Slim), Modal de Hierarquia SISORG, Central de Notificações e toasts, *Frequência Anual*, subpáginas PrimeFaces (cards, formulários, tabelas, paginador, diálogos, dropdowns/autocompletes, datepickers, menus Bootstrap e mensagens de validação) e tela de Login.
+- **Galeria de temas no `README.md`:** adicionadas as comparações visuais das 4 variações adicionais em modo claro (`docs/screenshots/temas-modo-claro.png`) e modo escuro (`docs/screenshots/temas-modo-escuro.png`).
+
 ## [1.15.1] - 2026-12-10
 
 ### Adicionado
