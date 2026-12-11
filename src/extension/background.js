@@ -29,6 +29,9 @@ const SISORG_DEFAULTS = {
     photoPrefix: `${SISORG_ORIGIN}/wp-content/uploads/organograma-2025-2026/`
 };
 
+const AVISOS_EXTERNOS_URL =
+    'https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/config/avisos.json';
+
 const ALARMS = {
     POLL_PONTO: 'tcemg_poll_ponto',
     POLL_CONTRACHEQUE: 'tcemg_poll_contracheque',
@@ -52,6 +55,7 @@ const DEFAULT_PREFS = {
     contrachequeNovo: true,
     avaliacaoProbatorio: true,
     agendamentoFerias: true,
+    comunicadosExternos: true,
     sessaoExpirada: true,
     tabTitle: true
 };
@@ -645,6 +649,37 @@ async function buscarFotoSisorg(photoUrl) {
     }
 }
 
+async function buscarAvisosExternos() {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+        const resp = await fetch(AVISOS_EXTERNOS_URL, {
+            method: 'GET',
+            credentials: 'omit',
+            cache: 'no-cache',
+            signal: controller ? controller.signal : undefined
+        });
+        if (!resp.ok) {
+            return { ok: false, status: resp.status, avisos: [] };
+        }
+        const text = await resp.text();
+        const json = JSON.parse(text);
+        if (!json || !Array.isArray(json.avisos)) {
+            return { ok: false, avisos: [] };
+        }
+        return {
+            ok: true,
+            versao: Number(json.versao) || 1,
+            atualizadoEm: String(json.atualizadoEm || ''),
+            avisos: json.avisos
+        };
+    } catch (_) {
+        return { ok: false, avisos: [] };
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 /* ============================================================================
    LISTENERS DO SERVICE WORKER
 ============================================================================ */
@@ -724,6 +759,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         buscarFotoSisorg(message.photoUrl)
             .then((dataUrl) => sendResponse({ dataUrl }))
             .catch(() => sendResponse({ dataUrl: null }));
+        return true;
+    }
+
+    if (message.type === 'TCEMG_FETCH_AVISOS_EXTERNOS') {
+        buscarAvisosExternos()
+            .then((result) => sendResponse(result))
+            .catch(() => sendResponse({ ok: false, avisos: [] }));
         return true;
     }
 

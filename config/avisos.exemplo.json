@@ -1,0 +1,66 @@
+{
+  "versao": 1,
+  "atualizadoEm": "2026-12-11",
+  "avisos": [
+    {
+      "id": "exemplo-menu-interno-positivo",
+      "ativo": true,
+      "tom": "positive",
+      "titulo": "Banco de Talentos TCE-MG",
+      "mensagem": "Participe do nosso banco de talentos e ajude a melhorar o TCEMG!",
+      "ctaTexto": "Atualize seu currículo agora!",
+      "ctaPortalMenu": "Curriculum Vitae",
+      "textoBotaoDispensar": "Já atualizei",
+      "publicoAlvo": "todos",
+      "inicio": "2026-12-01",
+      "fim": null,
+      "exibirNaHome": true,
+      "notificacaoDesktop": false
+    },
+    {
+      "id": "exemplo-pesquisa-office365",
+      "ativo": false,
+      "tom": "info",
+      "titulo": "Pesquisa de Clima Organizacional",
+      "mensagem": "Responda em menos de 3 minutos e ajude a melhorar nosso ambiente de trabalho.",
+      "ctaTexto": "Responder pesquisa",
+      "ctaUrl": "https://forms.office.com/r/EXEMPLO",
+      "textoBotaoDispensar": "Já respondi",
+      "publicoAlvo": "todos",
+      "inicio": "2026-12-10",
+      "fim": "2026-12-31",
+      "exibirNaHome": true,
+      "notificacaoDesktop": false
+    },
+    {
+      "id": "exemplo-comunicado-intranet-google-forms",
+      "ativo": false,
+      "tom": "info",
+      "titulo": "Novo guia na Intranet",
+      "mensagem": "Confira as orientações atualizadas sobre teletrabalho e banco de horas.",
+      "ctaTexto": "Abrir na Intranet",
+      "ctaUrl": "https://intranet.tce.mg.gov.br/",
+      "textoBotaoDispensar": "Entendi",
+      "publicoAlvo": "servidor",
+      "inicio": "2026-12-01",
+      "fim": "2027-01-31",
+      "exibirNaHome": true,
+      "notificacaoDesktop": false
+    },
+    {
+      "id": "exemplo-recorrente-anual",
+      "ativo": false,
+      "tom": "warning",
+      "titulo": "Campanha anual recorrente",
+      "mensagem": "Exemplo de aviso que reaparece todo ano entre 10 de outubro e 10 de novembro.",
+      "ctaTexto": "Abrir formulário",
+      "ctaUrl": "https://forms.gle/EXEMPLO",
+      "textoBotaoDispensar": "Já concluí",
+      "publicoAlvo": "servidor",
+      "inicio": "10-10",
+      "fim": "11-10",
+      "exibirNaHome": true,
+      "notificacaoDesktop": false
+    }
+  ]
+}

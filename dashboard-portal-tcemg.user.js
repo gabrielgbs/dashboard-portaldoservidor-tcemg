@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dashboard Portal do Servidor TCEMG
 // @namespace    tcemg.portalservidor.dashboard
-// @version      1.16.0
+// @version      1.17.0
 // @description  Dashboard inteligente, login responsivo, foto do Microsoft 365, notificações desktop, navegação rápida e perfil slim para o Portal do Servidor TCEMG.
 // @match        https://portalservidor.tce.mg.gov.br/sightWebPortal/*
 // @grant        GM_notification
@@ -10,6 +10,7 @@
 // @connect      tcemggovbr-my.sharepoint.com
 // @connect      tcemggovbr.sharepoint.com
 // @connect      sisorg.tce.mg.gov.br
+// @connect      raw.githubusercontent.com
 // @updateURL    https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
 // @downloadURL  https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
 // @run-at       document-start
@@ -24,7 +25,7 @@
     ========================================================================= */
 
     const ROOT_ID = 'tcemg-dash-root';
-    const APP_VERSION = '1.16.0';
+    const APP_VERSION = '1.17.0';
     const CHANGELOG_URL = 'https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg/blob/main/CHANGELOG.md';
     const SLIM_ID = 'tcemg-slim-root';
     const NAV_HOME_ID = 'tcemg-nav-home';
@@ -1062,6 +1063,64 @@
                     background: rgba(15, 23, 42, 0.72) !important;
                 }
 
+                #${ROOT_ID} .tc-banner.is-positive .tc-banner-btn-cta,
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-positive .tc-nc-cta-btn {
+                    background: var(--tc-success) !important;
+                    border-color: var(--tc-success) !important;
+                    color: #FFFFFF !important;
+                }
+
+                #${ROOT_ID} .tc-banner.is-info .tc-banner-btn-cta,
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-info .tc-nc-cta-btn {
+                    background: var(--tc-info) !important;
+                    border-color: var(--tc-info) !important;
+                    color: #FFFFFF !important;
+                }
+
+                #${ROOT_ID} .tc-banner.is-warning .tc-banner-btn-cta,
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-warning .tc-nc-cta-btn {
+                    background: var(--tc-warning) !important;
+                    border-color: var(--tc-warning) !important;
+                    color: #FFFFFF !important;
+                }
+
+                #${ROOT_ID} .tc-banner.is-danger .tc-banner-btn-cta,
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-danger .tc-nc-cta-btn {
+                    background: var(--tc-danger) !important;
+                    border-color: var(--tc-danger) !important;
+                    color: #FFFFFF !important;
+                }
+
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner.is-positive .tc-banner-btn-cta,
+                html[data-tc-mode="dark"] #${NOTIF_CENTER_ID} .tc-nc-card.is-positive .tc-nc-cta-btn,
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner.is-info .tc-banner-btn-cta,
+                html[data-tc-mode="dark"] #${NOTIF_CENTER_ID} .tc-nc-card.is-info .tc-nc-cta-btn,
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner.is-warning .tc-banner-btn-cta,
+                html[data-tc-mode="dark"] #${NOTIF_CENTER_ID} .tc-nc-card.is-warning .tc-nc-cta-btn,
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-banner.is-danger .tc-banner-btn-cta,
+                html[data-tc-mode="dark"] #${NOTIF_CENTER_ID} .tc-nc-card.is-danger .tc-nc-cta-btn {
+                    color: #090D16 !important;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-positive,
+                #${ROOT_ID} .tc-hero-bell-badge.is-positive {
+                    background: var(--tc-success) !important;
+                    color: #FFFFFF !important;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-info,
+                #${ROOT_ID} .tc-hero-bell-badge.is-info {
+                    background: var(--tc-info) !important;
+                    color: #FFFFFF !important;
+                }
+
+                html[data-tc-mode="dark"] #${NAV_BELL_ID} .tc-nav-bell-badge.is-positive,
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-hero-bell-badge.is-positive,
+                html[data-tc-mode="dark"] #${NAV_BELL_ID} .tc-nav-bell-badge.is-info,
+                html[data-tc-mode="dark"] #${ROOT_ID} .tc-hero-bell-badge.is-info {
+                    color: #090D16 !important;
+                }
+
                 /* Central de Notificações & Toasts */
                 #${NOTIF_CENTER_ID} {
                     background: var(--tc-surface) !important;
@@ -1129,6 +1188,18 @@
                     background: var(--tc-warning-bg) !important;
                     border-color: var(--tc-warning-border) !important;
                     border-left-color: var(--tc-warning) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-positive {
+                    background: var(--tc-success-bg) !important;
+                    border-color: var(--tc-success-border) !important;
+                    border-left-color: var(--tc-success) !important;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-info {
+                    background: var(--tc-info-bg) !important;
+                    border-color: var(--tc-info-border) !important;
+                    border-left-color: var(--tc-info) !important;
                 }
 
                 #${NOTIF_CENTER_ID} .tc-nc-card.is-dismissed {
@@ -2460,6 +2531,10 @@
             cacheTtlMs: 24 * 60 * 60 * 1000 // 24h (com fallback stale se offline)
         },
         calendarioCacheTtlMs: 12 * 60 * 60 * 1000, // 12h (invalidado ao clicar em Atualizar ou abrir Frequência Anual)
+        avisosExternos: {
+            url: 'https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/config/avisos.json',
+            cacheTtlMs: 6 * 60 * 60 * 1000 // 6h (revalidado ao clicar em Atualizar)
+        },
         storageKeys: {
             jornadaMinutos: 'tcemg_dash_jornada_minutos_v1',
             fichaRecolhida: 'tcemg_dash_ficha_recolhida_v1',
@@ -2475,7 +2550,8 @@
             dataExercicio: 'tcemg_dash_data_exercicio_v1',
             calendarioAnualCache: 'tcemg_dash_calendario_anual_v1',
             calendarioAberto: 'tcemg_dash_calendario_aberto_v1',
-            sidebarCollapsed: 'tcemg_dash_sidebar_collapsed_v1'
+            sidebarCollapsed: 'tcemg_dash_sidebar_collapsed_v1',
+            avisosExternosCache: 'tcemg_dash_avisos_externos_v1'
         }
     };
 
@@ -2488,6 +2564,7 @@
         contrachequeNovo: true,
         avaliacaoProbatorio: true,
         agendamentoFerias: true,
+        comunicadosExternos: true,
         sessaoExpirada: true,
         tabTitle: true
     };
@@ -2582,6 +2659,7 @@
             aberto: Storage.getBoolean(CONFIG.storageKeys.calendarioAberto, false),
             mesVisivel: null
         },
+        avisosExternos: [],
         ultimaAtualizacao: null,
         timerId: null,
         timerMode: null, // 'fast' (1s) | 'slow' (15s) | null
@@ -2744,6 +2822,8 @@
         calendar: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
         settings: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
         arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+        sparkles: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>',
+        info: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>'
     };
 
@@ -3510,6 +3590,340 @@
                 urgente: diasRestantes <= 7,
                 chaveCiclo: `ferias_reg:${ano}`
             };
+        }
+    };
+
+    /* =========================================================================
+       7A-QUATER. CANAL EXTERNO DE AVISOS E CAMPANHAS (config/avisos.json)
+       - Consulta anônima somente leitura em raw.githubusercontent.com (cache 6h)
+       - Allowlist estrita de domínios (Portal, TCE-MG, Microsoft 365 / Office 365)
+       - Suporte a navegação por item do menu lateral (ex.: "Curriculum Vitae")
+       - Tons positivos/amigáveis ('positive', 'info') além de 'warning'/'danger'
+    ========================================================================= */
+
+    const AvisosExternos = {
+        DOMINIOS_M365_EXATOS: new Set([
+            'teams.microsoft.com',
+            'stream.microsoft.com',
+            'onedrive.live.com',
+            'lists.live.com',
+            'aka.ms'
+        ]),
+
+        normalizarTexto(valor) {
+            return String(valor || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        },
+
+        validarUrlSegura(rawUrl) {
+            const limpa = String(rawUrl || '').trim();
+            if (!limpa) return null;
+
+            // Caminhos relativos internos do Portal do Servidor
+            if (limpa.startsWith('/sightWebPortal/') && !limpa.startsWith('//')) {
+                return { url: limpa, externa: false };
+            }
+
+            let parsed;
+            try {
+                parsed = new URL(limpa);
+            } catch (_) {
+                return null;
+            }
+            if (parsed.protocol !== 'https:') return null;
+
+            const host = parsed.hostname.toLowerCase();
+            const ehTcemg = host === 'tce.mg.gov.br' || host.endsWith('.tce.mg.gov.br');
+            const ehOffice365 =
+                host === 'sharepoint.com' ||
+                host.endsWith('.sharepoint.com') ||
+                host === 'office.com' ||
+                host.endsWith('.office.com') ||
+                host === 'office365.com' ||
+                host.endsWith('.office365.com') ||
+                host === 'cloud.microsoft' ||
+                host.endsWith('.cloud.microsoft') ||
+                AvisosExternos.DOMINIOS_M365_EXATOS.has(host);
+            const ehGoogleForms =
+                host === 'forms.gle' ||
+                (host === 'docs.google.com' && parsed.pathname.startsWith('/forms/'));
+            const ehRepoProjeto =
+                host === 'github.com' &&
+                parsed.pathname.startsWith('/gabrielgbs/dashboard-portaldoservidor-tcemg');
+
+            if (!ehTcemg && !ehOffice365 && !ehGoogleForms && !ehRepoProjeto) return null;
+            return {
+                url: parsed.href,
+                externa: host !== window.location.hostname.toLowerCase()
+            };
+        },
+
+        navegarMenuPortal(label, fallbackUrl = '') {
+            const alvo = AvisosExternos.normalizarTexto(label);
+            if (alvo) {
+                const links = Array.from(
+                    document.querySelectorAll('.page-sidebar-menu a, .page-sidebar a, .portal-sidebar a')
+                );
+                let match = links.find((a) => AvisosExternos.normalizarTexto(a.textContent) === alvo);
+                if (!match) {
+                    match = links.find((a) => AvisosExternos.normalizarTexto(a.textContent).includes(alvo));
+                }
+                if (match) {
+                    match.click();
+                    return true;
+                }
+            }
+            const segura = AvisosExternos.validarUrlSegura(fallbackUrl);
+            if (segura) {
+                if (segura.externa) {
+                    window.open(segura.url, '_blank', 'noopener,noreferrer');
+                } else {
+                    window.location.href = segura.url;
+                }
+                return true;
+            }
+            return false;
+        },
+
+        parseDataIsoLocal(str) {
+            if (!str) return null;
+            const m = String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return null;
+            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return Number.isNaN(d.getTime()) ? null : d;
+        },
+
+        parseMesDia(str) {
+            if (!str) return null;
+            const m = String(str).trim().match(/^(\d{2})-(\d{2})$/);
+            if (!m) return null;
+            const mes = Number(m[1]);
+            const dia = Number(m[2]);
+            if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+            return { mes, dia };
+        },
+
+        avaliarPeriodo(inicioRaw, fimRaw, hoje) {
+            const mdIni = AvisosExternos.parseMesDia(inicioRaw);
+            const mdFim = AvisosExternos.parseMesDia(fimRaw);
+
+            // Recorrência anual automática (ex.: inicio: "10-10", fim: "11-10" ou virada "12-15".."01-15")
+            if (mdIni && mdFim) {
+                const ano = hoje.getFullYear();
+                const iniNoAno = new Date(ano, mdIni.mes - 1, mdIni.dia);
+                const fimNoAno = new Date(ano, mdFim.mes - 1, mdFim.dia);
+                const cruzaAno =
+                    mdIni.mes > mdFim.mes || (mdIni.mes === mdFim.mes && mdIni.dia > mdFim.dia);
+
+                if (!cruzaAno) {
+                    const ativo = hoje.getTime() >= iniNoAno.getTime() && hoje.getTime() <= fimNoAno.getTime();
+                    return { ativo, cicloAnual: String(ano) };
+                }
+                // Janela que cruza o ano (ex.: 15/12 até 15/01): ciclo leva o ano em que começou
+                if (hoje.getTime() >= iniNoAno.getTime()) {
+                    return { ativo: true, cicloAnual: String(ano) };
+                }
+                if (hoje.getTime() <= fimNoAno.getTime()) {
+                    return { ativo: true, cicloAnual: String(ano - 1) };
+                }
+                return { ativo: false, cicloAnual: '' };
+            }
+
+            const inicio = AvisosExternos.parseDataIsoLocal(inicioRaw);
+            const fim = AvisosExternos.parseDataIsoLocal(fimRaw);
+            if (inicio && hoje.getTime() < inicio.getTime()) return { ativo: false, cicloAnual: '' };
+            if (fim && hoje.getTime() > fim.getTime()) return { ativo: false, cicloAnual: '' };
+            return { ativo: true, cicloAnual: '' };
+        },
+
+        normalizarTom(tom) {
+            const norm = AvisosExternos.normalizarTexto(tom);
+            if (norm === 'positive' || norm === 'positivo' || norm === 'success' || norm === 'amigavel') {
+                return 'positive';
+            }
+            if (norm === 'info' || norm === 'informativo') {
+                return 'info';
+            }
+            if (norm === 'danger' || norm === 'critico' || norm === 'urgente') {
+                return 'danger';
+            }
+            return 'warning';
+        },
+
+        correspondePublicoAlvo(publicoAlvo, perfil) {
+            if (!publicoAlvo) return true;
+            const alvos = Array.isArray(publicoAlvo) ? publicoAlvo : [publicoAlvo];
+            const normalizados = alvos.map((x) => AvisosExternos.normalizarTexto(x)).filter(Boolean);
+            if (normalizados.length === 0 || normalizados.includes('todos')) return true;
+            if (!perfil) return false;
+
+            const vinculoNorm = AvisosExternos.normalizarTexto(
+                `${perfil.vinculo || ''} ${perfil.divisao || ''}`
+            );
+            return normalizados.some((alvo) => {
+                if (alvo === 'servidor') return FeriasAnual.ehServidor(perfil);
+                if (alvo === 'estagiario') return /\bestagiari/.test(vinculoNorm);
+                return vinculoNorm.includes(alvo);
+            });
+        },
+
+        avaliarLista(avisosBrutos, perfil, agoraOpcional) {
+            if (!Array.isArray(avisosBrutos) || avisosBrutos.length === 0) return [];
+            const agora = FeriasAnual.obterAgora(agoraOpcional);
+            const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const resultado = [];
+
+            avisosBrutos.forEach((raw) => {
+                if (!raw || typeof raw !== 'object') return;
+                if (raw.ativo === false) return;
+
+                const idLimpo = String(raw.id || '')
+                    .trim()
+                    .replace(/[^a-zA-Z0-9._:-]/g, '');
+                const mensagem = String(raw.mensagem || '').trim();
+                if (!idLimpo || !mensagem) return;
+
+                const periodo = AvisosExternos.avaliarPeriodo(raw.inicio, raw.fim, hoje);
+                if (!periodo.ativo) return;
+                if (!AvisosExternos.correspondePublicoAlvo(raw.publicoAlvo, perfil)) return;
+
+                const tom = AvisosExternos.normalizarTom(raw.tom);
+                const titulo = String(raw.titulo || '').trim();
+                const ctaTexto = String(raw.ctaTexto || '').trim();
+                const ctaPortalMenu = String(raw.ctaPortalMenu || '').trim();
+                const urlSegura = AvisosExternos.validarUrlSegura(raw.ctaUrl);
+                const temAcao = Boolean(ctaTexto && (ctaPortalMenu || urlSegura));
+                const textoBotaoDispensar = String(raw.textoBotaoDispensar || '').trim() || 'Dispensar';
+
+                const icone =
+                    tom === 'positive'
+                        ? Icons.sparkles
+                        : tom === 'info'
+                        ? Icons.info
+                        : tom === 'danger'
+                        ? Icons.alert
+                        : Icons.bell;
+
+                const textoHtml = titulo
+                    ? `<strong>${Utils.escapeHtml(titulo)}:</strong> ${Utils.escapeHtml(mensagem)}`
+                    : Utils.escapeHtml(mensagem);
+
+                const idFinal = periodo.cicloAnual ? `ext:${idLimpo}:${periodo.cicloAnual}` : `ext:${idLimpo}`;
+
+                resultado.push({
+                    id: idFinal,
+                    origem: 'externo',
+                    titulo: titulo || 'Comunicado TCE-MG',
+                    mensagem,
+                    textoHtml,
+                    severidade: tom,
+                    role: tom === 'danger' ? 'alert' : 'status',
+                    icone,
+                    linkHref: urlSegura ? urlSegura.url : '',
+                    linkExterna: Boolean(urlSegura?.externa),
+                    linkTexto: temAcao ? ctaTexto : '',
+                    ctaPortalMenu: temAcao ? ctaPortalMenu : '',
+                    ctaEstiloBotao: temAcao,
+                    textoBotaoDispensar,
+                    exibirNaHome: raw.exibirNaHome !== false,
+                    notificacaoDesktop: Boolean(raw.notificacaoDesktop)
+                });
+            });
+
+            return resultado;
+        },
+
+        lerCache() {
+            const cached = Storage.getJson(CONFIG.storageKeys.avisosExternosCache, null);
+            if (!cached || !Array.isArray(cached.avisos)) return null;
+            const ts = typeof cached.ts === 'number' ? cached.ts : 0;
+            const fresh = Date.now() - ts <= CONFIG.avisosExternos.cacheTtlMs;
+            return { avisos: cached.avisos, ts, fresh };
+        },
+
+        salvarCache(avisos) {
+            if (!Array.isArray(avisos)) return;
+            Storage.setJson(CONFIG.storageKeys.avisosExternosCache, {
+                ts: Date.now(),
+                avisos: avisos.slice(0, 20)
+            });
+        },
+
+        buscarViaGmXhr(gmXhr, url) {
+            return new Promise((resolve) => {
+                try {
+                    gmXhr({
+                        method: 'GET',
+                        url,
+                        anonymous: true,
+                        timeout: 8000,
+                        onload: (res) => {
+                            if (res.status !== 200 || !res.responseText) {
+                                resolve(null);
+                                return;
+                            }
+                            try {
+                                const json = JSON.parse(res.responseText);
+                                resolve(Array.isArray(json?.avisos) ? json.avisos : null);
+                            } catch (_) {
+                                resolve(null);
+                            }
+                        },
+                        onerror: () => resolve(null),
+                        ontimeout: () => resolve(null)
+                    });
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        },
+
+        async buscar({ forceRefresh = false } = {}) {
+            if (Array.isArray(window.__TCEMG_MOCK_AVISOS_EXTERNOS__)) {
+                return window.__TCEMG_MOCK_AVISOS_EXTERNOS__;
+            }
+
+            const cached = AvisosExternos.lerCache();
+            if (!forceRefresh && cached && cached.fresh) {
+                return cached.avisos;
+            }
+
+            let obtidos = null;
+            if (RuntimeBridge.isExtension) {
+                const resp = await RuntimeBridge.sendMessage({ type: 'TCEMG_FETCH_AVISOS_EXTERNOS' });
+                if (resp && resp.ok && Array.isArray(resp.avisos)) {
+                    obtidos = resp.avisos;
+                }
+            } else {
+                const gmXhr = M365Photo.getGmXhr();
+                if (gmXhr) {
+                    obtidos = await AvisosExternos.buscarViaGmXhr(gmXhr, CONFIG.avisosExternos.url);
+                } else {
+                    try {
+                        const resp = await fetch(CONFIG.avisosExternos.url, {
+                            method: 'GET',
+                            credentials: 'omit',
+                            cache: 'no-cache'
+                        });
+                        if (resp.ok) {
+                            const json = await resp.json();
+                            if (Array.isArray(json?.avisos)) obtidos = json.avisos;
+                        }
+                    } catch (_) {
+                        // Falha silenciosa (ex.: ambiente offline ou preview file://)
+                    }
+                }
+            }
+
+            if (Array.isArray(obtidos)) {
+                AvisosExternos.salvarCache(obtidos);
+                return obtidos;
+            }
+            return cached ? cached.avisos : [];
         }
     };
 
@@ -6703,11 +7117,15 @@
                 const prev = map.get(it.id);
                 map.set(it.id, {
                     id: it.id,
+                    origem: it.origem || '',
                     titulo: it.titulo,
                     mensagem: it.mensagem,
                     severidade: it.severidade || 'warning',
                     linkHref: it.linkHref || '',
+                    linkExterna: Boolean(it.linkExterna),
                     linkTexto: it.linkTexto || '',
+                    ctaPortalMenu: it.ctaPortalMenu || '',
+                    ctaEstiloBotao: Boolean(it.ctaEstiloBotao),
                     textoBotaoDispensar: it.textoBotaoDispensar || '',
                     ativo: true,
                     ts: prev?.ts || Date.now()
@@ -6727,33 +7145,77 @@
         },
 
         sincronizarSubpagina(perfil) {
-            // Garante que avisos baseados em data (ex.: Férias 10/10–10/11) apareçam no sino mesmo abrindo direto uma subpágina
-            const agora = FeriasAnual.obterAgora();
-            const extras = [];
-            const avisoFerias = FeriasAnual.avaliar(perfil, agora);
-            if (avisoFerias.ativo) {
-                extras.push(montarItemAlertaFerias(avisoFerias));
-            }
-            if (extras.length > 0) {
+            state.perfil = perfil || state.perfil;
+            // Garante que avisos baseados em data (Férias 10/10–10/11) e comunicados externos apareçam no sino nas subpáginas
+            const aplicarExtras = (avisosExternosBrutos) => {
+                const agora = FeriasAnual.obterAgora();
+                const extras = [];
+                const avisoFerias = FeriasAnual.avaliar(perfil, agora);
+                if (avisoFerias.ativo) {
+                    extras.push(montarItemAlertaFerias(avisoFerias));
+                }
+                if (state.notifPrefs.comunicadosExternos !== false) {
+                    const extLista = AvisosExternos.avaliarLista(avisosExternosBrutos, perfil, agora);
+                    extLista.forEach((it) => extras.push(it));
+                }
+
                 const atual = NotificationCenter.lerItens();
-                const map = new Map(atual.map((it) => [it.id, it]));
+                const idsExternosAtivos = new Set(
+                    extras.filter((it) => it.origem === 'externo').map((it) => it.id)
+                );
+                const map = new Map();
+                atual.forEach((it) => {
+                    // Se for externo e não está mais na lista ativa (ou desligado nas prefs), desativa
+                    if (
+                        (it.origem === 'externo' || String(it.id || '').startsWith('ext:')) &&
+                        !idsExternosAtivos.has(it.id)
+                    ) {
+                        if (AlertsDismissal.estaDispensado(it.id)) {
+                            map.set(it.id, { ...it, ativo: false });
+                        }
+                        return;
+                    }
+                    map.set(it.id, it);
+                });
+
                 extras.forEach((it) => {
                     const prev = map.get(it.id);
                     map.set(it.id, {
                         id: it.id,
+                        origem: it.origem || '',
                         titulo: it.titulo,
                         mensagem: it.mensagem,
                         severidade: it.severidade,
                         linkHref: it.linkHref || '',
+                        linkExterna: Boolean(it.linkExterna),
                         linkTexto: it.linkTexto || '',
+                        ctaPortalMenu: it.ctaPortalMenu || '',
+                        ctaEstiloBotao: Boolean(it.ctaEstiloBotao),
                         textoBotaoDispensar: it.textoBotaoDispensar || '',
                         ativo: true,
                         ts: prev?.ts || Date.now()
                     });
                 });
+
                 NotificationCenter.salvarItens(Array.from(map.values()));
-            }
-            NotificationCenter.atualizarBadges();
+                NotificationCenter.atualizarBadges();
+                if (NotificationCenter.aberto) {
+                    NotificationCenter.renderizarPainel();
+                }
+            };
+
+            const iniciais = Array.isArray(window.__TCEMG_MOCK_AVISOS_EXTERNOS__)
+                ? window.__TCEMG_MOCK_AVISOS_EXTERNOS__
+                : AvisosExternos.lerCache()?.avisos || [];
+            state.avisosExternos = iniciais;
+            aplicarExtras(iniciais);
+
+            AvisosExternos.buscar()
+                .then((obtidos) => {
+                    state.avisosExternos = obtidos || [];
+                    aplicarExtras(state.avisosExternos);
+                })
+                .catch(() => {});
         },
 
         obterSeparados() {
@@ -6794,6 +7256,14 @@
 
                 #${NAV_BELL_ID} .tc-nav-bell-badge.is-danger {
                     background: #EF4444;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-positive {
+                    background: #16A34A;
+                }
+
+                #${NAV_BELL_ID} .tc-nav-bell-badge.is-info {
+                    background: #2563EB;
                 }
 
                 #${NAV_BELL_ID} .tc-nav-bell-badge.is-empty {
@@ -6943,6 +7413,18 @@
                     border-color: #FDE68A;
                 }
 
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-positive {
+                    border-left-color: #15803D;
+                    background: #ECFDF5;
+                    border-color: #A7F3D0;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-card.is-info {
+                    border-left-color: #1D4ED8;
+                    background: #EFF6FF;
+                    border-color: #BFDBFE;
+                }
+
                 #${NOTIF_CENTER_ID} .tc-nc-card.is-dismissed {
                     border-left-color: #9CA3AF;
                     background: #F9FAFB;
@@ -6977,6 +7459,35 @@
                     font-weight: 700;
                     color: #9A1E1E;
                     text-decoration: underline;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-cta-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                    border: 1px solid #15803D;
+                    background: #15803D;
+                    color: #FFFFFF;
+                    border-radius: 6px;
+                    padding: 4px 9px;
+                    margin: 0 !important;
+                    font-family: inherit;
+                    font-size: 11px;
+                    font-weight: 700;
+                    line-height: 1.25;
+                    text-decoration: none !important;
+                    cursor: pointer;
+                    transition: filter 0.15s ease, transform 0.1s ease;
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-cta-btn:hover {
+                    filter: brightness(0.94);
+                }
+
+                #${NOTIF_CENTER_ID} .tc-nc-cta-btn svg {
+                    width: 11px;
+                    height: 11px;
+                    flex-shrink: 0;
                 }
 
                 #${NOTIF_CENTER_ID} .tc-nc-action-btn {
@@ -7101,6 +7612,10 @@
             const { ativos } = NotificationCenter.obterSeparados();
             const count = ativos.length;
             const temCritico = ativos.some((a) => a.severidade === 'danger');
+            const temAlerta = ativos.some((a) => a.severidade === 'warning');
+            const temPositivo = ativos.some((a) => a.severidade === 'positive');
+            const apenasPositivo = count > 0 && !temCritico && !temAlerta && temPositivo;
+            const apenasInfo = count > 0 && !temCritico && !temAlerta && !temPositivo;
 
             // 1. Badge na barra superior vermelha
             const navBadge = document.getElementById('tc-nav-bell-badge');
@@ -7109,6 +7624,8 @@
                 navBadge.textContent = count > 9 ? '9+' : String(count);
                 navBadge.classList.toggle('is-empty', count === 0);
                 navBadge.classList.toggle('is-danger', temCritico);
+                navBadge.classList.toggle('is-positive', apenasPositivo);
+                navBadge.classList.toggle('is-info', apenasInfo);
             }
             if (navDot) {
                 navDot.classList.toggle('is-on', state.notifPrefs.enabled);
@@ -7122,6 +7639,8 @@
                 heroBadge.textContent = count > 9 ? '9+' : String(count);
                 heroBadge.classList.toggle('is-empty', count === 0);
                 heroBadge.classList.toggle('is-danger', temCritico);
+                heroBadge.classList.toggle('is-positive', apenasPositivo);
+                heroBadge.classList.toggle('is-info', apenasInfo);
             }
             if (heroDot) {
                 heroDot.classList.toggle('is-on', state.notifPrefs.enabled);
@@ -7166,6 +7685,15 @@
                 }
                 if (event.target.closest('#tc-btn-notif-test')) {
                     Notifier.testar();
+                    return;
+                }
+
+                const btnPortalMenu = event.target.closest('[data-tc-portal-menu]');
+                if (btnPortalMenu) {
+                    const menuLabel = btnPortalMenu.getAttribute('data-tc-portal-menu') || '';
+                    const fallbackHref = btnPortalMenu.getAttribute('data-tc-fallback-href') || '';
+                    NotificationCenter.fechar();
+                    AvisosExternos.navegarMenuPortal(menuLabel, fallbackHref);
                     return;
                 }
 
@@ -7214,6 +7742,12 @@
                         document.title = ORIGINAL_TITLE;
                     } else if (rootEl) {
                         atualizarCardJornada();
+                    }
+                } else if (chave === 'comunicadosExternos') {
+                    if (typeof NotificationCenter.onChangeCallback === 'function') {
+                        NotificationCenter.onChangeCallback();
+                    } else {
+                        NotificationCenter.sincronizarSubpagina(state.perfil);
                     }
                 }
             });
@@ -7298,6 +7832,7 @@
                             ${item('contrachequeNovo', 'Contracheque novo / 13º')}
                             ${item('avaliacaoProbatorio', 'Avaliação do estágio probatório')}
                             ${item('agendamentoFerias', 'Agendamento de férias regulamentares')}
+                            ${item('comunicadosExternos', 'Comunicados e campanhas do TCE-MG')}
                             ${item('sessaoExpirada', 'Aviso de sessão expirada')}
                             ${item('tabTitle', 'Tempo restante na aba')}
                         </div>
@@ -7311,16 +7846,25 @@
                 return;
             }
 
+            const renderCtaCard = (it) => {
+                const rotulo = Utils.escapeHtml(it.linkTexto || 'Abrir');
+                if (it.ctaPortalMenu) {
+                    return `<button type="button" class="${it.ctaEstiloBotao ? 'tc-nc-cta-btn' : 'tc-nc-link'}" data-tc-portal-menu="${Utils.escapeHtml(it.ctaPortalMenu)}" data-tc-fallback-href="${Utils.escapeHtml(it.linkHref || '')}">${rotulo}</button>`;
+                }
+                if (it.linkHref) {
+                    const extraAttrs = it.linkExterna ? ' target="_blank" rel="noopener noreferrer"' : '';
+                    const iconeExt = it.linkExterna && it.ctaEstiloBotao ? Icons.external : '';
+                    return `<a class="${it.ctaEstiloBotao ? 'tc-nc-cta-btn' : 'tc-nc-link'}" href="${Utils.escapeHtml(it.linkHref)}"${extraAttrs}>${rotulo}${iconeExt}</a>`;
+                }
+                return '<span></span>';
+            };
+
             const renderCard = (it, isDismissed = false) => `
                 <div class="tc-nc-card ${isDismissed ? 'is-dismissed' : `is-${it.severidade || 'warning'}`}">
                     <div class="tc-nc-card-title">${Utils.escapeHtml(it.titulo)}</div>
                     <div class="tc-nc-card-msg">${Utils.escapeHtml(it.mensagem)}</div>
                     <div class="tc-nc-card-foot">
-                        ${
-                            it.linkHref
-                                ? `<a class="tc-nc-link" href="${Utils.escapeHtml(it.linkHref)}">${Utils.escapeHtml(it.linkTexto || 'Abrir')}</a>`
-                                : '<span></span>'
-                        }
+                        ${renderCtaCard(it)}
                         ${
                             isDismissed
                                 ? `<button type="button" class="tc-nc-action-btn" data-tc-nc-restore="${Utils.escapeHtml(it.id)}">Reexibir</button>`
@@ -8178,7 +8722,19 @@
                 color: var(--tc-warning);
             }
 
-            #${ROOT_ID} .tc-banner a {
+            #${ROOT_ID} .tc-banner.is-positive {
+                background: var(--tc-success-bg);
+                border-color: var(--tc-success-border);
+                color: var(--tc-success);
+            }
+
+            #${ROOT_ID} .tc-banner.is-info {
+                background: var(--tc-info-bg);
+                border-color: var(--tc-info-border);
+                color: var(--tc-info);
+            }
+
+            #${ROOT_ID} .tc-banner a:not(.tc-banner-btn-cta) {
                 color: inherit;
                 text-decoration: underline;
                 font-weight: 700;
@@ -8189,7 +8745,40 @@
             #${ROOT_ID} .tc-banner-actions {
                 display: flex;
                 align-items: center;
-                gap: 10px;
+                flex-wrap: wrap;
+                gap: 8px;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} .tc-banner-btn-cta {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                border: 1px solid currentColor;
+                background: var(--tc-success);
+                color: #FFFFFF;
+                border-radius: 7px;
+                padding: 5px 12px;
+                margin: 0 !important;
+                font-family: inherit;
+                font-size: 11.5px;
+                font-weight: 700;
+                line-height: 1.3;
+                text-decoration: none !important;
+                white-space: nowrap;
+                cursor: pointer;
+                transition: filter 0.15s ease, transform 0.1s ease;
+            }
+
+            #${ROOT_ID} .tc-banner-btn-cta:hover,
+            #${ROOT_ID} .tc-banner-btn-cta:focus-visible {
+                filter: brightness(0.94);
+                outline: none;
+            }
+
+            #${ROOT_ID} .tc-banner-btn-cta svg {
+                width: 12px;
+                height: 12px;
                 flex-shrink: 0;
             }
 
@@ -9798,7 +10387,20 @@
 
         const registrarAlerta = (item) => {
             itensAtivos.push(item);
+            if (item.exibirNaHome === false) return;
             if (AlertsDismissal.estaDispensado(item.id)) return;
+            let acaoHtml = '';
+            if (item.ctaPortalMenu && item.linkTexto) {
+                acaoHtml = `<button type="button" class="${item.ctaEstiloBotao ? 'tc-banner-btn-cta' : 'tc-banner-btn-done'}" data-tc-portal-menu="${Utils.escapeHtml(item.ctaPortalMenu)}" data-tc-fallback-href="${Utils.escapeHtml(item.linkHref || '')}">${Utils.escapeHtml(item.linkTexto)}</button>`;
+            } else if (item.linkHref && item.linkTexto) {
+                const extraAttrs = item.linkExterna ? ' target="_blank" rel="noopener noreferrer"' : '';
+                if (item.ctaEstiloBotao) {
+                    const iconeExt = item.linkExterna ? Icons.external : '';
+                    acaoHtml = `<a class="tc-banner-btn-cta" href="${Utils.escapeHtml(item.linkHref)}"${extraAttrs}>${Utils.escapeHtml(item.linkTexto)}${iconeExt}</a>`;
+                } else {
+                    acaoHtml = `<a href="${Utils.escapeHtml(item.linkHref)}"${extraAttrs}>${Utils.escapeHtml(item.linkTexto)}</a>`;
+                }
+            }
             const botaoDispensar = item.textoBotaoDispensar
                 ? `<button type="button" class="tc-banner-btn-done" data-tc-dismiss-alert="${Utils.escapeHtml(item.id)}" title="Marcar este aviso como concluído e ocultar">${Utils.escapeHtml(item.textoBotaoDispensar)}</button>`
                 : `<button type="button" class="tc-banner-dismiss" data-tc-dismiss-alert="${Utils.escapeHtml(item.id)}" aria-label="Fechar aviso" title="Fechar aviso">${Icons.close}</button>`;
@@ -9809,7 +10411,7 @@
                         <span>${item.textoHtml}</span>
                     </div>
                     <div class="tc-banner-actions">
-                        ${item.linkHref ? `<a href="${item.linkHref}">${item.linkTexto}</a>` : ''}
+                        ${acaoHtml}
                         ${botaoDispensar}
                     </div>
                 </div>
@@ -9907,6 +10509,11 @@
                 linkHref: URLS.contracheque,
                 linkTexto: 'Consultar'
             });
+        }
+
+        if (state.notifPrefs.comunicadosExternos !== false) {
+            const avisosExt = AvisosExternos.avaliarLista(state.avisosExternos, state.perfil, agora);
+            avisosExt.forEach((item) => registrarAlerta(item));
         }
 
         NotificationCenter.sincronizarDaHome(itensAtivos);
@@ -10772,11 +11379,45 @@
         const btnRefresh = rootEl?.querySelector('#tc-btn-refresh');
         if (btnRefresh) btnRefresh.classList.add('is-spinning');
 
+        // Exibe de imediato o último cache de avisos externos (0ms) enquanto revalida em segundo plano
+        if (state.avisosExternos.length === 0) {
+            state.avisosExternos = Array.isArray(window.__TCEMG_MOCK_AVISOS_EXTERNOS__)
+                ? window.__TCEMG_MOCK_AVISOS_EXTERNOS__
+                : AvisosExternos.lerCache()?.avisos || [];
+            if (state.avisosExternos.length > 0) {
+                atualizarAlertasERodape();
+            }
+        }
+
+        const carregarAvisosExternos = async () => {
+            const lista = await AvisosExternos.buscar({ forceRefresh });
+            state.avisosExternos = Array.isArray(lista) ? lista : [];
+            if (state.notifPrefs.comunicadosExternos !== false) {
+                const ativos = AvisosExternos.avaliarLista(
+                    state.avisosExternos,
+                    state.perfil,
+                    FeriasAnual.obterAgora()
+                );
+                ativos.forEach((aviso) => {
+                    if (aviso.notificacaoDesktop && !AlertsDismissal.estaDispensado(aviso.id)) {
+                        Notifier.disparar({
+                            key: `ext_notif:${aviso.id}`,
+                            title: aviso.titulo,
+                            body: aviso.mensagem,
+                            tipo: aviso.severidade === 'positive' ? 'success' : aviso.severidade
+                        });
+                    }
+                });
+            }
+            atualizarAlertasERodape();
+        };
+
         await Promise.allSettled([
             carregarModulo('ponto'),
             carregarModulo('banco'),
             carregarModulo('contracheque'),
             carregarModulo('calendario', { forceRefresh }),
+            carregarAvisosExternos(),
             M365Photo.enriquecerAvatar(
                 rootEl?.querySelector('#tc-hero-avatar'),
                 state.perfil?.nome,
@@ -10907,6 +11548,14 @@
                 state.fichaRecolhida = !state.fichaRecolhida;
                 Storage.set(CONFIG.storageKeys.fichaRecolhida, state.fichaRecolhida);
                 aplicarVisibilidadeFicha();
+                return;
+            }
+
+            const btnPortalMenu = event.target.closest('[data-tc-portal-menu]');
+            if (btnPortalMenu) {
+                const menuLabel = btnPortalMenu.getAttribute('data-tc-portal-menu') || '';
+                const fallbackHref = btnPortalMenu.getAttribute('data-tc-fallback-href') || '';
+                AvisosExternos.navegarMenuPortal(menuLabel, fallbackHref);
                 return;
             }
 

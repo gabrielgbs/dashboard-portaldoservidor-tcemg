@@ -4,6 +4,18 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.17.0] - 2026-12-11
+
+### Adicionado
+- **Canal Externo de Avisos e Campanhas (`config/avisos.json`):**
+  - Lê comunicados declarativos hospedados em `config/avisos.json` na branch `main` (via `raw.githubusercontent.com`), com cache local de **6 horas** em `localStorage` (exibição imediata em `0ms`, revalidação em segundo plano, atualização forçada pelo botão *Atualizar* e falha silenciosa se offline).
+  - **Primeiro comunicado ativo:** convite amigável do **Banco de Talentos TCE-MG** (*"Participe do nosso banco de talentos e ajude a melhorar o TCEMG!"*) com botão **`Atualize seu currículo agora!`** navegando direto para **Curriculum Vitae** ao lado do botão **`Já atualizei`**.
+  - **Novos tons visuais positivos e informativos (`positive` e `info`)** em todos os 5 esquemas de cores (Claro, Escuro e Alto Contraste): banners na tela inicial com botão CTA preenchido (`.tc-banner-btn-cta`), cards na Central de Notificações (`.tc-nc-cta-btn`), badge do sino em cor amigável quando não há alertas críticos/amarelos e nova preferência *"Comunicados e campanhas do TCE-MG"* no sino.
+  - **Links clicáveis seguros:** suporte a navegação por item da barra lateral (`ctaPortalMenu`, compatível com hash de sessão JSF) e URLs personalizadas (`ctaUrl`) protegidas por lista branca estrita (Portal do Servidor, `*.tce.mg.gov.br` incluindo `intranet.tce.mg.gov.br`, Microsoft 365 / Office 365, Google Forms e repositório do projeto).
+  - **Agendamento fixo (`YYYY-MM-DD`) e recorrência anual automática (`MM-DD`):** suporta janelas anuais recorrentes (inclusive cruzando a virada de ano, como `12-15` a `01-15`) com renovação automática do ciclo de dispensa a cada ano (`ext:<id>:<ano>`).
+  - **Documentação e modelo:** adicionados [`config/README.md`](./config/README.md) com referência completa de todos os atributos e [`config/avisos.exemplo.json`](./config/avisos.exemplo.json) pronto para copiar.
+  - **Permissões e privacidade:** adicionados `https://raw.githubusercontent.com/*` em `manifest.json`, `@connect raw.githubusercontent.com` no userscript, proxy `TCEMG_FETCH_AVISOS_EXTERNOS` em `background.js` e atualização da `PRIVACY.md`.
+
 ## [1.16.0] - 2026-12-10
 
 ### Adicionado

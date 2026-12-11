@@ -1,0 +1,21 @@
+{
+  "versao": 1,
+  "atualizadoEm": "2026-12-10",
+  "avisos": [
+    {
+      "id": "banco-talentos-tcemg-2026",
+      "ativo": true,
+      "tom": "positive",
+      "titulo": "Banco de Talentos TCE-MG",
+      "mensagem": "Participe do nosso banco de talentos e ajude a melhorar o TCEMG!",
+      "ctaTexto": "Atualize seu currículo agora!",
+      "ctaPortalMenu": "Curriculum Vitae",
+      "textoBotaoDispensar": "Já atualizei",
+      "publicoAlvo": "todos",
+      "inicio": "2026-12-01",
+      "fim": null,
+      "exibirNaHome": true,
+      "notificacaoDesktop": false
+    }
+  ]
+}

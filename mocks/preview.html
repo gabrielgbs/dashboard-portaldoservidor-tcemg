@@ -219,6 +219,7 @@
       <button class="mock-btn" data-scenario="decimo_terceiro">5. 13º (13/AAAA) + Faltam 8m</button>
       <button class="mock-btn" data-scenario="probatorio">6. Estágio Probatório (12 dias)</button>
       <button class="mock-btn" data-scenario="ferias_central">7. Férias (10/10–10/11) + Central</button>
+      <button class="mock-btn" data-scenario="avisos_externos">8. Banco de Talentos (Canal Externo)</button>
     </div>
     <div class="mock-bar-group">
       <a href="preview-login.html" class="mock-btn" style="text-decoration:none;border-color:#9A1E1E;color:#FCA5A5;">Preview Login →</a>
@@ -333,10 +334,30 @@
         if (bar) bar.style.display = 'none';
       }
 
+      const MOCK_AVISOS_BANCO_TALENTOS = [
+        {
+          id: 'banco-talentos-tcemg-2026',
+          ativo: true,
+          tom: 'positive',
+          titulo: 'Banco de Talentos TCE-MG',
+          mensagem: 'Participe do nosso banco de talentos e ajude a melhorar o TCEMG!',
+          ctaTexto: 'Atualize seu currículo agora!',
+          ctaPortalMenu: 'Curriculum Vitae',
+          textoBotaoDispensar: 'Já atualizei',
+          publicoAlvo: 'todos',
+          inicio: '2026-12-01',
+          fim: null,
+          exibirNaHome: true,
+          notificacaoDesktop: false
+        }
+      ];
+
       let currentScenario = params.get('scenario') || 'expediente';
       if (currentScenario === 'ferias_central') {
         window.__TCEMG_MOCK_NOW__ = new Date(2026, 9, 22); // 22/10/2026 (dentro de 10/10 a 10/11)
       }
+      window.__TCEMG_MOCK_AVISOS_EXTERNOS__ =
+        currentScenario === 'avisos_externos' ? MOCK_AVISOS_BANCO_TALENTOS : [];
 
       function buildMockResponses(scenario) {
         const now = new Date();
@@ -382,7 +403,7 @@
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
           `;
-        } else if (scenario === 'probatorio' || scenario === 'ferias_central') {
+        } else if (scenario === 'probatorio' || scenario === 'ferias_central' || scenario === 'avisos_externos') {
           const p1Ini = minusMinutes(now, 240);
           linhasPonto = `
             <tr><td>${fmtDateTime(p1Ini)}</td><td></td><td></td><td>20</td><td></td><td>Em aberto</td></tr>
@@ -667,6 +688,8 @@
           currentScenario = btn.dataset.scenario;
           window.__TCEMG_MOCK_NOW__ =
             currentScenario === 'ferias_central' ? new Date(2026, 9, 22) : null;
+          window.__TCEMG_MOCK_AVISOS_EXTERNOS__ =
+            currentScenario === 'avisos_externos' ? MOCK_AVISOS_BANCO_TALENTOS : [];
           document.querySelectorAll('[data-scenario]').forEach((b) =>
             b.classList.toggle('active', b === btn)
           );
