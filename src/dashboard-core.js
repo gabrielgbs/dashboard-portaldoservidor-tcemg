@@ -12109,10 +12109,10 @@
                     <span>${
                         algumCarregando
                             ? modoInline
-                                ? 'Baixando e abrindo o PDF...'
+                                ? 'Gerando PDF do contracheque...'
                                 : 'Baixando PDF do contracheque...'
                             : modoInline
-                            ? 'Clique em uma folha para baixar e visualizar o PDF'
+                            ? 'Clique em uma folha para visualizar o PDF'
                             : 'Toque em uma folha para baixar o PDF'
                     }</span>
                 </div>
@@ -12829,18 +12829,29 @@
         a.remove();
     }
 
+    function lerTokensTemaParaAba() {
+        const modoEscuro = ThemeManager.resolverModoEfetivo(ThemeManager.modePref) === 'dark';
+        const cs = window.getComputedStyle(document.documentElement);
+        const token = (nome, fb) => (cs.getPropertyValue(nome) || '').trim() || fb;
+        return {
+            bg: token('--tc-canvas', modoEscuro ? '#0D1117' : '#F4F6F9'),
+            surface: token('--tc-surface', modoEscuro ? '#161B22' : '#FFFFFF'),
+            border: token('--tc-border', modoEscuro ? 'rgba(240,246,252,0.12)' : '#E5E7EB'),
+            text: token('--tc-text', modoEscuro ? '#F0F6FC' : '#111827'),
+            muted: token('--tc-text-muted', modoEscuro ? '#8B949E' : '#6B7280'),
+            brand: token('--tc-brand', '#9A1E1E'),
+            brandDark: token('--tc-brand-dark', '#7A1515'),
+            brandSoft: token('--tc-brand-soft', modoEscuro ? 'rgba(224,82,82,0.14)' : '#FDF2F2'),
+            brandBorder: token('--tc-brand-border', modoEscuro ? 'rgba(248,113,113,0.34)' : '#F5C2C2'),
+            brandText: token('--tc-brand-text', modoEscuro ? '#F87171' : '#9A1E1E'),
+            btnText: token('--tc-btn-text', '#FFFFFF')
+        };
+    }
+
     function preencherAbaCarregamentoPdf(pdfTab, folha) {
         if (!pdfTab || pdfTab.closed) return;
         try {
-            const modoEscuro = ThemeManager.resolverModoEfetivo(ThemeManager.modePref) === 'dark';
-            const bg = modoEscuro ? '#0D1117' : '#F4F6F9';
-            const cardBg = modoEscuro ? '#161B22' : '#FFFFFF';
-            const border = modoEscuro ? 'rgba(240,246,252,0.12)' : '#E5E7EB';
-            const text = modoEscuro ? '#F0F6FC' : '#111827';
-            const muted = modoEscuro ? '#8B949E' : '#6B7280';
-            const brand =
-                (window.getComputedStyle(document.documentElement).getPropertyValue('--tc-brand') || '').trim() ||
-                '#9A1E1E';
+            const t = lerTokensTemaParaAba();
             const titulo = Utils.escapeHtml(
                 folha.competencia ? `Contracheque — ${folha.competencia}` : 'Contracheque TCE-MG'
             );
@@ -12850,15 +12861,73 @@
             pdfTab.document.open();
             pdfTab.document.write(
                 `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>` +
-                    `<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${bg};color:${text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}` +
-                    `.box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 34px;border-radius:14px;background:${cardBg};border:1px solid ${border};text-align:center;max-width:360px;}` +
-                    `.sp{width:28px;height:28px;border-radius:50%;border:3px solid ${border};border-top-color:${brand};animation:s .75s linear infinite;}` +
-                    `@keyframes s{to{transform:rotate(360deg)}}h1{margin:0;font-size:15px;font-weight:700;}p{margin:0;font-size:12.5px;color:${muted};}</style></head>` +
+                    `<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${t.bg};color:${t.text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}` +
+                    `.box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 34px;border-radius:14px;background:${t.surface};border:1px solid ${t.border};text-align:center;max-width:360px;}` +
+                    `.sp{width:28px;height:28px;border-radius:50%;border:3px solid ${t.border};border-top-color:${t.brand};animation:s .75s linear infinite;}` +
+                    `@keyframes s{to{transform:rotate(360deg)}}h1{margin:0;font-size:15px;font-weight:700;}p{margin:0;font-size:12.5px;color:${t.muted};}</style></head>` +
                     `<body data-tc-pdf-loading="1"><div class="box"><div class="sp"></div><h1>Gerando PDF do contracheque...</h1><p>${titulo}<br>${sub}</p></div></body></html>`
             );
             pdfTab.document.close();
         } catch (_) {
             // Ignora se o navegador restringir escrita em about:blank
+        }
+    }
+
+    function preencherAbaVisualizadorPdf(pdfTab, blobUrl, folha) {
+        if (!pdfTab || pdfTab.closed) return false;
+        try {
+            const t = lerTokensTemaParaAba();
+            const nomeArquivo = gerarNomeArquivoContracheque(folha);
+            const tituloAba = Utils.escapeHtml(
+                folha.codigo
+                    ? `Contracheque ${folha.codigo} — TCEMG`
+                    : folha.competencia
+                    ? `Contracheque — ${folha.competencia}`
+                    : 'Contracheque — TCEMG'
+            );
+            const compEsc = Utils.escapeHtml(folha.competencia || 'Contracheque TCE-MG');
+            const codEsc = Utils.escapeHtml(folha.codigo ? `Folha ${folha.codigo}` : '');
+            const nomeEsc = Utils.escapeHtml(nomeArquivo);
+            const urlEsc = Utils.escapeHtml(blobUrl);
+
+            pdfTab.document.open();
+            pdfTab.document.write(
+                `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+                    `<title>${tituloAba}</title>` +
+                    `<style>` +
+                    `*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden;background:${t.bg};color:${t.text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}` +
+                    `.wrap{display:flex;flex-direction:column;height:100vh;width:100vw;}` +
+                    `.bar{height:44px;min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:${t.surface};border-bottom:1px solid ${t.border};}` +
+                    `.meta{display:flex;align-items:center;gap:9px;min-width:0;}` +
+                    `.ic{width:26px;height:26px;border-radius:7px;background:${t.brandSoft};color:${t.brandText};border:1px solid ${t.brandBorder};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}` +
+                    `.ttl{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+                    `.cod{font-size:11.5px;font-weight:600;color:${t.muted};white-space:nowrap;flex-shrink:0;}` +
+                    `.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:${t.brand};color:${t.btnText};font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .14s ease;}` +
+                    `.btn:hover{background:${t.brandDark};}` +
+                    `.btn .fname{display:inline;}@media(max-width:680px){.btn .fname,.cod{display:none;}}` +
+                    `iframe{flex:1;width:100%;height:calc(100vh - 44px);border:0;display:block;background:${t.bg};}` +
+                    `</style></head><body><div class="wrap">` +
+                    `<header class="bar">` +
+                    `<div class="meta"><span class="ic" aria-hidden="true">${Icons.fileText}</span><span class="ttl">${compEsc}</span>${codEsc ? `<span class="cod">· ${codEsc}</span>` : ''}</div>` +
+                    `<a id="tc-pdf-save" class="btn" href="${urlEsc}" download="${nomeEsc}" title="Salvar como ${nomeEsc}">` +
+                    `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>` +
+                    `<span>Salvar <span class="fname">${nomeEsc}</span></span></a>` +
+                    `</header>` +
+                    `<iframe src="${urlEsc}" title="${tituloAba}"></iframe>` +
+                    `</div></body></html>`
+            );
+            pdfTab.document.close();
+
+            // Atalho Ctrl+S / Cmd+S na barra da aba salva já com o nome limpo
+            pdfTab.addEventListener('keydown', (ev) => {
+                if ((ev.ctrlKey || ev.metaKey) && String(ev.key || '').toLowerCase() === 's') {
+                    ev.preventDefault();
+                    pdfTab.document.getElementById('tc-pdf-save')?.click();
+                }
+            });
+            return true;
+        } catch (_) {
+            return false;
         }
     }
 
@@ -12872,7 +12941,7 @@
                 'Prévia local',
                 `No Portal do Servidor real, clicar em "${folha.competencia || folha.codigo}" ${
                     abrirEmAba
-                        ? 'baixa o PDF com nome organizado e abre em uma nova aba'
+                        ? 'abre o PDF em nova aba com botão para salvar com nome organizado'
                         : 'baixa o PDF diretamente'
                 }.`,
                 'info'
@@ -12901,27 +12970,15 @@
             const blobUrl = URL.createObjectURL(pdfBlob);
             pdfBlobUrls.push(blobUrl);
 
-            // Dispara sempre o download com nome legível (Contracheque_<codigo>.pdf) — tanto no Android quanto no Desktop
-            baixarBlobPdf(blobUrl, folha);
-
-            // No Desktop (com visualizador inline), também exibe o PDF na nova aba aberta sincronamente
-            if (abrirEmAba && pdfTab && !pdfTab.closed) {
-                pdfTab.location.replace(blobUrl);
-                // Rede de segurança: se o navegador desktop estiver configurado para "Sempre baixar PDFs",
-                // a aba de carregamento não será substituída pelo viewer — fecha automaticamente após 2,2s
-                setTimeout(() => {
-                    try {
-                        if (
-                            pdfTab &&
-                            !pdfTab.closed &&
-                            pdfTab.document?.body?.getAttribute('data-tc-pdf-loading') === '1'
-                        ) {
-                            pdfTab.close();
-                        }
-                    } catch (_) {
-                        // Documento já foi substituído pelo visualizador nativo de PDF
-                    }
-                }, 2200);
+            if (!abrirEmAba) {
+                baixarBlobPdf(blobUrl, folha);
+            } else if (pdfTab && !pdfTab.closed) {
+                const montouViewer = preencherAbaVisualizadorPdf(pdfTab, blobUrl, folha);
+                if (!montouViewer) {
+                    pdfTab.location.replace(blobUrl);
+                }
+            } else {
+                baixarBlobPdf(blobUrl, folha);
             }
         } catch (err) {
             if (pdfTab && !pdfTab.closed) {

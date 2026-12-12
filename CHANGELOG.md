@@ -4,6 +4,13 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.18.2] - 2026-12-12
+
+### Melhorado
+- **Visualizador de contracheque em nova aba com barra superior temática e botão `Salvar` nomeado (Desktop):**
+  - Substituído o download automático simultâneo no Desktop por uma aba de visualização limpa com título organizado (`Contracheque <código> — TCEMG`), barra superior discreta de `44px` sincronizada com os tokens do tema ativo (Claro/Escuro e paleta selecionada) e botão **`⬇ Salvar Contracheque_<código>.pdf`** (também acionável via `Ctrl+S` / `Cmd+S`), evitando poluir a pasta *Downloads* em consultas rápidas e eliminando o nome genérico de `blob:` ao salvar.
+  - Mantido o comportamento de download direto com nome organizado (`Contracheque_<código>.pdf`, sem abrir aba vazia) no **Edge Android** e em navegadores sem visualizador inline de PDF.
+
 ## [1.18.1] - 2026-12-11
 
 ### Corrigido & Melhorado
