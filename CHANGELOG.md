@@ -4,6 +4,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.18.0] - 2026-12-11
+
+### Adicionado & Melhorado
+- **Visualização direta do PDF do contracheque em 1 clique no Card de Contracheque:**
+  - **Destaque e histórico clicáveis:** tanto o contracheque mais recente (em caixa interativa `.tc-payslip-featured` com pílula `📄 PDF`) quanto as **2 folhas anteriores** listadas no card agora abrem o PDF diretamente em uma nova aba no visualizador nativo do navegador — sem precisar navegar pela tabela legada do portal.
+  - **Layout mais leve e consistente com os demais cards:** removido o antigo botão primário pesado no rodapé do card e adicionado o link discreto **`Todos ↗`** no cabeçalho ao lado do badge (`Disponível` / `Atualizado`), padronizando os 3 cards da Home (`Ponto ↗`, `Detalhes ↗`, `Todos ↗`), acompanhado de rodapé sutil (*"Clique em uma folha para visualizar o PDF"*).
+  - **Fluxo completo compatível com o SIGESP/JSF (`PortalClient.obterPdfContracheque`):** reproduz silenciosamente a cadeia oficial de inicialização do backing bean (**Home fresca → Menu `Pagamento` → rota intermediária `/gerarHash/` → Submenu `Contracheque` com `multipart/form-data` → AJAX `rowSelect` na folha selecionada → `POST` multipart no botão `Baixar`**), valida os bytes `%PDF-` e converte o MIME legado `application/force-download` para `application/pdf` para exibição inline.
+  - **Aba imune a bloqueador de pop-ups e feedback visual:** abre a aba sincronamente no clique com tela de carregamento que acompanha o tema ativo (claro/escuro + cor da paleta), além de spinner individual no item clicado e toast amigável em caso de erro ou sessão expirada.
+  - **Navegação `Todos ↗` inicializada:** clicar em `Todos ↗` também passa pelo fluxo oficial do menu `Pagamento → Contracheque`, garantindo que a subpágina abra com o botão nativo **`Baixar`** funcionando corretamente (evitando o estado legado `ui-button` de acesso por URL direta).
+
 ## [1.17.2] - 2026-12-11
 
 ### Corrigido

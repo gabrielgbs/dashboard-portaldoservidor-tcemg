@@ -2683,7 +2683,7 @@
         dataExercicio: '',
         ponto: { loading: true, error: null, registros: [] },
         banco: { loading: true, error: null, data: null },
-        contracheque: { loading: true, error: null, data: null },
+        contracheque: { loading: true, error: null, data: null, loadingPdfKey: null },
         calendario: {
             loading: true,
             error: null,
@@ -2856,6 +2856,7 @@
         arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
         sparkles: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>',
         info: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+        fileText: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>'
     };
 
@@ -2956,6 +2957,463 @@
             const doc = Utils.parseHtml(html);
             Probatorio.capturarDeDocumento(doc, state.perfil?.matricula);
             return Parsers.contracheque(doc);
+        },
+
+        _normalizarTexto(txt) {
+            return String(txt || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/^[\s\-•·–—]+/, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        },
+
+        _encontrarLinkPorRotulo(root, rotulos) {
+            if (!root) return null;
+            const alvos = rotulos.map((r) => PortalClient._normalizarTexto(r));
+            const links = Array.from(root.querySelectorAll('a'));
+            return (
+                links.find((a) => alvos.includes(PortalClient._normalizarTexto(a.textContent))) ||
+                links.find((a) => {
+                    const t = PortalClient._normalizarTexto(a.textContent);
+                    return alvos.some((alvo) => t === alvo || t.startsWith(alvo));
+                }) ||
+                null
+            );
+        },
+
+        _extrairSubmitPrimeFaces(el) {
+            if (!el) return null;
+            const onclick = el.getAttribute('onclick') || '';
+            const m = onclick.match(
+                /PrimeFaces\.addSubmitParam\(\s*['"]([^'"]+)['"]\s*,\s*\{([\s\S]*?)\}\s*\)/
+            );
+            if (m) {
+                const formId = m[1];
+                const params = {};
+                const pairRe = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]/g;
+                let pm;
+                while ((pm = pairRe.exec(m[2])) !== null) {
+                    params[pm[1]] = pm[2];
+                }
+                return { formId, params };
+            }
+            const form = el.closest('form');
+            const formId = form?.id || form?.getAttribute('name') || '';
+            const id = el.id || el.getAttribute('name') || '';
+            return formId && id ? { formId, params: { [id]: id } } : null;
+        },
+
+        _coletarCamposForm(doc, formId) {
+            if (!doc) return null;
+            const form =
+                (formId && doc.getElementById(formId)) ||
+                (formId && doc.querySelector(`form[name="${formId}"]`)) ||
+                doc.querySelector('form#formulario') ||
+                doc.querySelector('form');
+            if (!form) return null;
+            const campos = {};
+            form.querySelectorAll('input[type="hidden"]').forEach((inp) => {
+                const nome = inp.getAttribute('name');
+                if (nome) {
+                    campos[nome] = inp.value !== undefined && inp.value !== ''
+                        ? inp.value
+                        : inp.getAttribute('value') || '';
+                }
+            });
+            if (form.id && !(form.id in campos)) {
+                campos[form.id] = form.id;
+            }
+            const action = form.getAttribute('action') || '';
+            const enctype = (form.getAttribute('enctype') || 'application/x-www-form-urlencoded')
+                .trim()
+                .toLowerCase();
+            return { form, action, enctype, campos };
+        },
+
+        async _seguirRedirectHtmlSeNecessario(html, currentUrl, maxHops = 3) {
+            let curHtml = html;
+            let curUrl = currentUrl || window.location.href;
+            for (let hop = 0; hop < maxHops; hop++) {
+                const ehStubGerarHash =
+                    /\/gerarHash\//i.test(curUrl) ||
+                    (curHtml.length < 2500 &&
+                        /valorHashPagina|http-equiv=["']?refresh|location(?:\.href|\.replace)?\s*[=(]/i.test(
+                            curHtml
+                        ));
+                if (!ehStubGerarHash) break;
+
+                let nextUrl = null;
+                // 1. <meta http-equiv="refresh" content="0;url=...">
+                const metaMatch = curHtml.match(
+                    /content\s*=\s*["'][^"']*url\s*=\s*['"]?([^"'\s>]+)['"]?["']/i
+                );
+                if (metaMatch && metaMatch[1]) {
+                    nextUrl = metaMatch[1];
+                }
+                // 2. JS redirect: window.location = '...', location.href = '...', location.replace('...')
+                if (!nextUrl) {
+                    const jsMatch = curHtml.match(
+                        /(?:window\.|document\.)?location(?:\.href|\.replace)?\s*(?:=|\()\s*['"]([^'"]+)['"]/i
+                    );
+                    if (jsMatch && jsMatch[1]) {
+                        nextUrl = jsMatch[1];
+                    }
+                }
+                // 3. Qualquer URL .jsf com query string de hash entre aspas
+                if (!nextUrl) {
+                    const hashMatch = curHtml.match(/['"]([^'"]+\.jsf\?[^'"]+)['"]/i);
+                    if (hashMatch && hashMatch[1]) {
+                        nextUrl = hashMatch[1];
+                    }
+                }
+                // 4. Form auto-submit no stub gerarHash
+                if (!nextUrl && /<form\b/i.test(curHtml)) {
+                    const stubDoc = Utils.parseHtml(curHtml);
+                    const stubForm = stubDoc.querySelector('form');
+                    if (stubForm) {
+                        const action = stubForm.getAttribute('action') || '';
+                        if (action) {
+                            const resolved = new URL(action, curUrl).toString();
+                            const method = (stubForm.getAttribute('method') || 'GET').toUpperCase();
+                            const params = {};
+                            stubForm.querySelectorAll('input[name]').forEach((inp) => {
+                                params[inp.getAttribute('name')] =
+                                    inp.getAttribute('value') ?? inp.value ?? '';
+                            });
+                            if (method === 'POST') {
+                                const resPost = await PortalClient._postForm(
+                                    resolved,
+                                    params,
+                                    stubForm.getAttribute('enctype') ||
+                                        'application/x-www-form-urlencoded',
+                                    false
+                                );
+                                curHtml = resPost.html;
+                                curUrl = resPost.url;
+                                continue;
+                            }
+                            const u = new URL(resolved);
+                            Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+                            nextUrl = u.toString();
+                        }
+                    }
+                }
+
+                if (!nextUrl) break;
+                nextUrl = nextUrl.replace(/&amp;/g, '&');
+                const resolvedUrl = new URL(nextUrl, curUrl).toString();
+                const resp = await fetch(resolvedUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status} ao seguir redirecionamento do portal.`);
+                }
+                curHtml = await resp.text();
+                curUrl = resp.url || resolvedUrl;
+                if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(curHtml)) {
+                    throw new Error('Sessão expirada. Faça login novamente.');
+                }
+            }
+            return { html: curHtml, url: curUrl, doc: Utils.parseHtml(curHtml) };
+        },
+
+        async _postForm(
+            url,
+            params,
+            enctype = 'application/x-www-form-urlencoded',
+            seguirRedirect = true
+        ) {
+            const isMultipart = String(enctype || '').toLowerCase().includes('multipart/form-data');
+            let body;
+            const headers = {};
+            if (isMultipart) {
+                body = new FormData();
+                Object.entries(params).forEach(([k, v]) => {
+                    if (v !== undefined && v !== null) {
+                        body.append(k, String(v));
+                    }
+                });
+            } else {
+                const sp = new URLSearchParams();
+                Object.entries(params).forEach(([k, v]) => {
+                    if (v !== undefined && v !== null) {
+                        sp.append(k, String(v));
+                    }
+                });
+                body = sp.toString();
+                headers['Content-Type'] = 'application/x-www-form-urlencoded';
+            }
+
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers,
+                body
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} ao enviar formulário do portal.`);
+            }
+            const html = await response.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(html)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const finalUrl = response.url || url;
+            if (seguirRedirect) {
+                return PortalClient._seguirRedirectHtmlSeNecessario(html, finalUrl);
+            }
+            return { html, url: finalUrl, doc: Utils.parseHtml(html) };
+        },
+
+        async _obterPassoMenuContracheque() {
+            // Passo 0: busca uma Home fresca (seguindo eventual stub gerarHash) para obter ViewState e campoHashPaginaMenu válidos
+            const respHome = await fetch(URLS.home, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+            if (!respHome.ok) {
+                throw new Error(`HTTP ${respHome.status} ao consultar a página inicial.`);
+            }
+            const homeHtmlRaw = await respHome.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(homeHtmlRaw)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const resHome = await PortalClient._seguirRedirectHtmlSeNecessario(
+                homeHtmlRaw,
+                respHome.url || URLS.home
+            );
+            const docHome = resHome.doc;
+
+            const escopoMenu =
+                docHome.querySelector('#formMenu, .page-sidebar, .page-sidebar-menu') || docHome;
+            const linkPag = PortalClient._encontrarLinkPorRotulo(escopoMenu, ['Pagamento']);
+            if (!linkPag) {
+                throw new Error('Menu "Pagamento" não localizado na barra lateral.');
+            }
+            const subMenuInfo = PortalClient._extrairSubmitPrimeFaces(linkPag);
+            if (!subMenuInfo) {
+                throw new Error('Não foi possível ler os parâmetros do menu "Pagamento".');
+            }
+            const formMenuData = PortalClient._coletarCamposForm(docHome, subMenuInfo.formId);
+            if (!formMenuData) {
+                throw new Error('Formulário do menu lateral não encontrado.');
+            }
+
+            // Passo 1: submete #formMenu ("Pagamento") -> paginaListarMenu.jsf
+            const actionMenu = formMenuData.action || URLS.home;
+            const resLista = await PortalClient._postForm(
+                actionMenu,
+                {
+                    ...formMenuData.campos,
+                    ...subMenuInfo.params
+                },
+                formMenuData.enctype
+            );
+
+            const linkContra = PortalClient._encontrarLinkPorRotulo(
+                resLista.doc.getElementById('formulario') || resLista.doc,
+                ['Contracheque', 'Contracheques']
+            );
+            if (!linkContra) {
+                let destino = '';
+                try {
+                    destino = new URL(resLista.url, window.location.origin).pathname.split('/').pop() || '';
+                } catch (_) {
+                    destino = '';
+                }
+                console.warn('[TCEMG-PDF] Passo 1 (Pagamento) não retornou Contracheque:', resLista.url);
+                throw new Error(
+                    `Item "Contracheque" não localizado no submenu de Pagamento${destino ? ` (retorno: ${destino})` : ''}.`
+                );
+            }
+            const contraSubInfo = PortalClient._extrairSubmitPrimeFaces(linkContra);
+            if (!contraSubInfo) {
+                throw new Error('Não foi possível ler os parâmetros de abertura de Contracheque.');
+            }
+            const formListaData = PortalClient._coletarCamposForm(
+                resLista.doc,
+                contraSubInfo.formId
+            );
+            if (!formListaData) {
+                throw new Error('Formulário do submenu de Pagamento não encontrado.');
+            }
+
+            return {
+                actionLista:
+                    formListaData.action || '/sightWebPortal/view/xhtml/paginaListarMenu.jsf',
+                enctypeLista: formListaData.enctype || 'multipart/form-data',
+                camposLista: {
+                    ...formListaData.campos,
+                    ...contraSubInfo.params
+                }
+            };
+        },
+
+        async navegarParaContracheques() {
+            try {
+                const { actionLista, enctypeLista, camposLista } =
+                    await PortalClient._obterPassoMenuContracheque();
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = actionLista;
+                if (enctypeLista) {
+                    form.enctype = enctypeLista;
+                }
+                form.style.display = 'none';
+                Object.entries(camposLista).forEach(([k, v]) => {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = k;
+                    inp.value = String(v ?? '');
+                    form.appendChild(inp);
+                });
+                document.body.appendChild(form);
+                form.submit();
+                return true;
+            } catch (err) {
+                console.warn('[TCEMG-PDF] Fallback navegação Contracheques:', err);
+                window.location.href = URLS.contracheque;
+                return false;
+            }
+        },
+
+        _encontrarBotaoBaixarContracheque(root) {
+            if (!root) return '';
+            const painel = root.querySelector('#formulario\\:panelOpcoes') || root;
+            const botoes = Array.from(painel.querySelectorAll('button, input[type="submit"]'));
+            const preferido =
+                botoes.find((b) => /baixar|emitir|imprimir|pdf/i.test(b.textContent || b.value || '')) ||
+                botoes.find((b) => (b.getAttribute('type') || '').toLowerCase() === 'submit') ||
+                botoes[0];
+            return preferido ? preferido.getAttribute('name') || preferido.id || '' : '';
+        },
+
+        async obterPdfContracheque(folha) {
+            if (!folha || (!folha.rowKey && !folha.codigo)) {
+                throw new Error('Folha de contracheque inválida.');
+            }
+
+            // Passos 0, 1 e 2: inicializa o backing bean pelo fluxo oficial do menu (Home fresca -> Pagamento -> Contracheque)
+            const { actionLista, enctypeLista, camposLista } =
+                await PortalClient._obterPassoMenuContracheque();
+            const resContra = await PortalClient._postForm(actionLista, camposLista, enctypeLista);
+            const docContra = resContra.doc;
+
+            const formContraData = PortalClient._coletarCamposForm(docContra, 'formulario');
+            if (!formContraData) {
+                throw new Error('Formulário da tela de Contracheque não encontrado.');
+            }
+            const actionContra = formContraData.action || URLS.contracheque;
+
+            // Localiza a linha correspondente (prioriza data-rk, com fallback pelo código da folha)
+            const linhas = Array.from(
+                docContra.querySelectorAll('#formulario\\:tabelaResultado_data tr')
+            ).filter((tr) => !tr.classList.contains('ui-datatable-empty-message'));
+            const linhaAlvo =
+                (folha.rowKey &&
+                    linhas.find((tr) => tr.getAttribute('data-rk') === String(folha.rowKey))) ||
+                (folha.codigo &&
+                    linhas.find((tr) => {
+                        const cod = (tr.querySelector('td')?.textContent || '').trim();
+                        return cod === String(folha.codigo).trim();
+                    })) ||
+                null;
+
+            const targetRowKey = linhaAlvo?.getAttribute('data-rk') || String(folha.rowKey || '');
+            if (!targetRowKey) {
+                throw new Error('Não foi possível localizar a folha selecionada no portal.');
+            }
+
+            let btnBaixarName = PortalClient._encontrarBotaoBaixarContracheque(docContra);
+
+            // Passo 3: dispara rowSelect AJAX no PrimeFaces DataTable para habilitar o botão "Baixar" e selecionar no bean
+            const xmlSelect = await PortalClient.postJsfAjax(actionContra, {
+                ...formContraData.campos,
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': 'formulario:tabelaResultado',
+                'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                'javax.faces.partial.render': 'formulario:panelOpcoes',
+                'javax.faces.behavior.event': 'rowSelect',
+                'javax.faces.partial.event': 'rowSelect',
+                'formulario:tabelaResultado_instantSelectedRowKey': targetRowKey,
+                'formulario:tabelaResultado_selection': targetRowKey
+            });
+
+            if (
+                /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xmlSelect) ||
+                /<redirect\s+url="[^"]*login/i.test(xmlSelect)
+            ) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            // Extrai novo ViewState e confirma o botão "Baixar" habilitado no update do panelOpcoes
+            const vsMatch = xmlSelect.match(
+                /<update[^>]*javax\.faces\.ViewState[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            const viewStateAtualizado =
+                (vsMatch && vsMatch[1].trim()) || formContraData.campos['javax.faces.ViewState'];
+
+            const painelMatch = xmlSelect.match(
+                /<update[^>]*id="formulario:panelOpcoes"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (painelMatch && painelMatch[1]) {
+                const fragDoc = Utils.parseHtml(painelMatch[1]);
+                const btnAtualizado = PortalClient._encontrarBotaoBaixarContracheque(fragDoc);
+                if (btnAtualizado) {
+                    btnBaixarName = btnAtualizado;
+                }
+            }
+
+            if (!btnBaixarName) {
+                throw new Error('Botão "Baixar" não localizado na tela de Contracheque.');
+            }
+
+            // Passo 4: POST multipart/form-data clássico que devolve os bytes do PDF diretamente no corpo
+            const fd = new FormData();
+            Object.entries(formContraData.campos).forEach(([k, v]) => {
+                if (k === 'javax.faces.ViewState' || k === 'formulario:tabelaResultado_selection') {
+                    return;
+                }
+                fd.append(k, String(v ?? ''));
+            });
+            fd.append('formulario:tabelaResultado_selection', targetRowKey);
+            if (viewStateAtualizado) {
+                fd.append('javax.faces.ViewState', viewStateAtualizado);
+            }
+            fd.append(btnBaixarName, '');
+
+            const respPdf = await fetch(actionContra, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: fd
+            });
+            if (!respPdf.ok) {
+                throw new Error(`HTTP ${respPdf.status} ao gerar o PDF do contracheque.`);
+            }
+
+            const buf = await respPdf.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            const ehPdf =
+                bytes.length > 5 &&
+                bytes[0] === 0x25 &&
+                bytes[1] === 0x50 &&
+                bytes[2] === 0x44 &&
+                bytes[3] === 0x46 &&
+                bytes[4] === 0x2d;
+
+            if (!ehPdf) {
+                const texto = new TextDecoder('utf-8', { fatal: false }).decode(
+                    bytes.slice(0, 2048)
+                );
+                if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(texto)) {
+                    throw new Error('Sessão expirada. Faça login novamente.');
+                }
+                throw new Error('O portal não retornou um PDF válido para esta folha.');
+            }
+
+            return new Blob([buf], { type: 'application/pdf' });
         },
 
         async carregarFrequenciaAnual({ forceRefresh = false } = {}) {
@@ -9382,44 +9840,198 @@
             }
 
             /* --- Contracheque --- */
+            #${ROOT_ID} .tc-card-head-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            #${ROOT_ID} #tc-card-contracheque .tc-card-head {
+                gap: 6px;
+            }
+
+            #${ROOT_ID} #tc-card-contracheque .tc-badge {
+                padding: 3px 7px;
+                font-size: 10.5px;
+                gap: 4px;
+            }
+
+            #${ROOT_ID} .tc-contra-foot {
+                font-size: 11.5px;
+                color: var(--tc-text-muted);
+                line-height: 1.35;
+            }
+
+            #${ROOT_ID} .tc-payslip-featured {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                width: 100%;
+                margin-top: 6px;
+                padding: 11px 12px;
+                border-radius: 10px !important;
+                background: var(--tc-surface-alt);
+                border: var(--tc-border-w, 1px) solid var(--tc-border);
+                font-family: inherit;
+                text-align: left;
+                cursor: pointer;
+                transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+            }
+
+            #${ROOT_ID} .tc-payslip-featured:hover:not(:disabled),
+            #${ROOT_ID} .tc-payslip-featured:focus-visible:not(:disabled) {
+                background: var(--tc-brand-soft);
+                border-color: var(--tc-brand-border);
+            }
+
+            #${ROOT_ID} .tc-payslip-featured:active:not(:disabled) {
+                transform: translateY(1px);
+            }
+
+            #${ROOT_ID} .tc-payslip-featured-info {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                flex: 1;
+            }
+
             #${ROOT_ID} .tc-competencia {
-                font-size: 22px;
+                font-size: 18px;
                 font-weight: 700;
                 color: var(--tc-text);
                 line-height: 1.25;
-                margin-top: 2px;
+                margin-top: 0;
             }
 
             #${ROOT_ID} .tc-codigo-folha {
-                font-size: 12px;
+                font-size: 11.5px;
                 font-weight: 600;
                 color: var(--tc-text-muted);
-                margin-top: 4px;
+                margin-top: 3px;
                 font-variant-numeric: tabular-nums;
             }
 
+            #${ROOT_ID} .tc-payslip-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+                padding: 5px 9px;
+                border-radius: 7px !important;
+                background: var(--tc-brand-soft);
+                color: var(--tc-brand-text);
+                border: 1px solid var(--tc-brand-border);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                white-space: nowrap;
+                transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            }
+
+            #${ROOT_ID} .tc-payslip-featured:hover:not(:disabled) .tc-payslip-pill,
+            #${ROOT_ID} .tc-payslip-featured:focus-visible:not(:disabled) .tc-payslip-pill,
+            #${ROOT_ID} .tc-payslip-featured.is-loading .tc-payslip-pill {
+                background: var(--tc-brand);
+                color: var(--tc-btn-text, #FFFFFF);
+                border-color: var(--tc-brand);
+            }
+
             #${ROOT_ID} .tc-history-list {
-                margin-top: 14px;
-                padding-top: 10px;
+                margin-top: 10px;
+                padding-top: 8px;
                 border-top: 1px solid var(--tc-border);
                 display: flex;
                 flex-direction: column;
-                gap: 5px;
+                gap: 2px;
             }
 
             #${ROOT_ID} .tc-history-item {
                 display: flex;
                 justify-content: space-between;
-                align-items: baseline;
-                flex-wrap: wrap;
-                gap: 4px 10px;
-                font-size: 11.5px;
-                color: var(--tc-text-muted);
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+                color: var(--tc-text-secondary);
             }
 
-            #${ROOT_ID} .tc-history-item span:last-child {
+            #${ROOT_ID} .tc-history-item.is-clickable {
+                width: calc(100% + 14px);
+                margin: 0 -7px;
+                padding: 6px 7px;
+                border-radius: 7px !important;
+                background: transparent;
+                border: 1px solid transparent;
+                font-family: inherit;
+                text-align: left;
+                cursor: pointer;
+                transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+            }
+
+            #${ROOT_ID} .tc-history-item.is-clickable:hover:not(:disabled),
+            #${ROOT_ID} .tc-history-item.is-clickable:focus-visible:not(:disabled) {
+                background: var(--tc-surface-alt);
+                border-color: var(--tc-border);
+                color: var(--tc-text);
+            }
+
+            #${ROOT_ID} .tc-history-comp {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
                 white-space: nowrap;
+                font-weight: 500;
+            }
+
+            #${ROOT_ID} .tc-history-meta {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+                font-size: 11.5px;
+                color: var(--tc-text-muted);
                 font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+
+            #${ROOT_ID} .tc-history-pdf-icon {
+                display: inline-flex;
+                align-items: center;
+                color: var(--tc-text-muted);
+                opacity: 0.65;
+                transition: color 0.14s ease, opacity 0.14s ease;
+            }
+
+            #${ROOT_ID} .tc-history-item.is-clickable:hover:not(:disabled) .tc-history-pdf-icon,
+            #${ROOT_ID} .tc-history-item.is-clickable:focus-visible:not(:disabled) .tc-history-pdf-icon,
+            #${ROOT_ID} .tc-history-item.is-clickable.is-loading .tc-history-pdf-icon {
+                color: var(--tc-brand-text);
+                opacity: 1;
+            }
+
+            #${ROOT_ID} .tc-payslip-featured:disabled,
+            #${ROOT_ID} .tc-history-item.is-clickable:disabled {
+                cursor: wait;
+                opacity: 0.65;
+            }
+
+            #${ROOT_ID} .tc-payslip-featured.is-loading,
+            #${ROOT_ID} .tc-history-item.is-clickable.is-loading {
+                opacity: 1;
+                background: var(--tc-brand-soft);
+                border-color: var(--tc-brand-border);
+            }
+
+            #${ROOT_ID} .tc-pdf-spin {
+                width: 12px;
+                height: 12px;
+                border-radius: 50% !important;
+                border: 2px solid currentColor;
+                border-top-color: transparent;
+                display: inline-block;
+                box-sizing: border-box;
+                animation: tc-spin 0.7s linear infinite;
             }
 
             #${ROOT_ID} .tc-btn-primary {
@@ -11413,10 +12025,8 @@
                 html: `
                     <div class="tc-metric-label">Último contracheque</div>
                     <div class="tc-metric-value is-muted">Nenhum encontrado</div>
-                    <div class="tc-card-foot">
-                        <a href="${URLS.contracheque}" class="tc-btn-primary">
-                            Consultar Contracheques ${Icons.external}
-                        </a>
+                    <div class="tc-card-foot tc-contra-foot">
+                        <span>Use "Todos" acima para consultar folhas anteriores</span>
                     </div>
                 `
             };
@@ -11426,19 +12036,40 @@
             ? `<span class="tc-badge is-warning">${Icons.bell} Disponível</span>`
             : `<span class="tc-badge is-muted">Atualizado</span>`;
 
+        const chaveAtiva = state.contracheque.loadingPdfKey;
+        const chaveUltimo = c.ultimo.rowKey || c.ultimo.codigo;
+        const ultimoCarregando = Boolean(chaveAtiva && chaveAtiva === chaveUltimo);
+        const algumCarregando = Boolean(chaveAtiva);
+
         const historicoHtml =
             c.anteriores.length > 0
                 ? `
                     <div class="tc-history-list">
                         ${c.anteriores
-                            .map(
-                                (item) => `
-                                    <div class="tc-history-item">
-                                        <span>${Utils.escapeHtml(item.competencia)}</span>
-                                        <span>${Utils.escapeHtml(item.codigo)}</span>
-                                    </div>
-                                `
-                            )
+                            .map((item) => {
+                                const chaveItem = item.rowKey || item.codigo;
+                                const itemCarregando = Boolean(chaveAtiva && chaveAtiva === chaveItem);
+                                return `
+                                    <button
+                                        type="button"
+                                        class="tc-history-item is-clickable${itemCarregando ? ' is-loading' : ''}"
+                                        data-tc-pdf-rk="${Utils.escapeHtml(item.rowKey || '')}"
+                                        data-tc-pdf-codigo="${Utils.escapeHtml(item.codigo || '')}"
+                                        data-tc-pdf-comp="${Utils.escapeHtml(item.competencia || '')}"
+                                        title="Visualizar PDF — ${Utils.escapeHtml(item.competencia)} (${Utils.escapeHtml(item.codigo)})"
+                                        aria-busy="${itemCarregando ? 'true' : 'false'}"
+                                        ${algumCarregando ? 'disabled' : ''}
+                                    >
+                                        <span class="tc-history-comp">${Utils.escapeHtml(item.competencia)}</span>
+                                        <span class="tc-history-meta">
+                                            <span>${Utils.escapeHtml(item.codigo)}</span>
+                                            <span class="tc-history-pdf-icon" aria-hidden="true">
+                                                ${itemCarregando ? '<span class="tc-pdf-spin"></span>' : Icons.fileText}
+                                            </span>
+                                        </span>
+                                    </button>
+                                `;
+                            })
                             .join('')}
                     </div>
                 `
@@ -11449,13 +12080,27 @@
             cardClass: c.ultimo.mesAtual ? 'is-highlight-warning' : '',
             html: `
                 <div class="tc-metric-label">Último contracheque</div>
-                <div class="tc-competencia">${Utils.escapeHtml(c.ultimo.competencia)}</div>
-                <div class="tc-codigo-folha">Folha ${Utils.escapeHtml(c.ultimo.codigo)}</div>
+                <button
+                    type="button"
+                    class="tc-payslip-featured${ultimoCarregando ? ' is-loading' : ''}"
+                    data-tc-pdf-rk="${Utils.escapeHtml(c.ultimo.rowKey || '')}"
+                    data-tc-pdf-codigo="${Utils.escapeHtml(c.ultimo.codigo || '')}"
+                    data-tc-pdf-comp="${Utils.escapeHtml(c.ultimo.competencia || '')}"
+                    title="Visualizar PDF — ${Utils.escapeHtml(c.ultimo.competencia)} (${Utils.escapeHtml(c.ultimo.codigo)})"
+                    aria-busy="${ultimoCarregando ? 'true' : 'false'}"
+                    ${algumCarregando ? 'disabled' : ''}
+                >
+                    <span class="tc-payslip-featured-info">
+                        <span class="tc-competencia">${Utils.escapeHtml(c.ultimo.competencia)}</span>
+                        <span class="tc-codigo-folha">Folha ${Utils.escapeHtml(c.ultimo.codigo)}</span>
+                    </span>
+                    <span class="tc-payslip-pill" aria-hidden="true">
+                        ${ultimoCarregando ? '<span class="tc-pdf-spin"></span><span>Abrindo...</span>' : `${Icons.fileText}<span>PDF</span>`}
+                    </span>
+                </button>
                 ${historicoHtml}
-                <div class="tc-card-foot">
-                    <a href="${URLS.contracheque}" class="tc-btn-primary">
-                        Consultar Contracheques ${Icons.external}
-                    </a>
+                <div class="tc-card-foot tc-contra-foot">
+                    <span>${algumCarregando ? 'Gerando PDF do contracheque...' : 'Clique em uma folha para visualizar o PDF'}</span>
                 </div>
             `
         };
@@ -11531,7 +12176,12 @@
                             <span class="tc-card-icon">${Icons.receipt}</span>
                             <h2 class="tc-card-title">Contracheque</h2>
                         </div>
-                        <span id="tc-badge-contracheque"></span>
+                        <div class="tc-card-head-actions">
+                            <span id="tc-badge-contracheque"></span>
+                            <a class="tc-card-link" id="tc-link-todos-contracheques" href="${URLS.contracheque}" title="Abrir lista completa de contracheques">
+                                Todos ${Icons.external}
+                            </a>
+                        </div>
                     </div>
                     <div class="tc-card-body" id="tc-body-contracheque"></div>
                 </article>
@@ -12120,10 +12770,139 @@
         if (btn) btn.setAttribute('aria-expanded', String(state.notifMenuOpen));
     }
 
+    const pdfBlobUrls = [];
+    window.addEventListener('beforeunload', () => {
+        pdfBlobUrls.forEach((u) => {
+            try {
+                URL.revokeObjectURL(u);
+            } catch (_) {
+                // Ignora erro ao liberar Blob URL
+            }
+        });
+    });
+
+    function preencherAbaCarregamentoPdf(pdfTab, folha) {
+        if (!pdfTab || pdfTab.closed) return;
+        try {
+            const modoEscuro = ThemeManager.resolverModoEfetivo(ThemeManager.modePref) === 'dark';
+            const bg = modoEscuro ? '#0D1117' : '#F4F6F9';
+            const cardBg = modoEscuro ? '#161B22' : '#FFFFFF';
+            const border = modoEscuro ? 'rgba(240,246,252,0.12)' : '#E5E7EB';
+            const text = modoEscuro ? '#F0F6FC' : '#111827';
+            const muted = modoEscuro ? '#8B949E' : '#6B7280';
+            const brand =
+                (window.getComputedStyle(document.documentElement).getPropertyValue('--tc-brand') || '').trim() ||
+                '#9A1E1E';
+            const titulo = Utils.escapeHtml(
+                folha.competencia ? `Contracheque — ${folha.competencia}` : 'Contracheque TCE-MG'
+            );
+            const sub = Utils.escapeHtml(
+                folha.codigo ? `Folha ${folha.codigo}` : 'Preparando visualização do documento...'
+            );
+            pdfTab.document.open();
+            pdfTab.document.write(
+                `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>` +
+                    `<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${bg};color:${text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}` +
+                    `.box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 34px;border-radius:14px;background:${cardBg};border:1px solid ${border};text-align:center;max-width:360px;}` +
+                    `.sp{width:28px;height:28px;border-radius:50%;border:3px solid ${border};border-top-color:${brand};animation:s .75s linear infinite;}` +
+                    `@keyframes s{to{transform:rotate(360deg)}}h1{margin:0;font-size:15px;font-weight:700;}p{margin:0;font-size:12.5px;color:${muted};}</style></head>` +
+                    `<body><div class="box"><div class="sp"></div><h1>Gerando PDF do contracheque...</h1><p>${titulo}<br>${sub}</p></div></body></html>`
+            );
+            pdfTab.document.close();
+        } catch (_) {
+            // Ignora se o navegador restringir escrita em about:blank
+        }
+    }
+
+    async function abrirPdfContracheque(folha) {
+        if (!folha || state.contracheque.loadingPdfKey) return;
+
+        if (window.location.protocol === 'file:') {
+            Notifier.exibirToast(
+                'Prévia local',
+                `No Portal do Servidor real, clicar em "${folha.competencia || folha.codigo}" abre o PDF diretamente em uma nova aba.`,
+                'info'
+            );
+            return;
+        }
+
+        const chave = folha.rowKey || folha.codigo;
+        state.contracheque.loadingPdfKey = chave;
+        atualizarCardContracheque();
+
+        // Abre a aba sincronamente dentro do clique para nunca ser barrada pelo bloqueador de pop-ups
+        let pdfTab = null;
+        try {
+            pdfTab = window.open('', '_blank');
+            preencherAbaCarregamentoPdf(pdfTab, folha);
+        } catch (_) {
+            pdfTab = null;
+        }
+
+        try {
+            const pdfBlob = await PortalClient.obterPdfContracheque(folha);
+            const blobUrl = URL.createObjectURL(pdfBlob);
+            pdfBlobUrls.push(blobUrl);
+
+            if (pdfTab && !pdfTab.closed) {
+                pdfTab.location.replace(blobUrl);
+            } else {
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        } catch (err) {
+            if (pdfTab && !pdfTab.closed) {
+                try {
+                    pdfTab.close();
+                } catch (_) {
+                    // Ignora erro ao fechar aba vazia
+                }
+            }
+            tratarErroSessao(err);
+            Notifier.exibirToast(
+                'Não foi possível abrir o contracheque',
+                err?.message || 'Use "Todos" no topo do card para acessar a tela de contracheques.',
+                'warning'
+            );
+        } finally {
+            state.contracheque.loadingPdfKey = null;
+            atualizarCardContracheque();
+        }
+    }
+
     function vincularEventos() {
         if (!rootEl) return;
 
         rootEl.addEventListener('click', (event) => {
+            const btnPdf = event.target.closest('[data-tc-pdf-codigo]');
+            if (btnPdf) {
+                event.preventDefault();
+                abrirPdfContracheque({
+                    rowKey: btnPdf.getAttribute('data-tc-pdf-rk') || '',
+                    codigo: btnPdf.getAttribute('data-tc-pdf-codigo') || '',
+                    competencia: btnPdf.getAttribute('data-tc-pdf-comp') || ''
+                });
+                return;
+            }
+
+            const linkTodosContra = event.target.closest('#tc-link-todos-contracheques');
+            if (
+                linkTodosContra &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey &&
+                event.button === 0 &&
+                window.location.protocol !== 'file:'
+            ) {
+                event.preventDefault();
+                PortalClient.navegarParaContracheques();
+                return;
+            }
             const btnJornada = event.target.closest('[data-tc-jornada]');
             if (btnJornada) {
                 const minutos = Number(btnJornada.getAttribute('data-tc-jornada'));

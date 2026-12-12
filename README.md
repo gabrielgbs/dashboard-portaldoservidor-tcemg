@@ -50,8 +50,8 @@ Extensão para **Microsoft Edge (Manifest V3)** e **Userscript autocontido (Tamp
   - Parse estruturado via `DOMParser` do CDATA de `formulario:dlgBanco` (sem regex frágil).
   - Destaque em vermelho para `A Expirar > 00h00m` e `A Descontar > 00h00m`.
 - **Card Contracheque:**
-  - Exibe a competência mais recente, histórico resumido e destaque visual quando o contracheque do mês atual ou 13º salário (`06/AAAA-013` em junho ou `13/AAAA-*` em novembro/dezembro) está disponível.
-  - Parser já captura `data-rk` da linha selecionável para facilitar o download direto de PDF na V2.
+  - Exibe a competência mais recente, as 2 folhas anteriores e destaque visual quando o contracheque do mês atual ou 13º salário (`06/AAAA-013` em junho ou `13/AAAA-*` em novembro/dezembro) está disponível.
+  - **Visualização do PDF em 1 clique:** clicar na folha em destaque ou em qualquer uma das 2 folhas anteriores abre o PDF diretamente em nova aba (reproduzindo silenciosamente o fluxo oficial JSF/SIGESP e convertendo `application/force-download` para `application/pdf`), além do link **`Todos ↗`** no cabeçalho para acessar o histórico completo já inicializado.
 - **Notificações Desktop & Título Dinâmico da Aba:**
   - Entrega nativa via `GM_notification` (Central de Ações do Windows, com foco na aba ao clicar) + fallback automático para `window.Notification` e Toast visual.
   - 7 gatilhos com deduplicação em `localStorage`: aviso prévio de saída (`10 min` antes), jornada cumprida, aviso de intervalo (`6h30`), banco de horas crítico, contracheque novo / 13º, **avaliação de desempenho do estágio probatório** e **agendamento de férias regulamentares** (além de alerta quando a sessão expirar).
@@ -142,7 +142,7 @@ Além do esquema padrão **Institucional** (bordô TCE-MG), um seletor discreto 
 - `src/userscript-header.txt` — Cabeçalho Tampermonkey usado pelo build unificado.
 - `scripts/build.cjs` — Build zero-dependências que gera `dashboard-portal-tcemg.user.js`, `dist/edge-extension/` e o `.zip` para a Edge Store.
 - `assets/icons/` — Ícones PNG transparentes originais (`16`, `32`, `48`, `128` e `300px`).
-- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.17.2`), pronto para Tampermonkey.
+- `dashboard-portal-tcemg.user.js` — Userscript autocontido gerado (`v1.18.0`), pronto para Tampermonkey.
 - `config/avisos.json`, `config/avisos.exemplo.json` e `config/README.md` — Canal externo de comunicados e campanhas (com documentação completa dos atributos e modelo).
 - `PRIVACY.md` e `docs/EDGE_STORE_SUBMISSION.md` — Política de privacidade e passo a passo de publicação (*Hidden*) no Partner Center.
 - `CHANGELOG.md` — Histórico de versões e alterações do projeto.
