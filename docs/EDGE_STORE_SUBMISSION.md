@@ -53,18 +53,16 @@ Isso gera e valida automaticamente:
      • Canal de comunicados e campanhas do TCE-MG (ex.: Banco de Talentos) com avisos amigáveis na Home e na Central de Notificações.
      • Novo visual centralizado, sidebar recolhível no desktop, skin moderna nas subpáginas PrimeFaces, breadcrumb 100% tematizada e controle de aniversário na Intranet modernizado em formato Toggle Switch.
      ```
-5. **Notas para certificação (Notes for certification — cole em inglês para agilizar a revisão, especialmente pela permissão `raw.githubusercontent.com`):**
+5. **Notas para certificação (Notes for certification — cole em inglês; menos de 1.500 caracteres, dentro do limite de 2.000 do Partner Center):**
    ```text
-   This is an unofficial productivity companion extension intended strictly for employees who already hold valid credentials for the internal portal https://portalservidor.tce.mg.gov.br.
-   Because access requires institutional employee authentication, reviewers without credentials can verify the responsive login UI and theme switcher directly at https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf.
+   Unofficial productivity companion for employees with valid credentials on https://portalservidor.tce.mg.gov.br. Reviewers without credentials can verify the responsive login UI and theme switcher at https://portalservidor.tce.mg.gov.br/sightWebPortal/login/login.jsf.
 
-   All processing is 100% client-side with zero external backend servers, analytics, or telemetry:
-   - host_permissions for https://portalservidor.tce.mg.gov.br/*: reads the user's own authenticated attendance, time-bank, annual calendar, and payslip pages to render the summary dashboard, open the user's payslip PDF on click, and deliver local reminders.
-   - host_permissions for https://tcemggovbr-my.sharepoint.com/* and https://tcemggovbr.sharepoint.com/*: optionally fetches the logged-in employee's Microsoft 365 profile photo using existing browser cookies (converted locally to a data URL to comply with the portal's CSP).
-   - host_permissions for https://sisorg.tce.mg.gov.br/*: fetches public institutional org-chart JSON and public manager photos strictly on user click to display the unit hierarchy modal.
-   - host_permissions for https://raw.githubusercontent.com/*: performs an anonymous, read-only GET (cached locally for 6 hours, sending zero cookies or user data) of this project's static announcements file (https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/config/avisos.json) to display optional institutional reminders (e.g., internal HR campaigns). All URLs in announcements are validated against a strict HTTPS allowlist (tce.mg.gov.br, Microsoft 365, Google Forms, and this GitHub repository).
-   - notifications & alarms: deliver local OS reminders (end of workday, 6h30 break notice, time-bank alerts, new payslip, probation/vacation deadlines) even when the portal tab is closed.
-   - storage: stores strictly local preferences (workday target, color theme, notification toggles, cached profile photo/org-chart/calendar/announcements, and notification deduplication flags).
+   100% client-side, with zero external backend servers, analytics, or telemetry:
+   - https://portalservidor.tce.mg.gov.br/*: reads the user's authenticated attendance, time-bank, annual calendar, and payslip pages to render the dashboard, open payslip PDFs on click, and trigger local alerts.
+   - https://tcemggovbr-my.sharepoint.com/* & https://tcemggovbr.sharepoint.com/*: optionally fetches the signed-in employee's Microsoft 365 profile photo using existing browser cookies (converted locally to a data URL for CSP compliance).
+   - https://sisorg.tce.mg.gov.br/*: fetches public institutional org-chart data and manager photos strictly on user click to render the unit hierarchy modal.
+   - https://raw.githubusercontent.com/*: anonymous, read-only GET (6h local cache, zero user data/cookies sent) of this project's static JSON announcements (config/avisos.json); all links are restricted to a strict HTTPS allowlist (tce.mg.gov.br, Microsoft 365, Google Forms, this repo).
+   - notifications, alarms & storage: local OS reminders (workday, time-bank, payslip, deadlines) and strictly local preferences/caches.
    ```
 6. Clique em **Salvar (Save)** e depois em **Publicar (Publish)** para enviar à certificação.
 
