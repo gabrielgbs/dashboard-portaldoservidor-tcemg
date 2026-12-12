@@ -33,13 +33,14 @@ Isso gera e valida automaticamente:
    - Confirme que **Visibilidade (Visibility)** continua como **Hidden (Oculto)**.
 4. Em **Listagem da loja (Store listings)** → idioma **Português (Brasil)** (e inglês se houver):
    - **Ícone da loja (300×300):** `assets/icons/icon-300.png` (já enviado; só reenviar se quiser atualizar).
+   - **Bloco promocional pequeno (*Small promotional tile*, `440×280` PNG):** `docs/screenshots/edge-store/promo-tile-440x280.png` (também copiado em `dist/edge-store-assets/promo-tile-440x280.png`) — renovado com o slogan *"A experiência completa para o dia a dia do servidor do TCE-MG"*.
    - **Capturas de tela (máximo 6 imagens, exatamente `1280×800` PNG):** substitua pelas 6 capturas atualizadas em `docs/screenshots/edge-store/`:
-     1. `01-dashboard-notificacoes-ferias.png` — Dashboard completo (Claro) com Central de Notificações, Jornada, Banco de Horas e novo card Contracheque com PDF em 1 clique.
-     2. `02-calendario-home-expandido.png` — Modo Escuro (tema Oceano) + strip do Calendário expandido com próximos eventos agrupados.
-     3. `03-perfil-e-organograma-sisorg.png` — Dados completos (CPF mascarado + toggle de aniversário) e Modal de Hierarquia da Unidade (SISORG).
-     4. `04-frequencia-anual-calendario.png` — Calendário moderno de Frequência Anual (12 meses com filtro por legenda e seletor de ano integrado).
-     5. `05-subpagina-slim-e-dados.png` — Subpágina com Perfil Slim expansível, breadcrumb tematizada e skin PrimeFaces.
-     6. `06-login-e-mobile-responsivo.png` — Tela de Login responsiva (com seletor de aparência e reCAPTCHA intacto) + Dashboard mobile.
+     1. `01-home-desktop-e-mobile.png` — Home completa lado a lado no **Desktop** e no **Mobile (`393px`)**: Jornada em tempo real, Banco de Horas, Contracheque com PDF em 1 clique (`Todos ↗`), aviso positivo do Banco de Talentos e barra superior responsiva.
+     2. `02-temas-de-cores-claro-e-escuro.png` — Vitrine dos **5 esquemas de cores** (*Institucional*, *Oceano*, *Esmeralda*, *Grafite* e *Alto Contraste WCAG AAA*), modos Claro/Escuro/Auto e seletor de **Aparência** aberto.
+     3. `03-notificacoes-alertas-e-calendario.png` — **Central de Notificações** aberta, alertas prioritários (Férias/Probatório/Contracheque) e **strip do Calendário expandido** na Home (em tema Oceano Escuro).
+     4. `04-perfil-e-organograma-sisorg.png` — Gaveta de dados completos (CPF mascarado + toggle de aniversário na Intranet) e **Modal de Hierarquia da Unidade (SISORG)**.
+     5. `05-frequencia-anual-calendario.png` — **Calendário moderno de Frequência Anual** (grade de 12 meses, seletor de ano integrado, próximo evento e filtro clicável por legenda).
+     6. `06-subpaginas-e-login-responsivo.png` — **Subpáginas modernizadas** (Perfil Slim expansível, botão Início, breadcrumb tematizada e skin PrimeFaces) lado a lado com a **Tela de Login responsiva** em Modo Escuro (seletor de Aparência e reCAPTCHA intacto).
    - **URL da Política de Privacidade:**
      `https://github.com/gabrielgbs/dashboard-portaldoservidor-tcemg/blob/main/PRIVACY.md`
    - **Resumo sugerido (Short description — PT-BR):**
