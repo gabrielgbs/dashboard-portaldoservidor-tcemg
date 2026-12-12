@@ -4,6 +4,14 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.18.1] - 2026-12-11
+
+### Corrigido & Melhorado
+- **Comportamento híbrido do PDF do contracheque (Android + Desktop com nome organizado):**
+  - **Correção no Edge Android / navegadores sem visualizador inline (`suportaPdfInline()`):** detecta Android e `navigator.pdfViewerEnabled === false` para não abrir nenhuma aba vazia/travada em *"Gerando PDF..."*, disparando apenas o download direto com nome limpo (`Contracheque_<codigo>.pdf`, ex.: `Contracheque_13-2026-013.pdf`) e texto contextual (*"Baixando..."* / *"Toque em uma folha para baixar o PDF"*).
+  - **Nome limpo também no Desktop:** ao clicar em um contracheque no PC, o arquivo `Contracheque_<codigo>.pdf` é salvo automaticamente com nome organizado ao mesmo tempo em que o PDF abre em nova aba no visualizador nativo (eliminando o nome genérico de `blob:` ao salvar).
+  - **Rede de segurança no Desktop:** caso o usuário tenha ativado *"Sempre baixar PDFs"* nas configurações do navegador desktop, a aba de carregamento (`data-tc-pdf-loading="1"`) fecha automaticamente após `2,2s` para nunca ficar presa.
+
 ## [1.18.0] - 2026-12-11
 
 ### Adicionado & Melhorado

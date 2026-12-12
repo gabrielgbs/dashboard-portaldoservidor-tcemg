@@ -12040,6 +12040,8 @@
         const chaveUltimo = c.ultimo.rowKey || c.ultimo.codigo;
         const ultimoCarregando = Boolean(chaveAtiva && chaveAtiva === chaveUltimo);
         const algumCarregando = Boolean(chaveAtiva);
+        const modoInline = suportaPdfInline();
+        const verboAcao = modoInline ? 'Visualizar PDF' : 'Baixar PDF';
 
         const historicoHtml =
             c.anteriores.length > 0
@@ -12056,7 +12058,7 @@
                                         data-tc-pdf-rk="${Utils.escapeHtml(item.rowKey || '')}"
                                         data-tc-pdf-codigo="${Utils.escapeHtml(item.codigo || '')}"
                                         data-tc-pdf-comp="${Utils.escapeHtml(item.competencia || '')}"
-                                        title="Visualizar PDF — ${Utils.escapeHtml(item.competencia)} (${Utils.escapeHtml(item.codigo)})"
+                                        title="${verboAcao} — ${Utils.escapeHtml(item.competencia)} (${Utils.escapeHtml(item.codigo)})"
                                         aria-busy="${itemCarregando ? 'true' : 'false'}"
                                         ${algumCarregando ? 'disabled' : ''}
                                     >
@@ -12086,7 +12088,7 @@
                     data-tc-pdf-rk="${Utils.escapeHtml(c.ultimo.rowKey || '')}"
                     data-tc-pdf-codigo="${Utils.escapeHtml(c.ultimo.codigo || '')}"
                     data-tc-pdf-comp="${Utils.escapeHtml(c.ultimo.competencia || '')}"
-                    title="Visualizar PDF — ${Utils.escapeHtml(c.ultimo.competencia)} (${Utils.escapeHtml(c.ultimo.codigo)})"
+                    title="${verboAcao} — ${Utils.escapeHtml(c.ultimo.competencia)} (${Utils.escapeHtml(c.ultimo.codigo)})"
                     aria-busy="${ultimoCarregando ? 'true' : 'false'}"
                     ${algumCarregando ? 'disabled' : ''}
                 >
@@ -12095,12 +12097,24 @@
                         <span class="tc-codigo-folha">Folha ${Utils.escapeHtml(c.ultimo.codigo)}</span>
                     </span>
                     <span class="tc-payslip-pill" aria-hidden="true">
-                        ${ultimoCarregando ? '<span class="tc-pdf-spin"></span><span>Abrindo...</span>' : `${Icons.fileText}<span>PDF</span>`}
+                        ${
+                            ultimoCarregando
+                                ? `<span class="tc-pdf-spin"></span><span>${modoInline ? 'Abrindo...' : 'Baixando...'}</span>`
+                                : `${Icons.fileText}<span>PDF</span>`
+                        }
                     </span>
                 </button>
                 ${historicoHtml}
                 <div class="tc-card-foot tc-contra-foot">
-                    <span>${algumCarregando ? 'Gerando PDF do contracheque...' : 'Clique em uma folha para visualizar o PDF'}</span>
+                    <span>${
+                        algumCarregando
+                            ? modoInline
+                                ? 'Baixando e abrindo o PDF...'
+                                : 'Baixando PDF do contracheque...'
+                            : modoInline
+                            ? 'Clique em uma folha para baixar e visualizar o PDF'
+                            : 'Toque em uma folha para baixar o PDF'
+                    }</span>
                 </div>
             `
         };
@@ -12781,6 +12795,40 @@
         });
     });
 
+    function suportaPdfInline() {
+        const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        // Edge/Chrome no Android não renderizam blob: application/pdf em aba (disparam download e travam a aba)
+        if (/Android/i.test(ua)) return false;
+        if (typeof navigator !== 'undefined' && typeof navigator.pdfViewerEnabled === 'boolean') {
+            return navigator.pdfViewerEnabled;
+        }
+        return !/Mobile|iPhone|iPad|iPod/i.test(ua);
+    }
+
+    function gerarNomeArquivoContracheque(folha) {
+        const codLimpo = String(folha?.codigo || '')
+            .replace(/[^\w.-]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        const compLimpa = String(folha?.competencia || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 40);
+        return `Contracheque_${codLimpo || compLimpa || 'TCEMG'}.pdf`;
+    }
+
+    function baixarBlobPdf(blobUrl, folha) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = gerarNomeArquivoContracheque(folha);
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
     function preencherAbaCarregamentoPdf(pdfTab, folha) {
         if (!pdfTab || pdfTab.closed) return;
         try {
@@ -12806,7 +12854,7 @@
                     `.box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 34px;border-radius:14px;background:${cardBg};border:1px solid ${border};text-align:center;max-width:360px;}` +
                     `.sp{width:28px;height:28px;border-radius:50%;border:3px solid ${border};border-top-color:${brand};animation:s .75s linear infinite;}` +
                     `@keyframes s{to{transform:rotate(360deg)}}h1{margin:0;font-size:15px;font-weight:700;}p{margin:0;font-size:12.5px;color:${muted};}</style></head>` +
-                    `<body><div class="box"><div class="sp"></div><h1>Gerando PDF do contracheque...</h1><p>${titulo}<br>${sub}</p></div></body></html>`
+                    `<body data-tc-pdf-loading="1"><div class="box"><div class="sp"></div><h1>Gerando PDF do contracheque...</h1><p>${titulo}<br>${sub}</p></div></body></html>`
             );
             pdfTab.document.close();
         } catch (_) {
@@ -12817,10 +12865,16 @@
     async function abrirPdfContracheque(folha) {
         if (!folha || state.contracheque.loadingPdfKey) return;
 
+        const abrirEmAba = suportaPdfInline();
+
         if (window.location.protocol === 'file:') {
             Notifier.exibirToast(
                 'Prévia local',
-                `No Portal do Servidor real, clicar em "${folha.competencia || folha.codigo}" abre o PDF diretamente em uma nova aba.`,
+                `No Portal do Servidor real, clicar em "${folha.competencia || folha.codigo}" ${
+                    abrirEmAba
+                        ? 'baixa o PDF com nome organizado e abre em uma nova aba'
+                        : 'baixa o PDF diretamente'
+                }.`,
                 'info'
             );
             return;
@@ -12830,13 +12884,16 @@
         state.contracheque.loadingPdfKey = chave;
         atualizarCardContracheque();
 
-        // Abre a aba sincronamente dentro do clique para nunca ser barrada pelo bloqueador de pop-ups
+        // No Desktop (com visualizador inline), abre a aba sincronamente no clique para evitar bloqueio de pop-up;
+        // no Android ou navegadores sem viewer inline, não abre nenhuma aba e faz download direto com nome limpo.
         let pdfTab = null;
-        try {
-            pdfTab = window.open('', '_blank');
-            preencherAbaCarregamentoPdf(pdfTab, folha);
-        } catch (_) {
-            pdfTab = null;
+        if (abrirEmAba) {
+            try {
+                pdfTab = window.open('', '_blank');
+                preencherAbaCarregamentoPdf(pdfTab, folha);
+            } catch (_) {
+                pdfTab = null;
+            }
         }
 
         try {
@@ -12844,16 +12901,27 @@
             const blobUrl = URL.createObjectURL(pdfBlob);
             pdfBlobUrls.push(blobUrl);
 
-            if (pdfTab && !pdfTab.closed) {
+            // Dispara sempre o download com nome legível (Contracheque_<codigo>.pdf) — tanto no Android quanto no Desktop
+            baixarBlobPdf(blobUrl, folha);
+
+            // No Desktop (com visualizador inline), também exibe o PDF na nova aba aberta sincronamente
+            if (abrirEmAba && pdfTab && !pdfTab.closed) {
                 pdfTab.location.replace(blobUrl);
-            } else {
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.target = '_blank';
-                a.rel = 'noopener';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
+                // Rede de segurança: se o navegador desktop estiver configurado para "Sempre baixar PDFs",
+                // a aba de carregamento não será substituída pelo viewer — fecha automaticamente após 2,2s
+                setTimeout(() => {
+                    try {
+                        if (
+                            pdfTab &&
+                            !pdfTab.closed &&
+                            pdfTab.document?.body?.getAttribute('data-tc-pdf-loading') === '1'
+                        ) {
+                            pdfTab.close();
+                        }
+                    } catch (_) {
+                        // Documento já foi substituído pelo visualizador nativo de PDF
+                    }
+                }, 2200);
             }
         } catch (err) {
             if (pdfTab && !pdfTab.closed) {
