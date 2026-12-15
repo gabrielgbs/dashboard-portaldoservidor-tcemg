@@ -1,0 +1,462 @@
+/* --- Fundo do canvas + sidebar full-height sincronizada (usa variáveis --tc-* do tema ativo) --- */
+body.tcemg-shell-active,
+body.tcemg-shell-active .page-container {
+    background-color: var(--tc-canvas, #F4F6F9) !important;
+    background-image: none !important;
+}
+
+body.tcemg-shell-active .page-content-wrapper {
+    background-color: var(--tc-canvas, #F4F6F9) !important;
+}
+
+body.tcemg-shell-active .page-content-wrapper .page-content,
+body.tcemg-shell-active .portal-shell .page-content {
+    background-color: var(--tc-canvas, #F4F6F9) !important;
+    background-image: none !important;
+    padding: 16px 28px 32px 28px !important;
+    box-sizing: border-box !important;
+}
+
+/* Desktop (>= 992px): Flexbox com align-items: stretch garante que sidebar
+   e área de conteúdo sempre tenham exatamente a mesma altura total (sem corte no rodapé) */
+@media (min-width: 992px) {
+    body.tcemg-shell-active .page-container {
+        display: flex !important;
+        align-items: stretch !important;
+        min-height: calc(100vh - 61px) !important;
+        width: 100% !important;
+    }
+
+    body.tcemg-shell-active .page-container::before,
+    body.tcemg-shell-active .page-container::after {
+        display: none !important;
+        content: none !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar-wrapper {
+        flex: 0 0 260px !important;
+        width: 260px !important;
+        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar-wrapper .page-sidebar {
+        float: none !important;
+        width: 260px !important;
+        min-width: 260px !important;
+        margin: 0 !important;
+        flex: 1 1 auto !important;
+        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+    }
+
+    body.tcemg-shell-active .page-content-wrapper {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        float: none !important;
+        width: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        background-color: var(--tc-canvas, #F4F6F9) !important;
+    }
+
+    body.tcemg-shell-active .page-content-wrapper .page-content {
+        margin-left: 0 !important;
+        flex: 1 1 auto !important;
+        border-left: 0 !important;
+        min-height: 0 !important;
+        padding-left: 28px !important;
+        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+        transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    body.tcemg-shell-active .portal-sidebar {
+        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
+        overflow: hidden !important;
+        transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    }
+
+    body.tcemg-shell-active .portal-shell .page-content {
+        border-left: 0 !important;
+        min-height: calc(100vh - 61px) !important;
+        padding-left: 28px !important;
+        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+        transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* Desktop com sidebar recolhida pelo usuário: conteúdo centralizado na largura total */
+    body.tcemg-shell-active.tcemg-sidebar-collapsed .page-sidebar-wrapper,
+    body.tcemg-shell-active.tcemg-sidebar-collapsed .portal-sidebar {
+        flex: 0 0 0px !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        border-right-width: 0 !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    body.tcemg-shell-active.tcemg-sidebar-collapsed .page-content-wrapper .page-content,
+    body.tcemg-shell-active.tcemg-sidebar-collapsed .portal-shell .page-content {
+        padding-right: 28px !important;
+    }
+}
+
+/* --- Centralização do conteúdo em monitores grandes (Home e Subpáginas) --- */
+body.tcemg-shell-active #formulario {
+    width: 100% !important;
+    max-width: 1260px !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+}
+
+/* --- Breadcrumb (.page-bar) limpo e alinhado ao eixo central --- */
+body.tcemg-shell-active .page-bar {
+    width: 100% !important;
+    max-width: 1260px !important;
+    margin: 0 auto 12px auto !important;
+    padding: 2px 2px 8px 2px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--tc-border, #E5E7EB) !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+}
+
+body.tcemg-shell-active .page-bar .row {
+    padding-top: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+body.tcemg-shell-active .page-bar a,
+body.tcemg-shell-active .page-bar a *,
+body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"],
+body.tcemg-shell-active .page-bar [data-tc-bc-accent="1"] * {
+    color: var(--tc-brand-text, #9A1E1E) !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+}
+
+body.tcemg-shell-active .page-bar a:hover {
+    text-decoration: underline !important;
+}
+
+/* --- Sidebar Lateral Moderna (Desktop e Mobile · segue o tema ativo) --- */
+body.tcemg-shell-active .page-sidebar,
+body.tcemg-shell-active .page-sidebar.navbar-collapse,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu,
+body.tcemg-shell-active .portal-sidebar {
+    background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+    background-image: none !important;
+    color: var(--tc-text-secondary, #374151) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu {
+    padding: 12px 10px 24px 10px !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading {
+    padding: 14px 10px 5px 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading:first-child {
+    padding-top: 6px !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.heading > h3,
+body.tcemg-shell-active .portal-sidebar h4 {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    color: var(--tc-brand-text, #9A1E1E) !important;
+    margin: 0 !important;
+}
+
+body.tcemg-shell-active .portal-sidebar h4 {
+    margin: 16px 6px 6px 6px !important;
+}
+
+body.tcemg-shell-active .portal-sidebar h4:first-child {
+    margin-top: 4px !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.open,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li:hover {
+    margin: 1px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .selected,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .selected {
+    display: none !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a,
+body.tcemg-shell-active .portal-sidebar a {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: var(--tc-text-secondary, #374151) !important;
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    text-decoration: none !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a:hover,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a,
+body.tcemg-shell-active .portal-sidebar a:hover {
+    background-color: var(--tc-sidebar-hover, #F4F6F9) !important;
+    color: var(--tc-text, #111827) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active.open > a,
+body.tcemg-shell-active .portal-sidebar a.is-active {
+    background-color: var(--tc-sidebar-active-bg, #FDF2F2) !important;
+    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
+    font-weight: 700 !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > i {
+    color: var(--tc-text-muted, #6B7280) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > i,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li:hover > a > i {
+    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu {
+    background: transparent !important;
+    margin: 2px 0 6px 10px !important;
+    padding: 0 0 0 8px !important;
+    border-left: 1.5px solid var(--tc-border, #E5E7EB) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    color: var(--tc-text-secondary, #4B5563) !important;
+    padding: 6px 10px !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a:hover {
+    background-color: var(--tc-sidebar-hover, #F4F6F9) !important;
+    color: var(--tc-text, #111827) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li.active > a {
+    background-color: var(--tc-sidebar-active-bg, #FDF2F2) !important;
+    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
+    font-weight: 700 !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a > .arrow::before {
+    color: var(--tc-text-muted, #9CA3AF) !important;
+}
+
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.active > a > .arrow::before,
+body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li.open > a > .arrow::before {
+    color: var(--tc-sidebar-active-text, #9A1E1E) !important;
+}
+
+/* Backdrop oculto no desktop (>= 992px) */
+#tcemg-sidebar-backdrop {
+    display: none;
+}
+
+/* --- Comportamento único para Tablet e Smartphone (<= 991px):
+       Gaveta lateral deslizante fixa à esquerda com backdrop --- */
+@media (max-width: 991px) {
+    body.tcemg-shell-active,
+    body.tcemg-shell-active .page-container {
+        background-color: var(--tc-canvas, #F4F6F9) !important;
+    }
+
+    body.tcemg-shell-active .page-content-wrapper .page-content,
+    body.tcemg-shell-active .portal-shell .page-content {
+        border-left: 0 !important;
+        padding: 12px 16px 28px 16px !important;
+        min-height: calc(100vh - 61px) !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar-wrapper {
+        position: static !important;
+        width: 0 !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar.navbar-collapse,
+    body.tcemg-shell-active .page-sidebar.navbar-collapse.collapse,
+    body.tcemg-shell-active .page-sidebar.navbar-collapse.collapsing,
+    body.tcemg-shell-active .portal-sidebar {
+        display: block !important;
+        position: fixed !important;
+        top: 61px !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 272px !important;
+        max-width: 82vw !important;
+        height: calc(100vh - 61px) !important;
+        max-height: calc(100vh - 61px) !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
+        border-bottom: 0 !important;
+        box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18) !important;
+        z-index: 9990 !important;
+        transform: translateX(-105%) !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition:
+            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s linear 0.28s !important;
+    }
+
+    body.tcemg-shell-active .portal-sidebar {
+        padding: 12px 10px 28px 10px !important;
+        box-sizing: border-box !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar.navbar-collapse.in,
+    body.tcemg-shell-active .page-sidebar.navbar-collapse.show,
+    body.tcemg-shell-active .portal-sidebar.in {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        transition:
+            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s linear 0s !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar .page-sidebar-menu {
+        padding: 12px 10px 28px 10px !important;
+        margin: 0 !important;
+    }
+
+    body.tcemg-shell-active .page-sidebar .page-sidebar-menu > li > a,
+    body.tcemg-shell-active .page-sidebar .page-sidebar-menu .sub-menu > li > a,
+    body.tcemg-shell-active .portal-sidebar a {
+        min-height: 38px !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    #tcemg-sidebar-backdrop {
+        display: block !important;
+        position: fixed !important;
+        top: 61px !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        background: rgba(15, 23, 42, 0.42) !important;
+        backdrop-filter: blur(1.5px) !important;
+        -webkit-backdrop-filter: blur(1.5px) !important;
+        z-index: 9985 !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition: opacity 0.24s ease, visibility 0s linear 0.24s !important;
+    }
+
+    body.tcemg-shell-active.tcemg-sidebar-open #tcemg-sidebar-backdrop {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        transition: opacity 0.24s ease, visibility 0s linear 0s !important;
+    }
+
+    body.tcemg-shell-active.tcemg-sidebar-open {
+        overflow: hidden !important;
+    }
+}
+
+@media (max-width: 720px) {
+    body.tcemg-shell-active .page-content-wrapper .page-content,
+    body.tcemg-shell-active .portal-shell .page-content {
+        width: 100% !important;
+        padding: 10px 12px 24px 12px !important;
+    }
+
+    body.tcemg-shell-active .page-bar {
+        margin-bottom: 8px !important;
+        padding: 2px 2px 6px 2px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.tcemg-shell-active .page-sidebar.navbar-collapse,
+    body.tcemg-shell-active .page-sidebar-wrapper,
+    body.tcemg-shell-active .page-content-wrapper .page-content,
+    body.tcemg-shell-active .portal-sidebar,
+    body.tcemg-shell-active .portal-shell .page-content,
+    #tcemg-sidebar-backdrop {
+        transition: none !important;
+    }
+}
+
+/* Backdrop unificado com desfoque suave para todos os modais nativos (PrimeFaces e Bootstrap) */
+body.tcemg-shell-active .ui-widget-overlay,
+body.tcemg-shell-active .modal-backdrop,
+body.tcemg-shell-active .modal-backdrop.in {
+    background: rgba(15, 23, 42, 0.52) !important;
+    background-color: rgba(15, 23, 42, 0.52) !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    backdrop-filter: blur(2.5px) !important;
+    -webkit-backdrop-filter: blur(2.5px) !important;
+}
+
+/* --- Acessibilidade de teclado (:focus-visible) em toda a interface --- */
+#${ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${SLIM_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${FREQ_ANUAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${NOTIF_CENTER_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+body.tcemg-shell-active .page-sidebar a:focus-visible,
+body.tcemg-shell-active .portal-sidebar a:focus-visible {
+    outline: 2px solid var(--tc-brand-text, #9A1E1E) !important;
+    outline-offset: 2px !important;
+}
+
+body .page-header.navbar :is(button, a):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.92) !important;
+    outline-offset: 2px !important;
+}

@@ -441,11 +441,33 @@ const checks = [
       && evalAnual('12-15', '01-15', new Date(2027, 0, 5)).ciclo === '2026'
       && evalAnual('12-15', '01-15', new Date(2027, 0, 16)).ativo === false;
   })()],
-  ['Metronic components.css shield: 100% of border-radius rules in dashboard-core.js use !important', (() => {
-    const core = fs.readFileSync(path.join(root, 'src/dashboard-core.js'), 'utf8');
-    const lines = core.split(/\r?\n/);
-    const missing = lines.filter((l) => /^\s*border-(?:[a-z-]+-)?radius\s*:/i.test(l) && !/!important/i.test(l));
+  ['Metronic components.css shield: 100% of border-radius rules across src/core/*.js and src/styles/*.css use !important', (() => {
+    const dirs = [
+      { dir: path.join(root, 'src/core'), ext: '.js' },
+      { dir: path.join(root, 'src/styles'), ext: '.css' }
+    ];
+    const missing = [];
+    for (const { dir, ext } of dirs) {
+      for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(ext))) {
+        const lines = fs.readFileSync(path.join(dir, file), 'utf8').split(/\r?\n/);
+        lines.forEach((l, idx) => {
+          if (/^\s*border-(?:[a-z-]+-)?radius\s*:/i.test(l) && !/!important/i.test(l)) {
+            missing.push(`${file}:${idx + 1}`);
+          }
+        });
+      }
+    }
     return missing.length === 0;
+  })()],
+  ['Modular src/ architecture: src/core/*.js + src/styles/*.css cleanly assembled with zero unresolved CSS placeholders and no legacy monolith', (() => {
+    const coreFiles = fs.readdirSync(path.join(root, 'src/core')).filter((f) => f.endsWith('.js'));
+    const styleFiles = fs.readdirSync(path.join(root, 'src/styles')).filter((f) => f.endsWith('.css'));
+    const extContent = fs.readFileSync(path.join(root, 'dist/edge-extension/content.js'), 'utf8');
+    return !fs.existsSync(path.join(root, 'src/dashboard-core.js'))
+      && coreFiles.length >= 15
+      && styleFiles.length >= 10
+      && !code.includes('/*__CSS:')
+      && !extContent.includes('/*__CSS:');
   })()],
   ['Tampermonkey sandbox hygiene: no view: window passed to MouseEvent', !/new\s+MouseEvent\([\s\S]{0,200}view\s*:\s*window\b/.test(code)],
   ['Breadcrumb theme unification (tematizarBreadcrumb overrides inline !important legacy orange/crimson segments & spans)',

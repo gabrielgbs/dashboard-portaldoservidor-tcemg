@@ -9,7 +9,13 @@ Guia de contexto técnico, convenções e regras obrigatórias para agentes trab
 Todo o código da interface e lógica do portal vive em uma única base, compilada para **Extensão Microsoft Edge/Chrome (Manifest V3)** e **Userscript (Tampermonkey)**:
 
 - **Fontes editáveis (edite apenas aqui):**
-  - `src/dashboard-core.js` — núcleo único de UI, temas, parsers, clientes HTTP/JSF, notificações, calendário e subpáginas.
+  - `src/core/` — módulos JS ordenados por responsabilidade (`01-config.js` a `19-bootstrap.js`), concatenados em Node puro pelo `scripts/build.cjs` dentro de uma única IIFE (zero `npm`/`node_modules`):
+    - `01-config.js` (IDs, `APP_VERSION`, `CHANGELOG_URL`, contratos) · `02-themes.js` (`ThemeManager`) · `03-anti-fouc.js` (`AntiFouc`) · `04-runtime-state-utils.js` (`RuntimeBridge`, `Storage`, `state`, `Utils`, `Icons`)
+    - `05-portal-client.js` (`PortalClient` HTTP/JSF, `/gerarHash/`, PDF contracheque) · `06-parsers.js` (`Parsers`) · `07-domain-rules.js` (`Domain`, `Probatorio`, `FeriasAnual`)
+    - `08-avisos-externos.js` (`AvisosExternos`) · `09-calendario-home.js` (`CalendarioHome`) · `10-notifier-m365.js` (`Notifier`, `M365Photo`) · `11-sisorg.js` (`SisorgOrg`)
+    - `12-shell-navbar.js` (`NavbarTop`, `PortalShell`) · `13-notification-center.js` (`NotificationCenter`) · `14-home-render.js` (renderização Home) · `15-home-controller.js` (DOM, polling, PDF viewer e eventos)
+    - `16-subpages-slim.js` (Perfil Slim e AJAX observer) · `17-login.js` (Login responsivo) · `18-frequencia-anual.js` (`FrequenciaAnual`) · `19-bootstrap.js` (`DOMContentLoaded`)
+  - `src/styles/` — folhas CSS dedicadas (`themes.css`, `early-antifouc.css`, `sisorg-modal.css`, `navbar.css`, `shell.css`, `notif-center.css`, `home.css`, `subpages.css`, `login.css`, `frequencia-anual.css`), injetadas em build-time nos placeholders `/*__CSS:<arquivo>.css__*/`.
   - `src/userscript-header.txt` — cabeçalho Tampermonkey (`@match`, `@grant`, `@connect`, `@updateURL`).
   - `src/extension/manifest.json` — **fonte única da versão** (`version`) e permissões MV3.
   - `src/extension/background.js` — service worker MV3 (alarmes, notificações, proxies M365/SISORG/avisos).
@@ -45,7 +51,7 @@ node scripts/verify.cjs
 
 1. **Blindagem de `border-radius` contra o Metronic (`components.css`):**
    - O portal aplica `div, input, select, textarea, span, img, table, label, td, th, p, a, button, ul, code, pre, li { border-radius: 0 !important; }`.
-   - **100% das declarações `border-radius` em `src/dashboard-core.js` devem conter `!important`** (regra verificada automaticamente pelo `scripts/verify.cjs`).
+   - **100% das declarações `border-radius` em `src/core/*.js` e `src/styles/*.css` devem conter `!important`** (regra verificada automaticamente pelo `scripts/verify.cjs`).
 2. **Compatibilidade com sandbox do Tampermonkey (`MouseEvent`):**
    - **Nunca passe `view: window`** em `new MouseEvent(...)`. Em userscripts com `@grant`, `window` é um `Proxy` e passa a lançar `TypeError`.
 3. **Nomenclatura do tema `Alto Contraste`:**

@@ -1,0 +1,408 @@
+#${FREQ_ANUAL_ID} {
+    container-type: inline-size;
+    container-name: tcemg-cal;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    width: 100%;
+    max-width: 1260px;
+    margin: 12px auto 22px auto;
+    padding: 18px 20px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-top: 3px solid #9A1E1E;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
+    color: #111827;
+    box-sizing: border-box;
+}
+
+#${FREQ_ANUAL_ID} *, #${FREQ_ANUAL_ID} *::before, #${FREQ_ANUAL_ID} *::after {
+    box-sizing: border-box;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E5E7EB;
+    margin-bottom: 14px;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px !important;
+    background: #FDF2F2;
+    color: #9A1E1E;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.25;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-year-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px 2px 9px;
+    border-radius: 9px !important;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-year-box.is-empty {
+    display: none !important;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-year-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6B7280;
+}
+
+body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete,
+#${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: stretch !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    vertical-align: middle !important;
+}
+
+body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input,
+body.tcemg-subpage-active #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete .ui-autocomplete-input {
+    width: 68px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-right: 0 !important;
+    border-radius: 7px 0 0 7px !important;
+    box-shadow: none !important;
+    text-align: center !important;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete-input:focus {
+    border-color: #9A1E1E !important;
+    outline: none !important;
+}
+
+body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button,
+#${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button {
+    position: relative !important;
+    right: auto !important;
+    top: auto !important;
+    transform: none !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 0 7px 7px 0 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+}
+
+body.tcemg-subpage-active #formulario\\:divConteudo #${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button:hover,
+#${FREQ_ANUAL_ID} .tc-cal-year-box .ui-autocomplete button.ui-button:hover {
+    background: #FDF2F2 !important;
+    border-color: #9A1E1E !important;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-loading {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #9A1E1E;
+}
+
+#${FREQ_ANUAL_ID}.is-loading .tc-cal-loading {
+    display: inline-flex;
+}
+
+#${FREQ_ANUAL_ID}.is-loading #tc-cal-body {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-toggle-btn svg {
+    transition: transform 0.2s ease;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-toggle-btn[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-next-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px !important;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-next-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50% !important;
+    flex-shrink: 0;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    color: #4B5563;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-toggle-btn:hover {
+    background: #F6F7F9;
+    border-color: #CBD5E1;
+    color: #111827;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 16px;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid #E5E7EB;
+    background: #F9FAFB;
+    color: #374151;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-chip:hover {
+    border-color: #CBD5E1;
+    background: #FFFFFF;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-chip.is-active {
+    background: #FFFFFF;
+    border-color: #9A1E1E;
+    color: #9A1E1E;
+    box-shadow: 0 0 0 1px #9A1E1E;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px !important;
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #6B7280;
+    font-variant-numeric: tabular-nums;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px !important;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month.is-current-month {
+    border-color: #F5C2C2;
+    box-shadow: 0 2px 10px rgba(154, 30, 30, 0.07);
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 7px;
+    margin-bottom: 7px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month.is-current-month .tc-cal-month-name {
+    color: #9A1E1E;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-month-meta {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #6B7280;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-dow-row,
+#${FREQ_ANUAL_ID} .tc-cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    text-align: center;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-dow {
+    font-size: 10px;
+    font-weight: 700;
+    color: #6B7280;
+    padding-bottom: 4px;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-dow.is-wk {
+    color: #64748B;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-day {
+    height: 26px;
+    border-radius: 6px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1F2937;
+    font-variant-numeric: tabular-nums;
+    position: relative;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+    user-select: none;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-day.is-empty {
+    pointer-events: none;
+}
+
+/* Fins de semana em Slate Neutro */
+#${FREQ_ANUAL_ID} .tc-cal-day.is-wk {
+    background: #EEF2F6;
+    color: #475569;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-day.has-event {
+    font-weight: 700;
+    cursor: default;
+}
+
+/* Micro-indicador de fim de semana quando um feriado/recesso cai no sábado ou domingo */
+#${FREQ_ANUAL_ID} .tc-cal-day.has-event.is-wk::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.85);
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-day.is-today {
+    box-shadow: inset 0 0 0 2px #9A1E1E;
+    font-weight: 800;
+}
+
+#${FREQ_ANUAL_ID} .tc-cal-day.is-dim {
+    opacity: 0.18;
+}
+
+@container tcemg-cal (max-width: 1020px) {
+    #${FREQ_ANUAL_ID} .tc-cal-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container tcemg-cal (max-width: 760px) {
+    #${FREQ_ANUAL_ID} .tc-cal-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container tcemg-cal (max-width: 480px) {
+    #${FREQ_ANUAL_ID} {
+        padding: 14px;
+    }
+    #${FREQ_ANUAL_ID} .tc-cal-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Anti-flash contínuo durante atualizações AJAX PrimeFaces (troca de ano) */
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) table.frequenciaAnual,
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) #legendaFrequenciaAnual,
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFrequenciaAnual) {
+    display: none !important;
+}

@@ -1,0 +1,134 @@
+/* Login: fundo imediato acompanhando o tema escolhido + fade limpo sem tocar no reCAPTCHA */
+html.tcemg-early-login,
+html.tcemg-early-login body {
+    background: var(--tc-canvas, #F6F7F9) !important;
+}
+html.tcemg-early-login body {
+    transition: opacity 0.14s ease;
+}
+html.tcemg-early-login.tcemg-booting body {
+    opacity: 0 !important;
+}
+
+/* Home & Subpáginas: shell moderno já no frame 0 respeitando tema e modo escuro */
+html:is(.tcemg-early-home, .tcemg-early-subpage),
+html:is(.tcemg-early-home, .tcemg-early-subpage) body,
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-container,
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper,
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+    background-color: var(--tc-canvas, #F4F6F9) !important;
+    background-image: none !important;
+}
+
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar {
+    height: 61px !important;
+    min-height: 61px !important;
+    padding: 0 !important;
+    background: var(--tc-nav-bg, linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%)) !important;
+}
+
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar .menu-toggler.responsive-toggler::before,
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-header.navbar .menu-toggler.responsive-toggler::after {
+    content: none !important;
+    display: none !important;
+}
+
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar,
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-menu {
+    background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+    background-image: none !important;
+}
+
+html:is(.tcemg-early-home, .tcemg-early-subpage) .page-bar {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--tc-border, #E5E7EB) !important;
+    max-width: 1260px !important;
+    margin: 0 auto 12px auto !important;
+}
+
+html:is(.tcemg-early-home, .tcemg-early-subpage) #formulario {
+    width: 100% !important;
+    max-width: 1260px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+@media (min-width: 992px) {
+    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-container {
+        display: flex !important;
+        align-items: stretch !important;
+        min-height: calc(100vh - 61px) !important;
+    }
+    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-wrapper {
+        flex: 0 0 260px !important;
+        width: 260px !important;
+        background-color: var(--tc-sidebar-bg, #FFFFFF) !important;
+        border-right: 1px solid var(--tc-border, #E5E7EB) !important;
+    }
+    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content-wrapper {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+    }
+    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+        margin-left: 0 !important;
+        padding-left: 28px !important;
+        padding-right: clamp(28px, calc(100vw - 1260px - 260px - 28px), 288px) !important;
+    }
+    html.tcemg-sidebar-collapsed:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar-wrapper {
+        flex: 0 0 0px !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        border-right: 0 !important;
+        opacity: 0 !important;
+    }
+    html.tcemg-sidebar-collapsed:is(.tcemg-early-home, .tcemg-early-subpage) .page-content {
+        padding-right: 28px !important;
+    }
+}
+
+@media (max-width: 991px) {
+    html:is(.tcemg-early-home, .tcemg-early-subpage) .page-sidebar.navbar-collapse {
+        position: fixed !important;
+        top: 61px !important;
+        left: 0 !important;
+        transform: translateX(-105%) !important;
+        visibility: hidden !important;
+    }
+}
+
+/* Opção A (Cirúrgica): oculta apenas blocos legados substituídos durante o boot */
+html.tcemg-early-home #formulario\\:divConteudo {
+    transition: opacity 0.14s ease;
+}
+html.tcemg-early-home.tcemg-booting #formulario\\:divConteudo > .ui-panel {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+html.tcemg-early-subpage #formulario\\:divConteudo {
+    transition: opacity 0.14s ease;
+}
+html.tcemg-early-subpage.tcemg-booting #formulario\\:divCabecalho .divPrincipalFicha,
+html.tcemg-early-subpage.tcemg-booting #formulario\\:divCabecalho fieldset.fieldsetFicha {
+    display: none !important;
+}
+html.tcemg-early-subpage.tcemg-booting #formulario\\:divConteudo {
+    opacity: 0 !important;
+}
+
+/* Anti-flash contínuo na Frequência Anual (carga inicial + troca de ano via AJAX PrimeFaces) */
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) table.frequenciaAnual,
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) #legendaFrequenciaAnual,
+html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFrequenciaAnual) {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.tcemg-early-login body,
+    html.tcemg-early-home #formulario\\:divConteudo,
+    html.tcemg-early-subpage #formulario\\:divConteudo {
+        transition: none !important;
+    }
+}

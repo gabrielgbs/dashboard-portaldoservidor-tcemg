@@ -1,0 +1,389 @@
+body .page-header.navbar {
+    height: 61px !important;
+    min-height: 61px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: linear-gradient(125deg, #8F1B1B 0%, #9E2121 62%, #6E1010 62.2%, #590B0B 100%) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+}
+
+body .page-header.navbar .page-header-inner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    height: 61px !important;
+    margin: 0 !important;
+    padding: 0 18px !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+}
+
+body .page-header.navbar .page-header-inner::before,
+body .page-header.navbar .page-header-inner::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* Logotipo oficial (Opcao 1): preserva background-image do portal, não clicável.
+   No desktop usa background-size: auto 32px + width 245px para eliminar a folga
+   transparente à direita do PNG e alinhar o botão Início rente ao logotipo. */
+body .page-header.navbar .page-header-inner .page-logo {
+    order: 1 !important;
+    position: static !important;
+    float: none !important;
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 245px !important;
+    max-width: 245px !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background-color: transparent !important;
+    background-repeat: no-repeat !important;
+    background-position: left center !important;
+    background-size: auto 32px !important;
+    pointer-events: none !important;
+    cursor: default !important;
+}
+
+body .page-header.navbar .page-header-inner .page-logo > a {
+    display: none !important;
+    pointer-events: none !important;
+}
+
+/* Botão de recolher/expandir menu lateral no desktop (>= 992px) */
+#${NAV_SIDEBAR_TOGGLE_ID} {
+    order: 0 !important;
+    position: static !important;
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #FFFFFF !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+    box-sizing: border-box !important;
+}
+
+#${NAV_SIDEBAR_TOGGLE_ID}:hover {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.58) !important;
+}
+
+body.tcemg-sidebar-collapsed #${NAV_SIDEBAR_TOGGLE_ID} {
+    background: rgba(255, 255, 255, 0.28) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+/* Botão hamburger redesenhado (oculto no desktop >= 992px) */
+body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler {
+    order: 1 !important;
+    display: none !important;
+    position: static !important;
+    float: none !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+    text-decoration: none !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler:hover,
+body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler:focus {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.58) !important;
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+    outline: none !important;
+}
+
+/* Neutraliza pseudo-elemento "| Menu" do estilo.css */
+body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler::before,
+body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+}
+
+/* Botão Início (subpáginas): ícone + texto no desktop, só ícone em telas menores */
+#${NAV_HOME_ID} {
+    order: 2 !important;
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 34px !important;
+    line-height: 1 !important;
+    padding: 0 12px !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #FFFFFF !important;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+    box-sizing: border-box !important;
+}
+
+#${NAV_HOME_ID}:hover {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.58) !important;
+}
+
+/* Sino da Central de Notificações (Home e subpáginas) */
+#${NAV_BELL_ID} {
+    order: 5 !important;
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 34px !important;
+    min-width: 36px !important;
+    padding: 0 10px !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #FFFFFF !important;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+    box-sizing: border-box !important;
+}
+
+#${NAV_BELL_ID}:hover {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.58) !important;
+}
+
+/* Menu do usuário à direita — linha única estável em todas as larguras */
+body .page-header.navbar .page-header-inner .top-menu {
+    order: 6 !important;
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    float: none !important;
+    clear: none !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav {
+    float: none !important;
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user {
+    position: relative !important;
+    float: none !important;
+    display: flex !important;
+    align-items: center !important;
+    height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 34px !important;
+    padding: 0 8px 0 4px !important;
+    margin: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #FFFFFF !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    transition: background 0.15s ease !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle:hover,
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user.open > a.dropdown-toggle {
+    background: rgba(255, 255, 255, 0.16) !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > img {
+    float: none !important;
+    margin: 0 !important;
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block !important;
+    flex-shrink: 0 !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username {
+    display: inline-flex !important;
+    align-items: center !important;
+    color: rgba(255, 255, 255, 0.94) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username label {
+    margin: 0 !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+    font-weight: 500 !important;
+    color: inherit !important;
+    line-height: 1 !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > i {
+    float: none !important;
+    margin: 0 !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+}
+
+body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > .dropdown-menu {
+    position: absolute !important;
+    right: 0 !important;
+    left: auto !important;
+    top: calc(100% + 8px) !important;
+    margin-top: 0 !important;
+    min-width: 175px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2) !important;
+    z-index: 10010 !important;
+}
+
+/* Tablet e Celular (<= 991px): [☰] [🏠]  [Logo centralizado]  [Sino] [Perfil] */
+@media (max-width: 991px) {
+    #${NAV_SIDEBAR_TOGGLE_ID} {
+        display: none !important;
+    }
+
+    body .page-header.navbar .page-header-inner {
+        padding: 0 12px !important;
+        gap: 8px !important;
+    }
+
+    body .page-header.navbar .page-header-inner .menu-toggler.responsive-toggler {
+        display: inline-flex !important;
+        order: 1 !important;
+    }
+
+    #${NAV_HOME_ID} {
+        order: 2 !important;
+        width: 34px !important;
+        min-width: 34px !important;
+        padding: 0 !important;
+    }
+
+    #${NAV_HOME_ID} .tc-nav-home-label {
+        display: none !important;
+    }
+
+    body .page-header.navbar .page-header-inner .page-logo {
+        order: 3 !important;
+        flex: 1 1 auto !important;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: 36px !important;
+        margin: 0 4px !important;
+        background-position: center center !important;
+        background-size: contain !important;
+    }
+
+    #${NAV_BELL_ID} {
+        order: 5 !important;
+        margin-left: 0 !important;
+    }
+}
+
+/* Celular (<= 640px): compacta espaçamentos e oculta texto do usuário */
+@media (max-width: 640px) {
+    body .page-header.navbar .page-header-inner {
+        padding: 0 10px !important;
+        gap: 6px !important;
+    }
+
+    body .page-header.navbar .page-header-inner .page-logo {
+        height: 32px !important;
+        margin: 0 2px !important;
+    }
+
+    #${NAV_BELL_ID} {
+        padding: 0 8px !important;
+        gap: 4px !important;
+    }
+
+    body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+        padding: 0 4px !important;
+        gap: 4px !important;
+    }
+
+    body .page-header.navbar .page-header-inner .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > .username {
+        display: none !important;
+    }
+}
