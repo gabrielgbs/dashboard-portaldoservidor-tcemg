@@ -18317,6 +18317,7 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
             if (!doc) return;
             doc.querySelectorAll('.voltar_tela_insercao, button[id*="Voltar"], button[id*="voltar"]').forEach(
                 (btnVoltar) => {
+                    if (btnVoltar.closest('.ui-dialog, .ui-confirm-dialog')) return;
                     if (btnVoltar.dataset.tcVoltarBound === '1') return;
                     btnVoltar.dataset.tcVoltarBound = '1';
                     btnVoltar.addEventListener(
@@ -18330,6 +18331,138 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     );
                 }
             );
+        },
+
+        _ajustarLayoutCamposIframe(doc) {
+            if (!doc) return;
+            const form = doc.getElementById('formulario') || doc.querySelector('form');
+            if (!form) return;
+
+            const seletorControles =
+                'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea, select, .ui-autocomplete, .ui-selectonemenu, .ui-calendar';
+
+            // 1. Garante largura 100% em todos os controles e seus ancestrais de layout até #formulario
+            form.querySelectorAll(seletorControles).forEach((campo) => {
+                if (campo.closest('.ui-dialog, .ui-confirm-dialog')) return;
+                if (campo.tagName === 'TEXTAREA') campo.removeAttribute('cols');
+                if (campo.tagName === 'INPUT') campo.removeAttribute('size');
+                campo.style.setProperty('width', '100%', 'important');
+                campo.style.setProperty('max-width', '100%', 'important');
+                campo.style.setProperty('min-width', '0', 'important');
+
+                let anc = campo.parentElement;
+                while (anc && anc !== form && anc !== doc.body) {
+                    if (
+                        anc.classList.contains('ui-dialog') ||
+                        anc.classList.contains('ui-confirm-dialog') ||
+                        anc.classList.contains('ui-selectoneradio') ||
+                        anc.classList.contains('ui-selectmanycheckbox') ||
+                        anc.classList.contains('tc-cv-form-actions')
+                    ) {
+                        break;
+                    }
+                    const tag = anc.tagName;
+                    if (tag === 'DIV' || tag === 'FIELDSET' || tag === 'SPAN' || tag === 'P' || tag === 'SECTION') {
+                        const ehFlexWidget =
+                            anc.classList.contains('ui-autocomplete') || anc.classList.contains('ui-calendar');
+                        anc.style.setProperty('display', ehFlexWidget ? 'flex' : 'block', 'important');
+                        anc.style.setProperty('width', '100%', 'important');
+                        anc.style.setProperty('max-width', '100%', 'important');
+                        anc.style.setProperty('min-width', '0', 'important');
+                        anc.style.setProperty('float', 'none', 'important');
+                        anc.style.setProperty('margin-left', '0', 'important');
+                        anc.style.setProperty('margin-right', '0', 'important');
+                    } else if (tag === 'TABLE' || tag === 'TBODY' || tag === 'TR' || tag === 'TD') {
+                        anc.style.setProperty('display', 'block', 'important');
+                        anc.style.setProperty('width', '100%', 'important');
+                        anc.style.setProperty('max-width', '100%', 'important');
+                        anc.style.setProperty('min-width', '0', 'important');
+                        anc.style.setProperty('padding-left', '0', 'important');
+                        anc.style.setProperty('padding-right', '0', 'important');
+                    }
+                    anc = anc.parentElement;
+                }
+            });
+
+            // 2. Identifica o rodapé real dos botões Salvar / Voltar (independente da classe legada do SIGESP)
+            const btnSalvar = form.querySelector(
+                '.salvar_tela_insercao, button[id*="Salvar"], button[id*="salvar"], button.btn_salvar'
+            );
+            if (btnSalvar && !btnSalvar.closest('.ui-dialog, .ui-confirm-dialog')) {
+                const tblBtn = btnSalvar.closest('table');
+                const ehTabelaPuraBotoes =
+                    Boolean(tblBtn) && !tblBtn.querySelector(seletorControles);
+                const barCandidata =
+                    btnSalvar.closest('.botoes_acao, .panelBotoes, .divBotoes') ||
+                    (ehTabelaPuraBotoes ? tblBtn : btnSalvar.parentElement);
+
+                if (barCandidata && barCandidata !== form && !barCandidata.querySelector(seletorControles)) {
+                    if (ehTabelaPuraBotoes && tblBtn) {
+                        tblBtn.classList.add('tc-cv-btn-table');
+                    }
+                    const wrap =
+                        barCandidata.tagName === 'TABLE' &&
+                        barCandidata.parentElement &&
+                        barCandidata.parentElement !== form &&
+                        !barCandidata.parentElement.querySelector(seletorControles)
+                            ? barCandidata.parentElement
+                            : barCandidata;
+                    wrap.classList.add('tc-cv-form-actions');
+                }
+            }
+        },
+
+        _ajustarDialogosIframe(doc) {
+            if (!doc || !doc.body) return;
+            const form = doc.getElementById('formulario') || doc.querySelector('form');
+            const win = doc.defaultView;
+
+            // Resgata diálogos/confirmações PrimeFaces presos em ancestrais ocultos (#formulario:divCabecalho, .page-footer etc.)
+            doc.querySelectorAll('.ui-dialog, .ui-confirm-dialog').forEach((dlg) => {
+                let presoEmOculto = false;
+                let anc = dlg.parentElement;
+                while (anc && anc !== doc.body && anc !== doc.documentElement) {
+                    const cs = win ? win.getComputedStyle(anc) : null;
+                    if (
+                        anc.id === 'formulario:divCabecalho' ||
+                        anc.classList.contains('page-footer') ||
+                        anc.classList.contains('divPrincipalFicha') ||
+                        (cs && cs.display === 'none')
+                    ) {
+                        presoEmOculto = true;
+                        break;
+                    }
+                    anc = anc.parentElement;
+                }
+                if (presoEmOculto) {
+                    const destino = form && dlg.closest('form') ? form : doc.body;
+                    destino.appendChild(dlg);
+                }
+
+                // Se o diálogo estiver aberto, garante centralização e z-index acima do .ui-widget-overlay
+                const visivel =
+                    dlg.style.display !== 'none' &&
+                    !dlg.classList.contains('ui-helper-hidden') &&
+                    dlg.getAttribute('aria-hidden') !== 'true' &&
+                    (!win || win.getComputedStyle(dlg).display !== 'none');
+                if (visivel) {
+                    dlg.style.setProperty('position', 'fixed', 'important');
+                    dlg.style.setProperty('top', '50%', 'important');
+                    dlg.style.setProperty('left', '50%', 'important');
+                    dlg.style.setProperty('right', 'auto', 'important');
+                    dlg.style.setProperty('bottom', 'auto', 'important');
+                    dlg.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+                    dlg.style.setProperty('z-index', '20050', 'important');
+                    dlg.style.setProperty('visibility', 'visible', 'important');
+                    dlg.style.setProperty('opacity', '1', 'important');
+                }
+            });
+
+            // Detecta salvamento AJAX com mensagem de sucesso caso alguma subtela não redirecione de volta à listagem
+            const msgInfo = doc.querySelector('.ui-messages-info');
+            if (msgInfo && /sucesso|inclu[ií]d|alterad|gravad|salv/i.test(msgInfo.textContent || '')) {
+                CurriculumVitae.modal.salvouViaAjax = true;
+            }
         },
 
         estilizarIframeForm(iframe) {
@@ -18374,14 +18507,14 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     html body.tcemg-cv-iframe-doc * {
                         box-sizing: border-box !important;
                     }
-                    /* Oculta chrome legado, ficha e cabeçalhos redundantes com o título do modal */
+                    /* Oculta chrome legado, ficha e cabeçalhos redundantes sem ocultar eventuais .ui-dialog embutidos */
                     html body.tcemg-cv-iframe-doc .page-header,
                     html body.tcemg-cv-iframe-doc .page-sidebar-wrapper,
                     html body.tcemg-cv-iframe-doc .page-sidebar,
                     html body.tcemg-cv-iframe-doc .page-bar,
-                    html body.tcemg-cv-iframe-doc .page-footer,
-                    html body.tcemg-cv-iframe-doc .divPrincipalFicha,
-                    html body.tcemg-cv-iframe-doc #formulario\\:divCabecalho,
+                    html body.tcemg-cv-iframe-doc .page-footer:not(:has(.ui-dialog, .ui-confirm-dialog)),
+                    html body.tcemg-cv-iframe-doc .divPrincipalFicha:not(:has(.ui-dialog, .ui-confirm-dialog)),
+                    html body.tcemg-cv-iframe-doc #formulario\\:divCabecalho > :not(.ui-dialog):not(.ui-confirm-dialog):not(:has(.ui-dialog, .ui-confirm-dialog)),
                     html body.tcemg-cv-iframe-doc .navbar,
                     html body.tcemg-cv-iframe-doc .scroll-to-top,
                     html body.tcemg-cv-iframe-doc .divSeparador,
@@ -18392,6 +18525,13 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     html body.tcemg-cv-iframe-doc #formulario .divPrincipal > .ui-panel > .ui-panel-titlebar,
                     html body.tcemg-cv-iframe-doc #formulario .portlet-title {
                         display: none !important;
+                    }
+                    html body.tcemg-cv-iframe-doc #formulario\\:divCabecalho {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        min-height: 0 !important;
+                        border: 0 !important;
+                        background: transparent !important;
                     }
                     /* Zera layout 1040px, tabela externa do Metronic e margens negativas -15px de .row */
                     html body.tcemg-cv-iframe-doc .page-container,
@@ -18427,13 +18567,16 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     html body.tcemg-cv-iframe-doc .page-content {
                         padding: 0 !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo {
+                    html body.tcemg-cv-iframe-doc #formulario {
                         padding: 20px 24px 24px 24px !important;
+                    }
+                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo {
+                        padding: 0 !important;
                     }
                     html body.tcemg-cv-iframe-doc #formulario fieldset,
                     html body.tcemg-cv-iframe-doc #formulario .ui-fieldset,
                     html body.tcemg-cv-iframe-doc #formulario .ui-fieldset-content,
-                    html body.tcemg-cv-iframe-doc #formulario .ui-panel,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-panel:not(.ui-dialog),
                     html body.tcemg-cv-iframe-doc #formulario .ui-panel-content,
                     html body.tcemg-cv-iframe-doc #formulario .portlet,
                     html body.tcemg-cv-iframe-doc #formulario .portlet-body {
@@ -18448,39 +18591,6 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                         min-width: 0 !important;
                         box-shadow: none !important;
                         color: ${t.text} !important;
-                    }
-                    /* Garante que containers de campo legados (divs, panelGrid e spans PrimeFaces) ocupem 100% do modal */
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo div:not(.ui-selectonemenu-trigger):not(.ui-chkbox):not(.ui-chkbox-box):not(.ui-radiobutton):not(.ui-radiobutton-box):not(.ui-autocomplete-panel):not(.ui-selectonemenu-panel):not(.ui-datepicker):not(.ui-helper-hidden-accessible) {
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        min-width: 0 !important;
-                        float: none !important;
-                        margin-left: 0 !important;
-                        margin-right: 0 !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo table:not(.box_botoes):not(.botoes_direita):not(.ui-selectoneradio):not(.ui-selectmanycheckbox):not(.ui-datepicker-calendar) {
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        min-width: 0 !important;
-                        border-collapse: collapse !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo table:not(.box_botoes):not(.botoes_direita):not(.ui-selectoneradio):not(.ui-selectmanycheckbox):not(.ui-datepicker-calendar) > tbody,
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo table:not(.box_botoes):not(.botoes_direita):not(.ui-selectoneradio):not(.ui-selectmanycheckbox):not(.ui-datepicker-calendar) > tbody > tr,
-                    html body.tcemg-cv-iframe-doc #formulario\\:divConteudo table:not(.box_botoes):not(.botoes_direita):not(.ui-selectoneradio):not(.ui-selectmanycheckbox):not(.ui-datepicker-calendar) > tbody > tr > td {
-                        display: block !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
-                        min-width: 0 !important;
-                        padding-left: 0 !important;
-                        padding-right: 0 !important;
-                        background: transparent !important;
-                        border: 0 !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario span.ui-outputpanel,
-                    html body.tcemg-cv-iframe-doc #formulario .campoFormulario > span:not(.ui-outputlabel-rfi):not(.labelCampo) {
-                        display: block !important;
-                        width: 100% !important;
-                        max-width: 100% !important;
                     }
                     /* Subtítulos de grupo (quando existentes dentro do formulário) */
                     html body.tcemg-cv-iframe-doc #formulario .ui-panel-titlebar {
@@ -18767,63 +18877,33 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                         background: ${t.brand} !important;
                         color: ${t.btnText} !important;
                     }
-                    /* Tabelas auxiliares puras de radio/checkbox */
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table.ui-selectoneradio,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table.ui-selectmanycheckbox,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(input[type="radio"], input[type="checkbox"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) {
-                        display: table !important;
-                        width: auto !important;
-                        border-collapse: collapse !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.ui-selectoneradio, .ui-selectmanycheckbox) > tbody,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(input[type="radio"], input[type="checkbox"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) > tbody {
-                        display: table-row-group !important;
-                        width: auto !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.ui-selectoneradio, .ui-selectmanycheckbox) > tbody > tr,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(input[type="radio"], input[type="checkbox"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) > tbody > tr {
-                        display: table-row !important;
-                        width: auto !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.ui-selectoneradio, .ui-selectmanycheckbox) td,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(input[type="radio"], input[type="checkbox"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) td {
-                        display: table-cell !important;
-                        width: auto !important;
-                        vertical-align: middle !important;
-                        padding: 2px 12px 2px 0 !important;
-                        background: transparent !important;
-                        border: 0 !important;
-                    }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.ui-selectoneradio, .ui-selectmanycheckbox) td label,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(input[type="radio"], input[type="checkbox"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) td label {
-                        display: inline-block !important;
-                        margin: 0 0 0 6px !important;
-                        font-weight: 500 !important;
-                    }
                     /* Rodapé de botões (Salvar / Voltar) alinhado à direita com divisor superior */
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo .botoes_acao,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo .panelBotoes,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo .divBotoes {
+                    html body.tcemg-cv-iframe-doc #formulario .botoes_acao,
+                    html body.tcemg-cv-iframe-doc #formulario .panelBotoes,
+                    html body.tcemg-cv-iframe-doc #formulario .divBotoes,
+                    html body.tcemg-cv-iframe-doc #formulario .tc-cv-form-actions {
                         display: flex !important;
                         justify-content: flex-end !important;
                         align-items: center !important;
+                        gap: 10px !important;
                         margin: 22px 0 0 0 !important;
                         padding: 16px 0 0 0 !important;
                         border-top: 1px solid ${t.border} !important;
                         width: 100% !important;
                         background: transparent !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo .botoes_acao > .ui-panel-content,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo .panelBotoes > .ui-panel-content {
+                    html body.tcemg-cv-iframe-doc #formulario .botoes_acao > .ui-panel-content,
+                    html body.tcemg-cv-iframe-doc #formulario .panelBotoes > .ui-panel-content,
+                    html body.tcemg-cv-iframe-doc #formulario .tc-cv-form-actions > .ui-panel-content {
                         display: flex !important;
                         justify-content: flex-end !important;
                         align-items: center !important;
                         gap: 10px !important;
                         width: 100% !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table.box_botoes,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table.botoes_direita,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(.salvar_tela_insercao, .voltar_tela_insercao, button[id*="Salvar"], button[id*="salvar"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) {
+                    html body.tcemg-cv-iframe-doc #formulario table.box_botoes,
+                    html body.tcemg-cv-iframe-doc #formulario table.botoes_direita,
+                    html body.tcemg-cv-iframe-doc #formulario table.tc-cv-btn-table {
                         display: table !important;
                         width: auto !important;
                         margin: 0 0 0 auto !important;
@@ -18831,18 +18911,15 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                         border-collapse: separate !important;
                         border-spacing: 8px 0 !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.box_botoes, .botoes_direita) > tbody,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(.salvar_tela_insercao, .voltar_tela_insercao, button[id*="Salvar"], button[id*="salvar"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) > tbody {
+                    html body.tcemg-cv-iframe-doc #formulario table:is(.box_botoes, .botoes_direita, .tc-cv-btn-table) > tbody {
                         display: table-row-group !important;
                         width: auto !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.box_botoes, .botoes_direita) > tbody > tr,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(.salvar_tela_insercao, .voltar_tela_insercao, button[id*="Salvar"], button[id*="salvar"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) > tbody > tr {
+                    html body.tcemg-cv-iframe-doc #formulario table:is(.box_botoes, .botoes_direita, .tc-cv-btn-table) > tbody > tr {
                         display: table-row !important;
                         width: auto !important;
                     }
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:is(.box_botoes, .botoes_direita) > tbody > tr > td,
-                    html body.tcemg-cv-iframe-doc #formulario #formulario\\:divConteudo table:has(.salvar_tela_insercao, .voltar_tela_insercao, button[id*="Salvar"], button[id*="salvar"]):not(:has(input[type="text"], textarea, select, .ui-autocomplete, .ui-selectonemenu)) > tbody > tr > td {
+                    html body.tcemg-cv-iframe-doc #formulario table:is(.box_botoes, .botoes_direita, .tc-cv-btn-table) > tbody > tr > td {
                         display: table-cell !important;
                         width: auto !important;
                         padding: 0 !important;
@@ -18937,25 +19014,212 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                         border: 1px solid rgba(21, 128, 61, 0.32) !important;
                         color: ${t.modoEscuro ? '#86EFAC' : '#166534'} !important;
                     }
+                    /* Diálogos e Confirmações PrimeFaces (.ui-dialog / .ui-confirm-dialog) centralizados e estilizados acima do backdrop */
+                    html body.tcemg-cv-iframe-doc .ui-widget-overlay {
+                        position: fixed !important;
+                        inset: 0 !important;
+                        width: 100% !important;
+                        height: 100% !important;
+                        background: rgba(15, 23, 42, 0.48) !important;
+                        background-color: rgba(15, 23, 42, 0.48) !important;
+                        background-image: none !important;
+                        opacity: 1 !important;
+                        filter: none !important;
+                        backdrop-filter: blur(2px) !important;
+                        -webkit-backdrop-filter: blur(2px) !important;
+                        z-index: 20000 !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog,
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-confirm-dialog {
+                        position: fixed !important;
+                        top: 50% !important;
+                        left: 50% !important;
+                        right: auto !important;
+                        bottom: auto !important;
+                        transform: translate(-50%, -50%) !important;
+                        z-index: 20050 !important;
+                        width: min(410px, calc(100vw - 40px)) !important;
+                        max-width: calc(100vw - 40px) !important;
+                        min-width: 0 !important;
+                        height: auto !important;
+                        max-height: calc(100vh - 40px) !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: ${t.surface} !important;
+                        background-color: ${t.surface} !important;
+                        background-image: none !important;
+                        color: ${t.text} !important;
+                        border: 1px solid ${t.borderStrong} !important;
+                        border-top: 3.5px solid ${t.brand} !important;
+                        border-radius: 14px !important;
+                        box-shadow: 0 22px 54px rgba(15, 23, 42, 0.34) !important;
+                        overflow: hidden !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog .ui-dialog-titlebar,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog .ui-dialog-titlebar {
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        gap: 10px !important;
+                        padding: 15px 18px !important;
+                        background: ${t.surfaceAlt} !important;
+                        background-color: ${t.surfaceAlt} !important;
+                        background-image: none !important;
+                        border: 0 !important;
+                        border-bottom: 1px solid ${t.border} !important;
+                        border-radius: 0 !important;
+                        color: ${t.text} !important;
+                        height: auto !important;
+                        min-height: 0 !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog .ui-dialog-titlebar .ui-dialog-title,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog .ui-dialog-titlebar .ui-dialog-title {
+                        color: ${t.text} !important;
+                        font-family: 'Montserrat', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
+                        font-size: 14px !important;
+                        font-weight: 700 !important;
+                        line-height: 1.35 !important;
+                        float: none !important;
+                        margin: 0 !important;
+                        text-align: center !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog .ui-dialog-titlebar .ui-dialog-titlebar-close {
+                        position: static !important;
+                        float: none !important;
+                        margin: 0 0 0 auto !important;
+                        width: 26px !important;
+                        height: 26px !important;
+                        border-radius: 7px !important;
+                        background: transparent !important;
+                        border: 1px solid transparent !important;
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog .ui-dialog-content,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog .ui-dialog-content {
+                        background: ${t.surface} !important;
+                        background-color: ${t.surface} !important;
+                        background-image: none !important;
+                        color: ${t.textSecondary} !important;
+                        padding: 18px 20px !important;
+                        font-size: 13px !important;
+                        line-height: 1.5 !important;
+                        text-align: center !important;
+                        height: auto !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog .ui-dialog-content:has(.ui-confirm-dialog-message:empty):not(:has(button)) {
+                        display: none !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog .ui-dialog-buttonpane,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog .ui-dialog-buttonpane {
+                        background: ${t.surfaceAlt} !important;
+                        background-color: ${t.surfaceAlt} !important;
+                        background-image: none !important;
+                        border: 0 !important;
+                        border-top: 1px solid ${t.border} !important;
+                        margin: 0 !important;
+                        padding: 12px 18px !important;
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        gap: 10px !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog button.ui-button:not(.ui-button-icon-only),
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only),
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only),
+                    html body.tcemg-cv-iframe-doc #formulario .ui-confirm-dialog button.ui-button:not(.ui-button-icon-only) {
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        min-width: 88px !important;
+                        min-height: 36px !important;
+                        height: 36px !important;
+                        padding: 0 18px !important;
+                        margin: 0 4px !important;
+                        border-radius: 9px !important;
+                        font-family: 'Montserrat', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
+                        font-size: 13px !important;
+                        font-weight: 600 !important;
+                        background: ${t.brand} !important;
+                        background-color: ${t.brand} !important;
+                        background-image: none !important;
+                        border: 1px solid ${t.brand} !important;
+                        color: ${t.btnText} !important;
+                        text-shadow: none !important;
+                        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+                        cursor: pointer !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog button.ui-button:not(.ui-button-icon-only):hover,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):hover {
+                        background: ${t.brandDark} !important;
+                        background-color: ${t.brandDark} !important;
+                        border-color: ${t.brandDark} !important;
+                        color: ${t.btnText} !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog button.ui-button:not(.ui-button-icon-only) .ui-button-text,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only) .ui-button-text {
+                        padding: 0 !important;
+                        color: inherit !important;
+                        background: transparent !important;
+                        text-shadow: none !important;
+                    }
+                    /* Botão secundário (Não / Cancelar) nos diálogos de confirmação */
+                    html body.tcemg-cv-iframe-doc .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type),
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog button.ui-confirmdialog-no,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-confirm-dialog button.ui-confirmdialog-no {
+                        background: ${t.surface} !important;
+                        background-color: ${t.surface} !important;
+                        border: 1px solid ${t.borderStrong} !important;
+                        color: ${t.text} !important;
+                    }
+                    html body.tcemg-cv-iframe-doc .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type):hover,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-dialog button.ui-button:not(.ui-button-icon-only):not(:first-of-type):hover,
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog button.ui-confirmdialog-no:hover,
+                    html body.tcemg-cv-iframe-doc #formulario .ui-confirm-dialog button.ui-confirmdialog-no:hover {
+                        background: ${t.surfaceAlt} !important;
+                        background-color: ${t.surfaceAlt} !important;
+                        border-color: ${t.brandBorder} !important;
+                        color: ${t.brandText} !important;
+                    }
                 `;
 
                 CurriculumVitae._vincularBotaoVoltarIframe(doc);
+                CurriculumVitae._ajustarLayoutCamposIframe(doc);
+                CurriculumVitae._ajustarDialogosIframe(doc);
 
-                // Reaplica vinculação e ordem do <style> após updates AJAX internos do PrimeFaces (ex.: campos dependentes/validação)
+                // Reaplica layout, diálogos de confirmação e ordem do <style> após updates AJAX e abertura de confirmDialog
                 if (doc.documentElement.dataset.tcCvObs !== '1') {
                     doc.documentElement.dataset.tcCvObs = '1';
+                    let reaplicando = false;
                     const obs = new MutationObserver(() => {
-                        if (!doc.body) return;
-                        if (!doc.body.classList.contains('tcemg-cv-iframe-doc')) {
-                            doc.body.classList.add('tcemg-cv-iframe-doc');
+                        if (reaplicando || !doc.body) return;
+                        reaplicando = true;
+                        try {
+                            if (!doc.body.classList.contains('tcemg-cv-iframe-doc')) {
+                                doc.body.classList.add('tcemg-cv-iframe-doc');
+                            }
+                            const styleEl = doc.getElementById('tcemg-cv-iframe-style');
+                            if (styleEl && doc.head && doc.head.lastElementChild !== styleEl) {
+                                doc.head.appendChild(styleEl);
+                            }
+                            CurriculumVitae._vincularBotaoVoltarIframe(doc);
+                            CurriculumVitae._ajustarLayoutCamposIframe(doc);
+                            CurriculumVitae._ajustarDialogosIframe(doc);
+                        } finally {
+                            reaplicando = false;
                         }
-                        const styleEl = doc.getElementById('tcemg-cv-iframe-style');
-                        if (styleEl && doc.head && doc.head.lastElementChild !== styleEl) {
-                            doc.head.appendChild(styleEl);
-                        }
-                        CurriculumVitae._vincularBotaoVoltarIframe(doc);
                     });
-                    obs.observe(doc.body, { childList: true, subtree: true });
+                    obs.observe(doc.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['style', 'class']
+                    });
                 }
             } catch (_) {
                 // Ignora indisponibilidade transitória durante navegação do iframe
@@ -19109,7 +19373,7 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                 // Formulário salvo com sucesso e SIGESP retornou à listagem!
                 const secaoKey = CurriculumVitae.modal.secaoKey;
                 const secao = CurriculumVitae.obterSecao(secaoKey);
-                CurriculumVitae.fecharModal();
+                CurriculumVitae.fecharModal({ ignorarRecargaAjax: true });
                 Notifier.exibirToast(
                     'Currículo atualizado',
                     `${secao?.titulo || 'Seção'} salva com sucesso no SIGESP.`,
@@ -19308,8 +19572,12 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
             }
         },
 
-        fecharModal() {
+        fecharModal({ ignorarRecargaAjax = false } = {}) {
             CurriculumVitae._limparTimeoutModal();
+            const secaoSalvaAjax =
+                !ignorarRecargaAjax && CurriculumVitae.modal.salvouViaAjax
+                    ? CurriculumVitae.modal.secaoKey
+                    : null;
             const modal = document.getElementById(CV_MODAL_ID);
             const iframe = document.getElementById('tcemg-cv-iframe');
             modal?.classList.remove('is-open');
@@ -19322,8 +19590,12 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                 item: null,
                 seq: CurriculumVitae._modalSeq,
                 tentouCliqueInterno: false,
+                salvouViaAjax: false,
                 timeoutId: null
             };
+            if (secaoSalvaAjax) {
+                CurriculumVitae.carregarSecao(secaoSalvaAjax);
+            }
         },
 
         abrirConfirmacaoExclusao(secaoKey, item) {

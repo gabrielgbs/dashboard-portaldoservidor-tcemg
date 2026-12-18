@@ -521,7 +521,7 @@ const checks = [
     /@noframes\b/.test(code) &&
     previewCurriculum.includes('data-tcemg-mode="curriculum"')
   ],
-  ['Curriculum Vitae hardening: original menu Masonry/absolute reset on 1st click, sandboxed iframe (no top-navigation), fetch /gerarHash/ resolver & high-specificity form styling',
+  ['Curriculum Vitae hardening: original menu Masonry/absolute reset on 1st click, sandboxed iframe (no top-navigation), fetch /gerarHash/ resolver, confirmDialog rescue & DOM field expansion',
     code.includes('_normalizarLayoutMenuOriginal(') &&
     code.includes('[style*="position: absolute"]') &&
     code.includes('sandbox="allow-forms allow-scripts allow-same-origin allow-modals"') &&
@@ -529,7 +529,9 @@ const checks = [
     code.includes('resolverFormularioCurriculum(') &&
     code.includes('_resolverRedirectParaIframe(') &&
     code.includes('tcemg-cv-iframe-doc') &&
-    code.includes('html body.tcemg-cv-iframe-doc .page-content > table')
+    code.includes('html body.tcemg-cv-iframe-doc .page-content > table') &&
+    code.includes('_ajustarLayoutCamposIframe(') &&
+    code.includes('_ajustarDialogosIframe(')
   ],
   ['Privacy guard: mocks use only fictional placeholder data (no leaked CPFs, corporate emails or session hash tokens)', (() => {
     const mocks = [home, sub, loginMock, ponto, banco, bancoXml, contra, preview, previewSub, previewLogin, previewFreqAnual, previewCurriculum];
