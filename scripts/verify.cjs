@@ -521,14 +521,14 @@ const checks = [
     /@noframes\b/.test(code) &&
     previewCurriculum.includes('data-tcemg-mode="curriculum"')
   ],
-  ['Curriculum Vitae hardening: original menu Masonry/absolute reset on 1st click, sandboxed iframe (no top-navigation), fetch /gerarHash/ resolver, confirmDialog rescue & DOM field expansion',
+  ['Curriculum Vitae hardening: original menu Masonry/absolute reset on 1st click, clean same-origin iframe (no sandbox warning), fetch /gerarHash/ resolver, confirmDialog support & DOM field expansion',
     code.includes('_normalizarLayoutMenuOriginal(') &&
     code.includes('[style*="position: absolute"]') &&
-    code.includes('sandbox="allow-forms allow-scripts allow-same-origin allow-modals"') &&
-    !code.includes('allow-top-navigation') &&
+    !code.includes('allow-same-origin') &&
     code.includes('resolverFormularioCurriculum(') &&
     code.includes('_resolverRedirectParaIframe(') &&
     code.includes('tcemg-cv-iframe-doc') &&
+    code.includes('tcemg-cv-has-open-dialog') &&
     code.includes('html body.tcemg-cv-iframe-doc .page-content > table') &&
     code.includes('_ajustarLayoutCamposIframe(') &&
     code.includes('_ajustarDialogosIframe(')

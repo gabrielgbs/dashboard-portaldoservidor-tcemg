@@ -18414,33 +18414,31 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
 
         _ajustarDialogosIframe(doc) {
             if (!doc || !doc.body) return;
-            const form = doc.getElementById('formulario') || doc.querySelector('form');
             const win = doc.defaultView;
             let temDialogAberto = false;
 
-            // Resgata diálogos/confirmações PrimeFaces presos em ancestrais ocultos (#formulario:divCabecalho, .page-footer etc.)
-            doc.querySelectorAll('.ui-dialog, .ui-confirm-dialog').forEach((dlg) => {
-                let presoEmOculto = false;
-                let anc = dlg.parentElement;
+            const temAncestralOculto = (el) => {
+                let anc = el.parentElement;
                 while (anc && anc !== doc.body && anc !== doc.documentElement) {
+                    const csAnc = win ? win.getComputedStyle(anc) : null;
                     if (
-                        anc.id === 'formulario:divCabecalho' ||
-                        anc.classList.contains('page-footer') ||
-                        anc.classList.contains('divPrincipalFicha')
+                        anc.style.display === 'none' ||
+                        anc.style.visibility === 'hidden' ||
+                        (csAnc && (csAnc.display === 'none' || csAnc.visibility === 'hidden'))
                     ) {
-                        presoEmOculto = true;
-                        break;
+                        return true;
                     }
                     anc = anc.parentElement;
                 }
-                if (presoEmOculto) {
-                    const destino = form && dlg.closest('form') ? form : doc.body;
-                    destino.appendChild(dlg);
-                }
+                return false;
+            };
 
-                // PrimeFaces 4.0 oculta diálogos fechados (ex.: statusDialog "Carregando...") via .ui-overlay-hidden / visibility:hidden
+            doc.querySelectorAll('.ui-dialog, .ui-confirm-dialog').forEach((dlg) => {
+                // Respeita diálogos fechados pelo PrimeFaces (.ui-overlay-hidden, display:none, visibility:hidden)
+                // e diálogos dentro de <p:ajaxStatus> (<div id="..._start" style="display:none">)
                 const cs = win ? win.getComputedStyle(dlg) : null;
                 const fechado =
+                    temAncestralOculto(dlg) ||
                     dlg.classList.contains('ui-overlay-hidden') ||
                     dlg.classList.contains('ui-helper-hidden') ||
                     dlg.getAttribute('aria-hidden') === 'true' ||
@@ -19259,7 +19257,6 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                                 id="tcemg-cv-iframe"
                                 name="tcemg-cv-iframe"
                                 title="Formulário Curriculum Vitae"
-                                sandbox="allow-forms allow-scripts allow-same-origin allow-modals"
                             ></iframe>
                         </div>
                     </div>
