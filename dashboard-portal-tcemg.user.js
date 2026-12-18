@@ -18416,18 +18416,17 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
             if (!doc || !doc.body) return;
             const form = doc.getElementById('formulario') || doc.querySelector('form');
             const win = doc.defaultView;
+            let temDialogAberto = false;
 
             // Resgata diálogos/confirmações PrimeFaces presos em ancestrais ocultos (#formulario:divCabecalho, .page-footer etc.)
             doc.querySelectorAll('.ui-dialog, .ui-confirm-dialog').forEach((dlg) => {
                 let presoEmOculto = false;
                 let anc = dlg.parentElement;
                 while (anc && anc !== doc.body && anc !== doc.documentElement) {
-                    const cs = win ? win.getComputedStyle(anc) : null;
                     if (
                         anc.id === 'formulario:divCabecalho' ||
                         anc.classList.contains('page-footer') ||
-                        anc.classList.contains('divPrincipalFicha') ||
-                        (cs && cs.display === 'none')
+                        anc.classList.contains('divPrincipalFicha')
                     ) {
                         presoEmOculto = true;
                         break;
@@ -18439,13 +18438,18 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     destino.appendChild(dlg);
                 }
 
-                // Se o diálogo estiver aberto, garante centralização e z-index acima do .ui-widget-overlay
-                const visivel =
-                    dlg.style.display !== 'none' &&
-                    !dlg.classList.contains('ui-helper-hidden') &&
-                    dlg.getAttribute('aria-hidden') !== 'true' &&
-                    (!win || win.getComputedStyle(dlg).display !== 'none');
-                if (visivel) {
+                // PrimeFaces 4.0 oculta diálogos fechados (ex.: statusDialog "Carregando...") via .ui-overlay-hidden / visibility:hidden
+                const cs = win ? win.getComputedStyle(dlg) : null;
+                const fechado =
+                    dlg.classList.contains('ui-overlay-hidden') ||
+                    dlg.classList.contains('ui-helper-hidden') ||
+                    dlg.getAttribute('aria-hidden') === 'true' ||
+                    dlg.style.display === 'none' ||
+                    dlg.style.visibility === 'hidden' ||
+                    (cs && (cs.display === 'none' || cs.visibility === 'hidden'));
+
+                if (!fechado) {
+                    temDialogAberto = true;
                     dlg.style.setProperty('position', 'fixed', 'important');
                     dlg.style.setProperty('top', '50%', 'important');
                     dlg.style.setProperty('left', '50%', 'important');
@@ -18453,10 +18457,10 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                     dlg.style.setProperty('bottom', 'auto', 'important');
                     dlg.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
                     dlg.style.setProperty('z-index', '20050', 'important');
-                    dlg.style.setProperty('visibility', 'visible', 'important');
-                    dlg.style.setProperty('opacity', '1', 'important');
                 }
             });
+
+            doc.body.classList.toggle('tcemg-cv-has-open-dialog', temDialogAberto);
 
             // Detecta salvamento AJAX com mensagem de sucesso caso alguma subtela não redirecione de volta à listagem
             const msgInfo = doc.querySelector('.ui-messages-info');
@@ -19015,7 +19019,12 @@ body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-pa
                         color: ${t.modoEscuro ? '#86EFAC' : '#166534'} !important;
                     }
                     /* Diálogos e Confirmações PrimeFaces (.ui-dialog / .ui-confirm-dialog) centralizados e estilizados acima do backdrop */
-                    html body.tcemg-cv-iframe-doc .ui-widget-overlay {
+                    html body.tcemg-cv-iframe-doc .ui-dialog.ui-overlay-hidden,
+                    html body.tcemg-cv-iframe-doc .ui-confirm-dialog.ui-overlay-hidden {
+                        visibility: hidden !important;
+                        pointer-events: none !important;
+                    }
+                    html body.tcemg-cv-iframe-doc.tcemg-cv-has-open-dialog .ui-widget-overlay:not(.ui-helper-hidden):not([style*="display: none"]):not([style*="display:none"]) {
                         position: fixed !important;
                         inset: 0 !important;
                         width: 100% !important;
