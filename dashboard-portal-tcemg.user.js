@@ -16670,9 +16670,35 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     display: none !important;
 }
 
+/* Quando o usuário abre "Ver menu original", limpa floats do Bootstrap/Metronic e impede sobreposição */
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) {
+    display: flow-root !important;
+    clear: both !important;
+    float: none !important;
+    width: 100% !important;
+    max-width: 1260px !important;
+    margin: 0 auto 16px auto !important;
+    padding: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+}
+
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) > *,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [class*="col-"],
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-panel {
+    float: none !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
 #${CV_ROOT_ID} {
     font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     color: var(--tc-text, #111827);
+    clear: both !important;
+    position: relative;
     width: 100%;
     max-width: 1260px;
     margin: 0 auto 28px auto;
@@ -16719,7 +16745,7 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     align-items: center;
     gap: 16px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 320px;
 }
 
 #${CV_ROOT_ID} .tc-cv-avatar {
@@ -16810,7 +16836,7 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    flex-shrink: 0;
+    flex-shrink: 1;
 }
 
 /* Botões padrão */
@@ -17481,9 +17507,57 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     }
 }
 
+@media (max-width: 780px) {
+    #${CV_ROOT_ID} .tc-cv-hero-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+    #${CV_ROOT_ID} .tc-cv-hero-left {
+        flex: 0 1 auto;
+        width: 100%;
+    }
+    #${CV_ROOT_ID} .tc-cv-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
 @media (max-width: 680px) {
     #${CV_ROOT_ID} .tc-cv-hero {
         padding: 16px;
+    }
+    #${CV_ROOT_ID} .tc-cv-hero-left {
+        align-items: flex-start;
+        gap: 12px;
+    }
+    #${CV_ROOT_ID} .tc-cv-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 18px;
+    }
+    #${CV_ROOT_ID} .tc-cv-name {
+        font-size: 18px;
+    }
+    #${CV_ROOT_ID} .tc-cv-pill {
+        border-radius: 10px !important;
+        padding: 4px 10px;
+        line-height: 1.35;
+        text-align: left;
+        max-width: 100%;
+    }
+    #${CV_ROOT_ID} .tc-cv-meta-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    #${CV_ROOT_ID} .tc-cv-anchors {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    #${CV_ROOT_ID} .tc-cv-progress {
+        width: 100%;
+        justify-content: space-between;
     }
     #${CV_ROOT_ID} .tc-cv-sec {
         padding: 14px;
@@ -17491,15 +17565,6 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     #${CV_ROOT_ID} .tc-cv-grid-2,
     #${CV_ROOT_ID} .tc-cv-grid-3 {
         grid-template-columns: 1fr;
-    }
-    #${CV_ROOT_ID} .tc-cv-anchors {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        width: 100%;
-        padding-bottom: 4px;
-    }
-    #${CV_ROOT_ID} .tc-cv-anchor {
-        flex-shrink: 0;
     }
     #${CV_MODAL_ID} {
         padding: 10px;
