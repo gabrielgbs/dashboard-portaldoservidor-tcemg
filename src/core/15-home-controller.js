@@ -712,10 +712,14 @@
         const cs = window.getComputedStyle(document.documentElement);
         const token = (nome, fb) => (cs.getPropertyValue(nome) || '').trim() || fb;
         return {
+            modoEscuro,
             bg: token('--tc-canvas', modoEscuro ? '#0D1117' : '#F4F6F9'),
             surface: token('--tc-surface', modoEscuro ? '#161B22' : '#FFFFFF'),
+            surfaceAlt: token('--tc-surface-alt', modoEscuro ? '#1C232D' : '#F8FAFC'),
             border: token('--tc-border', modoEscuro ? 'rgba(240,246,252,0.12)' : '#E5E7EB'),
+            borderStrong: token('--tc-border-strong', modoEscuro ? 'rgba(240,246,252,0.22)' : '#D1D5DB'),
             text: token('--tc-text', modoEscuro ? '#F0F6FC' : '#111827'),
+            textSecondary: token('--tc-text-secondary', modoEscuro ? '#C9D1D9' : '#374151'),
             muted: token('--tc-text-muted', modoEscuro ? '#8B949E' : '#6B7280'),
             brand: token('--tc-brand', '#9A1E1E'),
             brandDark: token('--tc-brand-dark', '#7A1515'),

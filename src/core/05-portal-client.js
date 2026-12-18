@@ -694,23 +694,33 @@
         },
 
         _extrairBotoesOpcoesTabela(root) {
-            const res = { inserir: '', editar: '', detalhar: '', excluir: '' };
+            const res = { inserir: '', editar: '', detalhar: '', excluir: '', meta: {} };
             if (!root) return res;
             const painel = root.querySelector('#formulario\\:panelOpcoes') || root;
-            const botoes = Array.from(painel.querySelectorAll('button, input[type="submit"]'));
+            const botoes = Array.from(painel.querySelectorAll('button, input[type="submit"], a.ui-commandlink'));
+            const registrar = (chave, b, name) => {
+                if (res[chave]) return;
+                res[chave] = name;
+                const onclick = b.getAttribute('onclick') || '';
+                res.meta[chave] = {
+                    name,
+                    isAjax: /PrimeFaces\.ab\s*\(/i.test(onclick),
+                    onclick
+                };
+            };
             botoes.forEach((b) => {
                 const name = b.getAttribute('name') || b.id || '';
                 if (!name) return;
                 const cls = String(b.className || '').toLowerCase();
                 const txt = PortalClient._normalizarTexto(b.textContent || b.value || '');
-                if (!res.inserir && (cls.includes('btn_inserir') || txt === 'inserir' || txt === 'novo')) {
-                    res.inserir = name;
-                } else if (!res.editar && (cls.includes('btn_editar') || txt === 'editar' || txt === 'alterar')) {
-                    res.editar = name;
-                } else if (!res.detalhar && (cls.includes('btn_detalhar') || txt === 'detalhar' || txt === 'visualizar')) {
-                    res.detalhar = name;
-                } else if (!res.excluir && (cls.includes('btn_excluir') || txt === 'excluir' || txt === 'remover')) {
-                    res.excluir = name;
+                if (cls.includes('btn_inserir') || txt === 'inserir' || txt === 'novo') {
+                    registrar('inserir', b, name);
+                } else if (cls.includes('btn_editar') || txt === 'editar' || txt === 'alterar') {
+                    registrar('editar', b, name);
+                } else if (cls.includes('btn_detalhar') || txt === 'detalhar' || txt === 'visualizar') {
+                    registrar('detalhar', b, name);
+                } else if (cls.includes('btn_excluir') || txt === 'excluir' || txt === 'remover') {
+                    registrar('excluir', b, name);
                 }
             });
             return res;
@@ -927,7 +937,10 @@
             }
             camposAtuais['formulario:tabelaResultado_selection'] = String(targetRowKey);
 
-            let botoes = { ...ctx.botoes };
+            let botoes = {
+                ...ctx.botoes,
+                meta: { ...(ctx.botoes?.meta || {}) }
+            };
             const painelMatch = xmlSel.match(
                 /<update[^>]*id="formulario:panelOpcoes"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
             );
@@ -938,11 +951,162 @@
                     inserir: atualizados.inserir || botoes.inserir,
                     editar: atualizados.editar || botoes.editar,
                     detalhar: atualizados.detalhar || botoes.detalhar,
-                    excluir: atualizados.excluir || botoes.excluir
+                    excluir: atualizados.excluir || botoes.excluir,
+                    meta: {
+                        ...botoes.meta,
+                        ...(atualizados.meta || {})
+                    }
                 };
             }
 
             return { campos: camposAtuais, botoes };
+        },
+
+        _extrairUrlRedirectStub(html, currentUrl) {
+            const curHtml = String(html || '');
+            const curUrl = currentUrl || window.location.href;
+            const ehStub =
+                /\/gerarHash\//i.test(curUrl) ||
+                (curHtml.length < 2500 &&
+                    /valorHashPagina|http-equiv=["']?refresh|location(?:\.href|\.replace)?\s*[=(]/i.test(
+                        curHtml
+                    ));
+            if (!ehStub) return null;
+
+            let nextUrl = null;
+            const metaMatch = curHtml.match(
+                /content\s*=\s*["'][^"']*url\s*=\s*['"]?([^"'\s>]+)['"]?["']/i
+            );
+            if (metaMatch && metaMatch[1]) nextUrl = metaMatch[1];
+
+            if (!nextUrl) {
+                const jsMatch = curHtml.match(
+                    /(?:window\.|document\.|top\.|parent\.)?location(?:\.href|\.replace)?\s*(?:=|\()\s*['"]([^'"]+)['"]/i
+                );
+                if (jsMatch && jsMatch[1]) nextUrl = jsMatch[1];
+            }
+
+            if (!nextUrl) {
+                const hashMatch = curHtml.match(/['"]([^'"]+\.jsf\?[^'"]+)['"]/i);
+                if (hashMatch && hashMatch[1]) nextUrl = hashMatch[1];
+            }
+
+            if (!nextUrl && /<form\b/i.test(curHtml)) {
+                const stubDoc = Utils.parseHtml(curHtml);
+                const stubForm = stubDoc.querySelector('form');
+                const action = stubForm?.getAttribute('action') || '';
+                if (action && (stubForm.getAttribute('method') || 'GET').toUpperCase() === 'GET') {
+                    const u = new URL(action, curUrl);
+                    stubForm.querySelectorAll('input[name]').forEach((inp) => {
+                        u.searchParams.set(inp.getAttribute('name'), inp.getAttribute('value') ?? inp.value ?? '');
+                    });
+                    nextUrl = u.toString();
+                }
+            }
+
+            if (!nextUrl) return null;
+            return new URL(nextUrl.replace(/&amp;/g, '&'), curUrl).toString();
+        },
+
+        async _resolverRedirectParaIframe(html, currentUrl, maxHops = 3) {
+            let curHtml = html;
+            let curUrl = currentUrl || window.location.href;
+            for (let hop = 0; hop < maxHops; hop++) {
+                const nextUrl = PortalClient._extrairUrlRedirectStub(curHtml, curUrl);
+                if (!nextUrl) break;
+                if (/login/i.test(nextUrl)) {
+                    throw new Error('Sessão expirada. Faça login novamente.');
+                }
+                if (!/\/gerarHash\//i.test(nextUrl)) {
+                    // Para antes de consumir a página final: o iframe fará o GET único da tela manterCurriculum*.jsf com o token de hash
+                    return { tipo: 'url', url: nextUrl };
+                }
+                const resp = await fetch(nextUrl, { method: 'GET', credentials: 'same-origin' });
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status} ao resolver redirecionamento do formulário.`);
+                }
+                curHtml = await resp.text();
+                curUrl = resp.url || nextUrl;
+                if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(curHtml)) {
+                    throw new Error('Sessão expirada. Faça login novamente.');
+                }
+            }
+            return { tipo: 'html', url: curUrl, html: curHtml };
+        },
+
+        async resolverFormularioCurriculum(ctx, camposSubmit, btnName, btnMeta = null) {
+            const tentarAjax = async () => {
+                const xml = await PortalClient.postJsfAjax(ctx.action, {
+                    ...camposSubmit,
+                    'javax.faces.partial.ajax': 'true',
+                    'javax.faces.source': btnName,
+                    'javax.faces.partial.execute': '@all',
+                    'javax.faces.partial.render': '@all',
+                    [btnName]: btnName
+                });
+                if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xml) || /<redirect\s+url="[^"]*login/i.test(xml)) {
+                    throw new Error('Sessão expirada. Faça login novamente.');
+                }
+                const redMatch = xml.match(/<redirect\s+url="([^"]+)"/i);
+                if (redMatch && redMatch[1]) {
+                    const redUrl = new URL(redMatch[1].replace(/&amp;/g, '&'), ctx.action).toString();
+                    if (/\/gerarHash\//i.test(redUrl)) {
+                        const r = await fetch(redUrl, { method: 'GET', credentials: 'same-origin' });
+                        if (!r.ok) throw new Error(`HTTP ${r.status} ao abrir formulário.`);
+                        const h = await r.text();
+                        return PortalClient._resolverRedirectParaIframe(h, r.url || redUrl);
+                    }
+                    return { tipo: 'url', url: redUrl };
+                }
+                return null;
+            };
+
+            const tentarPostClassico = async () => {
+                const res = await PortalClient._postForm(
+                    ctx.action,
+                    { ...camposSubmit, [btnName]: '' },
+                    ctx.enctype,
+                    false
+                );
+                const resolvido = await PortalClient._resolverRedirectParaIframe(res.html, res.url);
+                if (resolvido.tipo === 'url') {
+                    return resolvido;
+                }
+                if (/manterCurriculum/i.test(resolvido.url)) {
+                    return { tipo: 'url', url: resolvido.url };
+                }
+                if (/salvar_tela_insercao|btn_salvar/i.test(resolvido.html || '')) {
+                    return { tipo: 'forward', url: resolvido.url };
+                }
+                return null;
+            };
+
+            const executarSeguro = async (fn) => {
+                try {
+                    return await fn();
+                } catch (err) {
+                    if (/sess[ãa]o expirada/i.test(err?.message || '')) throw err;
+                    return null;
+                }
+            };
+
+            if (btnMeta?.isAjax) {
+                const rAjax = await executarSeguro(tentarAjax);
+                if (rAjax && (rAjax.tipo === 'forward' || !/pesquisarCurriculum/i.test(rAjax.url || ''))) {
+                    return rAjax;
+                }
+                const rPost = await executarSeguro(tentarPostClassico);
+                if (rPost) return rPost;
+                return rAjax || { tipo: 'forward' };
+            }
+
+            const rPost = await executarSeguro(tentarPostClassico);
+            if (rPost && (rPost.tipo === 'forward' || !/pesquisarCurriculum/i.test(rPost.url || ''))) {
+                return rPost;
+            }
+            const rAjax = await executarSeguro(tentarAjax);
+            if (rAjax) return rAjax;
+            return rPost || { tipo: 'forward' };
         },
 
         async excluirRegistroCurriculum(rotulosSubmenu, targetRowKey) {

@@ -11,28 +11,69 @@ body.tcemg-cv-active .tcemg-cv-orig-hidden {
     display: none !important;
 }
 
-/* Quando o usuário abre "Ver menu original", limpa floats do Bootstrap/Metronic e impede sobreposição */
+/* Quando o usuário abre "Ver menu original", neutraliza Masonry (position:absolute + height:0px) e floats do Bootstrap/Metronic desde o 1º clique */
 body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) {
     display: flow-root !important;
     clear: both !important;
     float: none !important;
     width: 100% !important;
     max-width: 1260px !important;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 auto 16px auto !important;
     padding: 0 !important;
     position: relative !important;
     z-index: 1 !important;
 }
 
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .grid,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .divPrincipalSemMargem,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .divPrincipal {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    gap: 14px !important;
+    float: none !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
 body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) > *,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .grid > *,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .grid-item,
 body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [class*="col-"],
-body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-panel {
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-panel,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [style*="position: absolute"],
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [style*="position:absolute"],
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [style*="height: 0"],
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) [style*="height:0"] {
     float: none !important;
     position: static !important;
-    width: 100% !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    height: auto !important;
     max-width: 100% !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
+}
+
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .grid > *,
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .grid-item {
+    width: auto !important;
+    min-width: 260px !important;
+    margin: 0 !important;
+}
+
+body.tcemg-cv-active #formulario\\:divConteudo:not(.tcemg-cv-orig-hidden) .ui-panel {
+    margin-bottom: 0 !important;
 }
 
 #${CV_ROOT_ID} {
