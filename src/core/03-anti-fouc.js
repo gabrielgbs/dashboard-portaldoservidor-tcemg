@@ -9,6 +9,7 @@
         failSafeId: null,
 
         iniciar() {
+            if (window !== window.top) return;
             const root = document.documentElement;
             if (!root || document.getElementById(STYLE_EARLY_ID)) return;
 
@@ -64,6 +65,7 @@
                 STYLE_NOTIF_CENTER_ID,
                 STYLE_ORG_MODAL_ID,
                 STYLE_FREQ_ANUAL_ID,
+                STYLE_CV_ID,
                 STYLE_ID,
                 STYLE_LOGIN_ID,
                 STYLE_THEME_ID

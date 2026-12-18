@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview Curriculum Vitae · Portal do Servidor TCEMG</title>
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:400,500,600,700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      font-family: 'Montserrat', sans-serif;
+      color: #3C3C3B;
+    }
+    .mock-bar {
+      background: #111827;
+      color: #F9FAFB;
+      padding: 8px 16px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mock-bar a { color: #FCA5A5; text-decoration: none; font-weight: 600; }
+    .page-header.navbar {
+      height: 61px;
+      background: #9E2121;
+      color: #fff;
+      position: relative;
+    }
+    .page-header.navbar .page-logo {
+      float: left;
+      width: 608px !important;
+      height: 46px;
+      padding-left: 382px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='40' viewBox='0 0 440 40'%3E%3Ctext x='4' y='30' fill='%23ffffff' font-family='Segoe UI,Arial,sans-serif' font-size='28' font-weight='800' letter-spacing='-1'%3Edgp%3C/text%3E%3Ctext x='74' y='29' fill='rgba(255,255,255,0.88)' font-family='Segoe UI,Arial,sans-serif' font-size='24' font-weight='300'%3EPortal do Servidor%3C/text%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 25px 9px;
+      position: fixed;
+    }
+    .page-header.navbar .menu-toggler.responsive-toggler {
+      display: none;
+      float: right;
+      width: 24px;
+      height: 24px;
+      background: #fff;
+    }
+    .page-header.navbar .top-menu {
+      float: right;
+      width: 450px;
+      height: 61px;
+    }
+    .page-header.navbar .top-menu .navbar-nav {
+      float: right;
+      margin: 7px 20px 0 0;
+      list-style: none;
+      padding: 0;
+    }
+    .page-header.navbar .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle {
+      display: inline-block;
+      padding: 14px 6px 12px 8px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .page-header.navbar .top-menu .navbar-nav > li.dropdown-user > a.dropdown-toggle > img {
+      float: left;
+      width: 29px;
+      height: 29px;
+      border-radius: 50%;
+      margin-top: -5px;
+      margin-right: 5px;
+    }
+    @media (max-width: 991px) {
+      .page-header.navbar .menu-toggler.responsive-toggler { display: inline-block; margin: 18px 10px; }
+    }
+    .portal-shell { display: flex; min-height: calc(100vh - 96px); }
+    .portal-sidebar {
+      width: 230px;
+      background: #DADADA;
+      padding: 18px 16px;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .portal-sidebar h4 { color: #9A1E1E; font-size: 11.5px; font-weight: 700; text-transform: uppercase; margin: 14px 0 6px; }
+    .portal-sidebar a { display: block; color: #3C3C3B; text-decoration: none; padding: 6px 0; }
+    .portal-sidebar a.active { color: #9A1E1E; font-weight: 700; }
+    .page-content { flex: 1; min-width: 0; padding: 0 24px 28px; }
+    .page-bar {
+      background: #F7F7F7;
+      margin: 0 -24px 10px -24px;
+      padding: 10px 24px;
+      border-bottom: 1px solid #EAEAEA;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .page-bar a { color: #9A1E1E; text-decoration: none; }
+    .legacy-menu-box {
+      padding: 16px;
+      border: 1px solid #E5E7EB;
+      background: #FFF;
+      margin-bottom: 16px;
+    }
+    .legacy-menu-box a {
+      display: block;
+      padding: 6px 0;
+      color: #9A1E1E;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body data-tcemg-mode="curriculum">
+  <div class="mock-bar">
+    <span><strong>Prévia Local · Curriculum Vitae Unificado</strong> (Persona fictícia · zero PII real)</span>
+    <span>
+      <a href="preview.html">Home</a> ·
+      <a href="preview-subpagina.html">Subpágina Slim</a> ·
+      <a href="preview-frequencia-anual.html">Frequência Anual</a> ·
+      <a href="preview-login.html">Login</a>
+    </span>
+  </div>
+
+  <div class="page-header navbar navbar-fixed-top">
+    <div class="page-header-inner">
+      <div class="page-logo"></div>
+      <a href="javascript:;" class="menu-toggler responsive-toggler"></a>
+      <div class="top-menu">
+        <ul class="nav navbar-nav pull-right">
+          <li class="dropdown dropdown-user">
+            <a href="javascript:;" class="dropdown-toggle">
+              <img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%237A1515'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%23fff' font-family='Segoe UI' font-size='13' font-weight='700'%3EMS%3C/text%3E%3C/svg%3E">
+              <span class="username">maria.souza</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-shell">
+    <aside class="portal-sidebar">
+      <h4>Dados Cadastrais</h4>
+      <a href="#" class="active">Curriculum Vitae</a>
+      <a href="#">Documentos</a>
+      <a href="#">Ficha Cadastral</a>
+      <a href="#">Serviço Médico</a>
+      <h4>Servidor</h4>
+      <a href="preview-subpagina.html">Aposentadoria</a>
+      <a href="preview-frequencia-anual.html">Frequência</a>
+      <h4>Consulta</h4>
+      <a href="#">Pagamento</a>
+    </aside>
+
+    <main class="page-content">
+      <div class="page-bar">
+        <a href="preview.html">Meus Dados</a> &gt;
+        <a href="#">Dados Cadastrais</a> &gt;
+        <span>Curriculum Vitae</span>
+      </div>
+
+      <form id="formulario" method="post" action="paginaListarMenu.jsf">
+        <div id="formulario:divCabecalho">
+          <div class="divPrincipalFicha">
+            <fieldset class="fieldsetFicha">
+              <div class="dadosFicha">
+                <div class="fotoFicha"></div>
+                <div class="infoFicha">
+                  <span class="labelValor">MARIA CLARA FERREIRA SOUZA</span>
+                  <span class="labelCampo">Matrícula</span><span class="labelValor">40192</span>
+                  <span class="labelCampo">Cargo Efetivo Atual</span><span class="labelValor">TC-NS-14 - Analista de Controle Externo</span>
+                  <span class="labelCampo">Lotação</span><span class="labelValor">Coordenadoria de Inovação e Tecnologia</span>
+                  <span class="labelCampo">Ingresso</span><span class="labelValor">10/03/2021</span>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <div id="formulario:divConteudo">
+          <div class="legacy-menu-box">
+            <strong>Menu original do SIGESP (Curriculum Vitae)</strong>
+            <a id="formulario:CL_MN_TL_subMenu_272" href="#">Conhecimentos</a>
+            <a id="formulario:CL_MN_TL_subMenu_269" href="#">Experiência Profissional</a>
+            <a id="formulario:CL_MN_TL_subMenu_270" href="#">Grau de Instrução</a>
+            <a id="formulario:CL_MN_TL_subMenu_273" href="#">Interesses</a>
+            <a id="formulario:CL_MN_TL_subMenu_274" href="#">Trabalhos Publicados</a>
+            <a id="formulario:CL_MN_TL_subMenu_271" href="#">Treinamentos</a>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    window.__TCEMG_CV_MOCK__ = {
+      experiencia: [
+        {
+          rowKey: 'exp-1',
+          celulas: ['Analista de Controle Externo', 'Tribunal de Contas do Estado de Minas Gerais', 'Coordenadoria de Inovação e Tecnologia', '03/2021', '']
+        },
+        {
+          rowKey: 'exp-2',
+          celulas: ['Especialista em Políticas Públicas', 'Secretaria de Estado de Planejamento e Gestão', 'Diretoria de Governança de Dados', '02/2018', '02/2021']
+        }
+      ],
+      instrucao: [
+        {
+          rowKey: 'edu-1',
+          celulas: ['Mestrado', 'Pós-Graduação Stricto Sensu', 'Administração Pública', 'Mestrado Completo', '2024']
+        },
+        {
+          rowKey: 'edu-2',
+          celulas: ['Superior', 'Graduação', 'Sistemas de Informação', 'Superior Completo', '2017']
+        }
+      ],
+      treinamentos: [
+        {
+          rowKey: 'tr-1',
+          celulas: ['Auditoria Baseada em Riscos e Ciência de Dados', 'Escola de Contas e Capacitação Professor Pedro Aleixo', '40', '10/08/2025', '22/08/2025']
+        },
+        {
+          rowKey: 'tr-2',
+          celulas: ['Lei Geral de Proteção de Dados no Setor Público', 'ENAP', '30', '04/05/2025', '25/05/2025']
+        },
+        {
+          rowKey: 'tr-3',
+          celulas: ['Power BI Aplicado ao Controle Externo', 'Escola de Contas TCE-MG', '24', '12/11/2024', '20/11/2024']
+        }
+      ],
+      conhecimentos: [
+        {
+          rowKey: 'sk-1',
+          celulas: ['Power BI & SQL', 'Modelagem dimensional, DAX e painéis executivos de fiscalização', 'Avançado']
+        },
+        {
+          rowKey: 'sk-2',
+          celulas: ['Python para Análise de Dados', 'Automação de trilhas de auditoria com pandas e DuckDB', 'Intermediário']
+        },
+        {
+          rowKey: 'sk-3',
+          celulas: ['Inglês', 'Leitura técnica e redação acadêmica', 'Avançado']
+        }
+      ],
+      publicacoes: [
+        {
+          rowKey: 'pub-1',
+          celulas: ['Indicadores de Efetividade na Fiscalização Digital', '15/09/2025', 'Controle Externo', 'Revista do Tribunal de Contas do Estado de Minas Gerais']
+        }
+      ],
+      interesses: []
+    };
+  </script>
+  <script src="../dashboard-portal-tcemg.user.js"></script>
+</body>
+</html>

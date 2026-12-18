@@ -14,6 +14,7 @@
 // @updateURL    https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
 // @downloadURL  https://raw.githubusercontent.com/gabrielgbs/dashboard-portaldoservidor-tcemg/main/dashboard-portal-tcemg.user.js
 // @run-at       document-start
+// @noframes
 // ==/UserScript==
 
 (function () {
@@ -36,6 +37,8 @@
     const NOTIF_CENTER_ID = 'tcemg-notif-center';
     const ORG_MODAL_ID = 'tcemg-org-modal';
     const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
+    const CV_ROOT_ID = 'tcemg-cv-root';
+    const CV_MODAL_ID = 'tcemg-cv-modal';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
     const STYLE_SHELL_ID = 'tcemg-shell-styles';
@@ -45,6 +48,7 @@
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
     const STYLE_FREQ_ANUAL_ID = 'tcemg-freq-anual-styles';
+    const STYLE_CV_ID = 'tcemg-cv-styles';
     const STYLE_ID = 'tcemg-dash-styles';
     const THEME_STORAGE_SCHEME_KEY = 'tcemg_dash_theme_scheme_v1';
     const THEME_STORAGE_MODE_KEY = 'tcemg_dash_theme_mode_v1';
@@ -2257,6 +2261,7 @@ body.tcemg-shell-active .portal-sidebar a:focus-visible {
         failSafeId: null,
 
         iniciar() {
+            if (window !== window.top) return;
             const root = document.documentElement;
             if (!root || document.getElementById(STYLE_EARLY_ID)) return;
 
@@ -2447,6 +2452,7 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
                 STYLE_NOTIF_CENTER_ID,
                 STYLE_ORG_MODAL_ID,
                 STYLE_FREQ_ANUAL_ID,
+                STYLE_CV_ID,
                 STYLE_ID,
                 STYLE_LOGIN_ID,
                 STYLE_THEME_ID
@@ -2625,7 +2631,19 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
         frequenciaAnual:
             '/sightWebPortal/view/xhtml/pessoa/frequencia/pesquisarFrequenciaAnual.jsf',
         banco: '/sightWebPortal/view/xhtml/pessoa/frequencia/resumoBancoHorasResolucao2018.jsf',
-        contracheque: '/sightWebPortal/view/xhtml/pessoa/pagamento/pesquisarFolhaContracheque.jsf'
+        contracheque: '/sightWebPortal/view/xhtml/pessoa/pagamento/pesquisarFolhaContracheque.jsf',
+        cvExperiencia:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumExperiencia.jsf',
+        cvInstrucao:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumInstrucao.jsf',
+        cvTreinamentos:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumTreinamento.jsf',
+        cvConhecimentos:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumFerramenta.jsf',
+        cvPublicacoes:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumTrabPublicado.jsf',
+        cvInteresses:
+            '/sightWebPortal/view/xhtml/pessoa/curriculumVitae/pesquisarCurriculumInteresse.jsf'
     };
 
     /* =========================================================================
@@ -2875,6 +2893,15 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
         sparkles: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>',
         info: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
         fileText: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+        briefcase: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 12h20"/></svg>',
+        graduationCap: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>',
+        bookOpen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        zap: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        compass: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+        printer: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        pencil: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
         menu: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none;display:block;"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>'
     };
 
@@ -3571,6 +3598,294 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
             }
 
             return compactoSeg.dias.length > 0 ? compactoSeg : null;
+        },
+
+        _extrairBotoesOpcoesTabela(root) {
+            const res = { inserir: '', editar: '', detalhar: '', excluir: '' };
+            if (!root) return res;
+            const painel = root.querySelector('#formulario\\:panelOpcoes') || root;
+            const botoes = Array.from(painel.querySelectorAll('button, input[type="submit"]'));
+            botoes.forEach((b) => {
+                const name = b.getAttribute('name') || b.id || '';
+                if (!name) return;
+                const cls = String(b.className || '').toLowerCase();
+                const txt = PortalClient._normalizarTexto(b.textContent || b.value || '');
+                if (!res.inserir && (cls.includes('btn_inserir') || txt === 'inserir' || txt === 'novo')) {
+                    res.inserir = name;
+                } else if (!res.editar && (cls.includes('btn_editar') || txt === 'editar' || txt === 'alterar')) {
+                    res.editar = name;
+                } else if (!res.detalhar && (cls.includes('btn_detalhar') || txt === 'detalhar' || txt === 'visualizar')) {
+                    res.detalhar = name;
+                } else if (!res.excluir && (cls.includes('btn_excluir') || txt === 'excluir' || txt === 'remover')) {
+                    res.excluir = name;
+                }
+            });
+            return res;
+        },
+
+        _extrairLinhasTabelaGenerica(doc) {
+            if (!doc) return { headers: [], rows: [] };
+            const headers = Array.from(
+                doc.querySelectorAll('#formulario\\:tabelaResultado_head th, #formulario\\:tabelaResultado thead th')
+            ).map((th) => (th.textContent || '').replace(/\s+/g, ' ').trim());
+
+            const trs = Array.from(
+                doc.querySelectorAll('#formulario\\:tabelaResultado_data tr')
+            ).filter((tr) => !tr.classList.contains('ui-datatable-empty-message'));
+
+            const rows = trs
+                .map((tr) => {
+                    const cells = Array.from(tr.querySelectorAll('td')).map((td) =>
+                        (td.textContent || '').replace(/\s+/g, ' ').trim()
+                    );
+                    const rowKey = tr.getAttribute('data-rk') || '';
+                    if (cells.length === 0 || cells.every((c) => !c)) return null;
+                    return { rowKey, cells };
+                })
+                .filter(Boolean);
+
+            return { headers, rows };
+        },
+
+        async listarTabelaCurriculum(listUrl) {
+            const resp = await fetch(listUrl, { method: 'GET', credentials: 'same-origin' });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status} ao consultar seção do Curriculum Vitae.`);
+            }
+            const htmlRaw = await resp.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(htmlRaw)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const res = await PortalClient._seguirRedirectHtmlSeNecessario(
+                htmlRaw,
+                resp.url || listUrl
+            );
+            const doc = res.doc;
+            let parsed = PortalClient._extrairLinhasTabelaGenerica(doc);
+
+            // Se houver mais de 1 página no paginador do PrimeFaces, busca 100 registros de uma vez via AJAX
+            const paginas = doc.querySelectorAll('#formulario\\:tabelaResultado .ui-paginator-page');
+            if (paginas.length > 1) {
+                const formData = PortalClient._coletarCamposForm(doc, 'formulario');
+                if (formData && formData.campos['javax.faces.ViewState']) {
+                    try {
+                        const xmlPag = await PortalClient.postJsfAjax(formData.action || listUrl, {
+                            ...formData.campos,
+                            'javax.faces.partial.ajax': 'true',
+                            'javax.faces.source': 'formulario:tabelaResultado',
+                            'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                            'javax.faces.partial.render': 'formulario:tabelaResultado',
+                            'formulario:tabelaResultado': 'formulario:tabelaResultado',
+                            'formulario:tabelaResultado_pagination': 'true',
+                            'formulario:tabelaResultado_first': '0',
+                            'formulario:tabelaResultado_rows': '100',
+                            'formulario:tabelaResultado_encodeFeature': 'true',
+                            'formulario:tabelaResultado_rppDD': '100'
+                        });
+                        const updMatch = xmlPag.match(
+                            /<update[^>]*id="formulario:tabelaResultado"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+                        );
+                        if (updMatch && updMatch[1]) {
+                            const frag = Utils.parseHtml(
+                                `<table><tbody id="formulario:tabelaResultado_data">${updMatch[1]}</tbody></table>`
+                            );
+                            const expanded = PortalClient._extrairLinhasTabelaGenerica(frag);
+                            if (expanded.rows.length > parsed.rows.length) {
+                                parsed = { headers: parsed.headers, rows: expanded.rows };
+                            }
+                        }
+                    } catch (_) {
+                        // Mantém primeira página caso a expansão de paginação falhe
+                    }
+                }
+            }
+
+            return parsed;
+        },
+
+        async inicializarSubtelaCurriculum(rotulosSubmenu) {
+            // Passo 0: busca uma Home fresca para ViewState e campoHashPaginaMenu válidos
+            const respHome = await fetch(URLS.home, { method: 'GET', credentials: 'same-origin' });
+            if (!respHome.ok) {
+                throw new Error(`HTTP ${respHome.status} ao inicializar sessão do portal.`);
+            }
+            const homeHtmlRaw = await respHome.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(homeHtmlRaw)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const resHome = await PortalClient._seguirRedirectHtmlSeNecessario(
+                homeHtmlRaw,
+                respHome.url || URLS.home
+            );
+            const docHome = resHome.doc;
+
+            // Passo 1: submete #formMenu -> "Curriculum Vitae"
+            const escopoMenu =
+                docHome.querySelector('#formMenu, .page-sidebar, .page-sidebar-menu') || docHome;
+            const linkCv = PortalClient._encontrarLinkPorRotulo(escopoMenu, ['Curriculum Vitae']);
+            if (!linkCv) {
+                throw new Error('Menu "Curriculum Vitae" não localizado na barra lateral.');
+            }
+            const subInfo = PortalClient._extrairSubmitPrimeFaces(linkCv);
+            const formMenuData = PortalClient._coletarCamposForm(docHome, subInfo?.formId);
+            if (!subInfo || !formMenuData) {
+                throw new Error('Não foi possível preparar a navegação do menu Curriculum Vitae.');
+            }
+
+            const resMenu = await PortalClient._postForm(
+                formMenuData.action || URLS.home,
+                { ...formMenuData.campos, ...subInfo.params },
+                formMenuData.enctype
+            );
+
+            // Passo 2: em paginaListarMenu.jsf, submete o item desejado (ex.: Experiência Profissional)
+            const linkSub = PortalClient._encontrarLinkPorRotulo(
+                resMenu.doc.getElementById('formulario') || resMenu.doc,
+                Array.isArray(rotulosSubmenu) ? rotulosSubmenu : [rotulosSubmenu]
+            );
+            if (!linkSub) {
+                throw new Error(`Submenu "${rotulosSubmenu}" não localizado em Curriculum Vitae.`);
+            }
+            const subItemInfo = PortalClient._extrairSubmitPrimeFaces(linkSub);
+            const formMenuLista = PortalClient._coletarCamposForm(resMenu.doc, subItemInfo?.formId);
+            if (!subItemInfo || !formMenuLista) {
+                throw new Error('Formulário do submenu de Curriculum Vitae não encontrado.');
+            }
+
+            const resPesq = await PortalClient._postForm(
+                formMenuLista.action || '/sightWebPortal/view/xhtml/paginaListarMenu.jsf',
+                { ...formMenuLista.campos, ...subItemInfo.params },
+                formMenuLista.enctype
+            );
+
+            const formPesq = PortalClient._coletarCamposForm(resPesq.doc, 'formulario');
+            if (!formPesq) {
+                throw new Error('Formulário da tela de listagem do Curriculum Vitae não encontrado.');
+            }
+
+            return {
+                doc: resPesq.doc,
+                url: resPesq.url,
+                action: formPesq.action || resPesq.url,
+                enctype: formPesq.enctype || 'multipart/form-data',
+                campos: formPesq.campos,
+                botoes: PortalClient._extrairBotoesOpcoesTabela(resPesq.doc)
+            };
+        },
+
+        async selecionarLinhaTabelaCurriculum(ctx, targetRowKey) {
+            if (!ctx || !targetRowKey) {
+                throw new Error('Registro selecionado inválido.');
+            }
+
+            // Se a linha estiver em outra página (>10 registros), expande para 100 antes do rowSelect
+            let camposAtuais = { ...ctx.campos };
+            const jaVisivel = Boolean(
+                ctx.doc?.querySelector(
+                    `#formulario\\:tabelaResultado_data tr[data-rk="${String(targetRowKey).replace(/"/g, '')}"]`
+                )
+            );
+            if (!jaVisivel && ctx.doc?.querySelectorAll('#formulario\\:tabelaResultado .ui-paginator-page').length > 1) {
+                const xmlPag = await PortalClient.postJsfAjax(ctx.action, {
+                    ...camposAtuais,
+                    'javax.faces.partial.ajax': 'true',
+                    'javax.faces.source': 'formulario:tabelaResultado',
+                    'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                    'javax.faces.partial.render': 'formulario:tabelaResultado',
+                    'formulario:tabelaResultado': 'formulario:tabelaResultado',
+                    'formulario:tabelaResultado_pagination': 'true',
+                    'formulario:tabelaResultado_first': '0',
+                    'formulario:tabelaResultado_rows': '100',
+                    'formulario:tabelaResultado_encodeFeature': 'true',
+                    'formulario:tabelaResultado_rppDD': '100'
+                });
+                const vsPag = xmlPag.match(
+                    /<update[^>]*javax\.faces\.ViewState[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+                );
+                if (vsPag && vsPag[1]) {
+                    camposAtuais['javax.faces.ViewState'] = vsPag[1].trim();
+                }
+            }
+
+            const xmlSel = await PortalClient.postJsfAjax(ctx.action, {
+                ...camposAtuais,
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': 'formulario:tabelaResultado',
+                'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                'javax.faces.partial.render': 'formulario:panelOpcoes',
+                'javax.faces.behavior.event': 'rowSelect',
+                'javax.faces.partial.event': 'rowSelect',
+                'formulario:tabelaResultado_instantSelectedRowKey': String(targetRowKey),
+                'formulario:tabelaResultado_selection': String(targetRowKey)
+            });
+
+            if (
+                /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xmlSel) ||
+                /<redirect\s+url="[^"]*login/i.test(xmlSel)
+            ) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const vsMatch = xmlSel.match(
+                /<update[^>]*javax\.faces\.ViewState[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (vsMatch && vsMatch[1]) {
+                camposAtuais['javax.faces.ViewState'] = vsMatch[1].trim();
+            }
+            camposAtuais['formulario:tabelaResultado_selection'] = String(targetRowKey);
+
+            let botoes = { ...ctx.botoes };
+            const painelMatch = xmlSel.match(
+                /<update[^>]*id="formulario:panelOpcoes"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (painelMatch && painelMatch[1]) {
+                const frag = Utils.parseHtml(painelMatch[1]);
+                const atualizados = PortalClient._extrairBotoesOpcoesTabela(frag);
+                botoes = {
+                    inserir: atualizados.inserir || botoes.inserir,
+                    editar: atualizados.editar || botoes.editar,
+                    detalhar: atualizados.detalhar || botoes.detalhar,
+                    excluir: atualizados.excluir || botoes.excluir
+                };
+            }
+
+            return { campos: camposAtuais, botoes };
+        },
+
+        async excluirRegistroCurriculum(rotulosSubmenu, targetRowKey) {
+            const ctx = await PortalClient.inicializarSubtelaCurriculum(rotulosSubmenu);
+            const sel = await PortalClient.selecionarLinhaTabelaCurriculum(ctx, targetRowKey);
+            const btnExcluir = sel.botoes.excluir;
+            if (!btnExcluir) {
+                throw new Error('Botão "Excluir" não localizado para este registro.');
+            }
+
+            const xmlDel = await PortalClient.postJsfAjax(ctx.action, {
+                ...sel.campos,
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': btnExcluir,
+                'javax.faces.partial.execute': '@all',
+                'javax.faces.partial.render': 'formulario:tabelaResultado formulario:msg',
+                [btnExcluir]: btnExcluir
+            });
+
+            if (
+                /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xmlDel) ||
+                /<redirect\s+url="[^"]*login/i.test(xmlDel)
+            ) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const msgMatch = xmlDel.match(
+                /<update[^>]*id="formulario:msg"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (msgMatch && /ui-messages-error/i.test(msgMatch[1])) {
+                const msgDoc = Utils.parseHtml(msgMatch[1]);
+                const errTxt = (msgDoc.querySelector('.ui-messages-error-summary, .ui-messages-error-detail')?.textContent || '').trim();
+                throw new Error(errTxt || 'O portal recusou a exclusão deste registro.');
+            }
+
+            return true;
         }
     };
 
@@ -7436,6 +7751,9 @@ body.tcemg-shell-active .modal-backdrop.in {
 #${ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${SLIM_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${FREQ_ANUAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${CV_ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${CV_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#tcemg-cv-confirm :is(button, a, input, select, [tabindex]):focus-visible,
 #${NOTIF_CENTER_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 body.tcemg-shell-active .page-sidebar a:focus-visible,
@@ -7447,6 +7765,65 @@ body.tcemg-shell-active .portal-sidebar a:focus-visible {
 body .page-header.navbar :is(button, a):focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.92) !important;
     outline-offset: 2px !important;
+}
+
+/* --- Toast visual global (Home e Subpáginas) --- */
+#tcemg-toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 10150;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(360px, calc(100vw - 24px));
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.tcemg-toast {
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text, #111827);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    border-left: 4px solid var(--tc-brand, #9A1E1E);
+    border-radius: 10px !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.tcemg-toast.is-success { border-left-color: #15803D; }
+.tcemg-toast.is-warning { border-left-color: #D97706; }
+.tcemg-toast.is-danger  { border-left-color: #DC2626; }
+.tcemg-toast.is-leaving { opacity: 0; transform: translateY(8px); }
+
+.tcemg-toast-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+
+.tcemg-toast-text {
+    font-size: 12px;
+    color: var(--tc-text-secondary, #4B5563);
+    line-height: 1.4;
+}
+
+.tcemg-toast-close {
+    border: 0;
+    background: transparent;
+    color: var(--tc-text-muted, #9CA3AF);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+.tcemg-toast-close:hover {
+    color: var(--tc-text, #111827);
 }
 `;
             document.head.appendChild(style);
@@ -14428,6 +14805,7 @@ body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
     let slimReaplicando = false;
 
     function montarPerfilSlimSubpagina() {
+        if (CurriculumVitae.ehPaginaCurriculum()) return;
         const cabecalhoEl = document.getElementById('formulario:divCabecalho');
         if (!cabecalhoEl) return;
 
@@ -14614,9 +14992,15 @@ body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
                 if (!document.getElementById(NAV_BELL_ID)) {
                     NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
                 }
-                const cab = document.getElementById('formulario:divCabecalho');
-                if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
-                    montarPerfilSlimSubpagina();
+                if (CurriculumVitae.ehPaginaCurriculum()) {
+                    if (!document.getElementById(CV_ROOT_ID)) {
+                        CurriculumVitae.montar();
+                    }
+                } else {
+                    const cab = document.getElementById('formulario:divCabecalho');
+                    if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
+                        montarPerfilSlimSubpagina();
+                    }
                 }
                 PortalShell.tematizarBreadcrumb();
             } finally {
@@ -14637,7 +15021,15 @@ body.tcemg-subpage-active #formulario\\:divCabecalho .tcemg-ficha-hidden,
                     );
                 }
                 if (t.nodeType === 1 && t.closest) {
-                    if (t.closest(`#${SLIM_ID}`) || t.closest(`#${FREQ_ANUAL_ID}`) || t.closest(`#${NOTIF_CENTER_ID}`) || t.closest(`#${ORG_MODAL_ID}`)) {
+                    if (
+                        t.closest(`#${SLIM_ID}`) ||
+                        t.closest(`#${FREQ_ANUAL_ID}`) ||
+                        t.closest(`#${CV_ROOT_ID}`) ||
+                        t.closest(`#${CV_MODAL_ID}`) ||
+                        t.closest('#tcemg-cv-confirm') ||
+                        t.closest(`#${NOTIF_CENTER_ID}`) ||
+                        t.closest(`#${ORG_MODAL_ID}`)
+                    ) {
                         return false;
                     }
                 }
@@ -16132,10 +16524,2273 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
     };
 
     /* =========================================================================
+       12D. CURRICULUM VITAE UNIFICADO (ESTILO LINKEDIN / LATTES — PROPOSTA A)
+       Consolida as 6 subtelas (pesquisarCurriculum*.jsf) em uma página única
+       com adição/edição em modal iframe estilizado e exclusão via AJAX oficial
+    ========================================================================= */
+
+    const CurriculumVitae = {
+        inicializado: false,
+        mostrarMenuOriginal: false,
+        expandirTreinamentos: false,
+        estado: {
+            experiencia: { loading: true, error: null, itens: [] },
+            instrucao: { loading: true, error: null, itens: [] },
+            treinamentos: { loading: true, error: null, itens: [] },
+            conhecimentos: { loading: true, error: null, itens: [] },
+            publicacoes: { loading: true, error: null, itens: [] },
+            interesses: { loading: true, error: null, itens: [] }
+        },
+        modal: {
+            aberto: false,
+            secaoKey: null,
+            modo: null, // 'inserir' | 'editar'
+            fase: 'idle', // 'idle' | 'loading' | 'form'
+            item: null
+        },
+        confirmacao: {
+            secaoKey: null,
+            item: null,
+            excluindo: false
+        },
+
+        SECOES: [
+            {
+                key: 'experiencia',
+                titulo: 'Experiência Profissional',
+                rotuloCurto: 'Experiência',
+                rotulosSubmenu: ['Experiência Profissional', 'Experiencia Profissional'],
+                url: URLS.cvExperiencia,
+                icone: 'briefcase',
+                vazioTitulo: 'Nenhuma experiência profissional cadastrada',
+                vazioDesc: 'Registre sua trajetória no TCE-MG e experiências anteriores relevantes.'
+            },
+            {
+                key: 'instrucao',
+                titulo: 'Formação Acadêmica',
+                rotuloCurto: 'Formação',
+                rotulosSubmenu: ['Grau de Instrução', 'Grau de Instrucao'],
+                url: URLS.cvInstrucao,
+                icone: 'graduationCap',
+                vazioTitulo: 'Nenhuma formação acadêmica cadastrada',
+                vazioDesc: 'Adicione graduações, especializações, mestrados ou doutorados.'
+            },
+            {
+                key: 'treinamentos',
+                titulo: 'Treinamentos e Capacitações',
+                rotuloCurto: 'Treinamentos',
+                rotulosSubmenu: ['Treinamentos', 'Treinamento'],
+                url: URLS.cvTreinamentos,
+                icone: 'bookOpen',
+                vazioTitulo: 'Nenhum treinamento cadastrado',
+                vazioDesc: 'Inclua cursos, seminários e capacitações concluídas com carga horária.'
+            },
+            {
+                key: 'conhecimentos',
+                titulo: 'Conhecimentos e Competências',
+                rotuloCurto: 'Conhecimentos',
+                rotulosSubmenu: ['Conhecimentos', 'Conhecimento'],
+                url: URLS.cvConhecimentos,
+                icone: 'zap',
+                vazioTitulo: 'Nenhum conhecimento cadastrado',
+                vazioDesc: 'Destaque idiomas, ferramentas e competências técnicas para o Banco de Talentos.'
+            },
+            {
+                key: 'publicacoes',
+                titulo: 'Trabalhos Publicados',
+                rotuloCurto: 'Publicações',
+                rotulosSubmenu: ['Trabalhos Publicados', 'Trabalho Publicado'],
+                url: URLS.cvPublicacoes,
+                icone: 'fileText',
+                vazioTitulo: 'Nenhum trabalho publicado',
+                vazioDesc: 'Cadastre artigos, livros, capítulos ou estudos técnicos publicados.'
+            },
+            {
+                key: 'interesses',
+                titulo: 'Interesses Profissionais',
+                rotuloCurto: 'Interesses',
+                rotulosSubmenu: ['Interesses', 'Interesse'],
+                url: URLS.cvInteresses,
+                icone: 'compass',
+                vazioTitulo: 'Nenhum interesse cadastrado ainda',
+                vazioDesc: 'Indique áreas ou unidades do TCE-MG onde tem interesse em atuar no Banco de Talentos.'
+            }
+        ],
+
+        obterSecao(key) {
+            return CurriculumVitae.SECOES.find((s) => s.key === key) || null;
+        },
+
+        ehPaginaCurriculum() {
+            if (window !== window.top) return false;
+            if (document.body?.dataset?.tcemgMode === 'curriculum') return true;
+            const path = window.location.pathname || '';
+            if (!/paginaListarMenu\.jsf/i.test(path)) return false;
+
+            const form = document.getElementById('formulario');
+            if (!form) return false;
+
+            const linksTexto = Array.from(form.querySelectorAll('a')).map((a) =>
+                PortalClient._normalizarTexto(a.textContent)
+            );
+            // Evita ativar na visão pai "Dados Cadastrais" (que lista Ficha Cadastral / Serviço Médico)
+            if (
+                linksTexto.some((t) => t === 'ficha cadastral' || t === 'servico medico')
+            ) {
+                return false;
+            }
+
+            const alvos = [
+                'conhecimentos',
+                'experiencia profissional',
+                'grau de instrucao',
+                'interesses',
+                'trabalhos publicados',
+                'treinamentos'
+            ];
+            const encontrados = alvos.filter((alvo) => linksTexto.includes(alvo));
+            return encontrados.length >= 3;
+        },
+
+        injetarEstilos() {
+            if (document.getElementById(STYLE_CV_ID)) return;
+            const style = document.createElement('style');
+            style.id = STYLE_CV_ID;
+            style.textContent = `
+/* --- Curriculum Vitae Unificado (Estilo LinkedIn / Lattes · Proposta A) --- */
+/* Nota: esta folha é injetada em template literal JS; seletores com ":" no ID devem usar "\\:" */
+body.tcemg-cv-active #formulario\\:divCabecalho > :not(.page-bar),
+body.tcemg-cv-active #formulario\\:divCabecalho .divPrincipalFicha,
+body.tcemg-cv-active #formulario\\:divCabecalho fieldset.fieldsetFicha,
+body.tcemg-cv-active #tcemg-slim-root {
+    display: none !important;
+}
+
+body.tcemg-cv-active .tcemg-cv-orig-hidden {
+    display: none !important;
+}
+
+#${CV_ROOT_ID} {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: var(--tc-text, #111827);
+    width: 100%;
+    max-width: 1260px;
+    margin: 0 auto 28px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+}
+
+#${CV_ROOT_ID} *,
+#${CV_MODAL_ID} *,
+#tcemg-cv-confirm * {
+    box-sizing: border-box;
+}
+
+/* Cards base */
+#${CV_ROOT_ID} .tc-cv-card {
+    background: var(--tc-surface, #FFFFFF);
+    border: var(--tc-border-w, 1px) solid var(--tc-border, #E5E7EB);
+    border-radius: 14px !important;
+    box-shadow: var(--tc-shadow, 0 2px 10px rgba(15, 23, 42, 0.04));
+}
+
+/* Hero do Currículo */
+#${CV_ROOT_ID} .tc-cv-hero {
+    border-top: 3.5px solid var(--tc-brand, #9A1E1E);
+    padding: 20px 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#${CV_ROOT_ID} .tc-cv-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1;
+}
+
+#${CV_ROOT_ID} .tc-cv-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 14px !important;
+    overflow: hidden;
+    background: var(--tc-brand-soft, #FDF2F2);
+    border: 2px solid var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+    border-radius: 12px !important;
+}
+
+#${CV_ROOT_ID} .tc-cv-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_ROOT_ID} .tc-cv-name {
+    margin: 2px 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--tc-text, #111827);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+#${CV_ROOT_ID} .tc-cv-role {
+    font-size: 13px;
+    color: var(--tc-text-secondary, #4B5563);
+    font-weight: 500;
+}
+
+#${CV_ROOT_ID} .tc-cv-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
+}
+
+#${CV_ROOT_ID} .tc-cv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px !important;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--tc-surface-alt, #F8FAFC);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    color: var(--tc-text-secondary, #4B5563);
+}
+
+#${CV_ROOT_ID} .tc-cv-pill.is-org {
+    background: var(--tc-brand-soft, #FDF2F2);
+    border-color: var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#${CV_ROOT_ID} .tc-cv-pill.is-org:hover {
+    background: var(--tc-brand, #9A1E1E);
+    border-color: var(--tc-brand, #9A1E1E);
+    color: var(--tc-btn-text, #FFFFFF);
+}
+
+#${CV_ROOT_ID} .tc-cv-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+/* Botões padrão */
+#${CV_ROOT_ID} .tc-cv-btn,
+#${CV_MODAL_ID} .tc-cv-btn,
+#tcemg-cv-confirm .tc-cv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9px !important;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--tc-border, #E5E7EB);
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text, #111827);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#${CV_ROOT_ID} .tc-cv-btn:hover:not(:disabled),
+#${CV_MODAL_ID} .tc-cv-btn:hover:not(:disabled),
+#tcemg-cv-confirm .tc-cv-btn:hover:not(:disabled) {
+    background: var(--tc-surface-alt, #F8FAFC);
+    border-color: var(--tc-border-strong, #CBD5E1);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-soft {
+    background: var(--tc-brand-soft, #FDF2F2);
+    border-color: var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-soft:hover:not(:disabled) {
+    background: var(--tc-brand, #9A1E1E);
+    border-color: var(--tc-brand, #9A1E1E);
+    color: var(--tc-btn-text, #FFFFFF);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-primary,
+#tcemg-cv-confirm .tc-cv-btn.is-primary {
+    background: var(--tc-brand, #9A1E1E);
+    border-color: var(--tc-brand, #9A1E1E);
+    color: var(--tc-btn-text, #FFFFFF);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-primary:hover:not(:disabled),
+#tcemg-cv-confirm .tc-cv-btn.is-primary:hover:not(:disabled) {
+    background: var(--tc-brand-dark, #7A1515);
+    border-color: var(--tc-brand-dark, #7A1515);
+}
+
+#tcemg-cv-confirm .tc-cv-btn.is-danger {
+    background: var(--tc-danger, #DC2626);
+    border-color: var(--tc-danger, #DC2626);
+    color: #FFFFFF;
+}
+
+#tcemg-cv-confirm .tc-cv-btn.is-danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-muted {
+    color: var(--tc-text-muted, #6B7280);
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px !important;
+}
+
+#${CV_ROOT_ID} .tc-cv-btn:disabled,
+#tcemg-cv-confirm .tc-cv-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#${CV_ROOT_ID} .tc-cv-btn.is-spinning svg {
+    animation: tc-spin 0.8s linear infinite;
+}
+
+/* Barra de âncoras + completude */
+#${CV_ROOT_ID} .tc-cv-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tc-border, #E5E7EB);
+    flex-wrap: wrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-anchors {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-anchor {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px !important;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tc-text-secondary, #4B5563);
+    background: var(--tc-surface-alt, #F8FAFC);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#${CV_ROOT_ID} .tc-cv-anchor:hover {
+    background: var(--tc-brand-soft, #FDF2F2);
+    border-color: var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_ROOT_ID} .tc-cv-anchor-cnt {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px !important;
+    background: var(--tc-surface-muted, #EEF2F6);
+    color: var(--tc-text-muted, #6B7280);
+    font-variant-numeric: tabular-nums;
+}
+
+#${CV_ROOT_ID} .tc-cv-anchor.is-filled .tc-cv-anchor-cnt {
+    background: var(--tc-brand-soft, #FDF2F2);
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_ROOT_ID} .tc-cv-progress {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tc-text-muted, #6B7280);
+    white-space: nowrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-progress-track {
+    width: 104px;
+    height: 7px;
+    border-radius: 999px !important;
+    background: var(--tc-surface-muted, #EEF2F6);
+    overflow: hidden;
+}
+
+#${CV_ROOT_ID} .tc-cv-progress-fill {
+    height: 100%;
+    border-radius: 999px !important;
+    background: var(--tc-success, #15803D);
+    transition: width 0.25s ease;
+}
+
+/* Seções */
+#${CV_ROOT_ID} .tc-cv-sec {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-margin-top: 72px;
+}
+
+#${CV_ROOT_ID} .tc-cv-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-sec-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-sec-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px !important;
+    background: var(--tc-brand-soft, #FDF2F2);
+    color: var(--tc-brand-text, #9A1E1E);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-sec-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--tc-text, #111827);
+    line-height: 1.25;
+}
+
+#${CV_ROOT_ID} .tc-cv-sec-sub {
+    font-size: 12px;
+    color: var(--tc-text-muted, #6B7280);
+    font-weight: 500;
+    margin-top: 1px;
+}
+
+/* Timeline Experiência Profissional */
+#${CV_ROOT_ID} .tc-cv-timeline {
+    display: flex;
+    flex-direction: column;
+    padding-left: 4px;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 12px;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-item:last-child {
+    padding-bottom: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 14px;
+    flex-shrink: 0;
+    padding-top: 14px;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50% !important;
+    background: var(--tc-brand, #9A1E1E);
+    border: 2px solid var(--tc-brand-soft, #FDF2F2);
+    flex-shrink: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-dot.is-past {
+    background: var(--tc-border-strong, #CBD5E1);
+    border-color: var(--tc-surface, #FFFFFF);
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-line {
+    width: 2px;
+    flex: 1;
+    background: var(--tc-border, #E5E7EB);
+    margin-top: 4px;
+}
+
+#${CV_ROOT_ID} .tc-cv-tl-item:last-child .tc-cv-tl-line {
+    display: none;
+}
+
+/* Item cards internos */
+#${CV_ROOT_ID} .tc-cv-item {
+    flex: 1;
+    min-width: 0;
+    background: var(--tc-surface-alt, #F8FAFC);
+    border: var(--tc-border-w, 1px) solid var(--tc-border, #E5E7EB);
+    border-radius: 11px !important;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+#${CV_ROOT_ID} .tc-cv-item:hover {
+    border-color: var(--tc-border-strong, #CBD5E1);
+}
+
+#${CV_ROOT_ID} .tc-cv-item-body {
+    min-width: 0;
+    flex: 1;
+}
+
+#${CV_ROOT_ID} .tc-cv-item-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--tc-text, #111827);
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+#${CV_ROOT_ID} .tc-cv-item-org {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tc-text-secondary, #4B5563);
+    margin-top: 3px;
+    line-height: 1.35;
+}
+
+#${CV_ROOT_ID} .tc-cv-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 12px;
+    color: var(--tc-text-muted, #6B7280);
+    margin-top: 5px;
+    line-height: 1.4;
+}
+
+#${CV_ROOT_ID} .tc-cv-item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+#${CV_ROOT_ID} .tc-cv-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px !important;
+    border: 1px solid var(--tc-border, #E5E7EB);
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text-muted, #6B7280);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#${CV_ROOT_ID} .tc-cv-icon-btn:hover {
+    background: var(--tc-brand-soft, #FDF2F2);
+    border-color: var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_ROOT_ID} .tc-cv-icon-btn.is-danger:hover {
+    background: var(--tc-danger-bg, #FEF2F2);
+    border-color: var(--tc-danger-border, #FCA5A5);
+    color: var(--tc-danger, #DC2626);
+}
+
+/* Badges */
+#${CV_ROOT_ID} .tc-cv-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px !important;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--tc-brand-soft, #FDF2F2);
+    color: var(--tc-brand-text, #9A1E1E);
+    border: 1px solid var(--tc-brand-border, #F5C2C2);
+    white-space: nowrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-badge.is-ok {
+    background: var(--tc-success-bg, #ECFDF5);
+    color: var(--tc-success, #15803D);
+    border-color: var(--tc-success-border, #A7F3D0);
+}
+
+#${CV_ROOT_ID} .tc-cv-badge.is-info {
+    background: var(--tc-info-bg, #EFF6FF);
+    color: var(--tc-info, #1D4ED8);
+    border-color: var(--tc-info-border, #BFDBFE);
+}
+
+#${CV_ROOT_ID} .tc-cv-badge.is-muted {
+    background: var(--tc-surface-muted, #EEF2F6);
+    color: var(--tc-text-secondary, #4B5563);
+    border-color: var(--tc-border, #E5E7EB);
+}
+
+/* Grades de Formação, Competências, Treinamentos e Par Final */
+#${CV_ROOT_ID} .tc-cv-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#${CV_ROOT_ID} .tc-cv-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#${CV_ROOT_ID} .tc-cv-pair-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+#${CV_ROOT_ID} .tc-cv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#${CV_ROOT_ID} .tc-cv-train-row {
+    align-items: center;
+}
+
+#${CV_ROOT_ID} .tc-cv-hours {
+    padding: 4px 9px;
+    border-radius: 8px !important;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: var(--tc-brand-soft, #FDF2F2);
+    color: var(--tc-brand-text, #9A1E1E);
+    border: 1px solid var(--tc-brand-border, #F5C2C2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+#${CV_ROOT_ID} .tc-cv-more-btn {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+/* Empty state convidativo */
+#${CV_ROOT_ID} .tc-cv-empty {
+    border: 1.5px dashed var(--tc-border-strong, #CBD5E1);
+    border-radius: 11px !important;
+    background: var(--tc-surface-alt, #F8FAFC);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+#${CV_ROOT_ID} .tc-cv-empty-text {
+    font-size: 12.5px;
+    color: var(--tc-text-muted, #6B7280);
+    line-height: 1.4;
+}
+
+#${CV_ROOT_ID} .tc-cv-empty-text strong {
+    display: block;
+    font-size: 13px;
+    color: var(--tc-text, #111827);
+    margin-bottom: 2px;
+}
+
+/* Skeleton & erro por seção */
+#${CV_ROOT_ID} .tc-cv-skel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+#${CV_ROOT_ID} .tc-cv-skel {
+    height: 54px;
+    border-radius: 10px !important;
+    background: linear-gradient(
+        90deg,
+        var(--tc-surface-alt, #F3F4F6) 25%,
+        var(--tc-surface-muted, #E5E7EB) 50%,
+        var(--tc-surface-alt, #F3F4F6) 75%
+    );
+    background-size: 200% 100%;
+    animation: tc-shimmer 1.3s ease-in-out infinite;
+}
+
+#${CV_ROOT_ID} .tc-cv-err {
+    padding: 12px 14px;
+    border-radius: 10px !important;
+    background: var(--tc-danger-bg, #FEF2F2);
+    border: 1px solid var(--tc-danger-border, #FCA5A5);
+    color: var(--tc-danger, #DC2626);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Modal de Adição / Edição (Iframe Same-Origin Estilizado) */
+#${CV_MODAL_ID},
+#tcemg-cv-confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    background: rgba(15, 23, 42, 0.54);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+#${CV_MODAL_ID}.is-open,
+#tcemg-cv-confirm.is-open {
+    display: flex;
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-card {
+    width: min(740px, 100%);
+    height: min(640px, 88vh);
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text, #111827);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    border-top: 3.5px solid var(--tc-brand, #9A1E1E);
+    border-radius: 16px !important;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-head,
+#tcemg-cv-confirm .tc-cv-modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--tc-border, #E5E7EB);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-title,
+#tcemg-cv-confirm .tc-cv-modal-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--tc-text, #111827);
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-sub {
+    font-size: 12px;
+    color: var(--tc-text-muted, #6B7280);
+    margin-top: 2px;
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-close,
+#tcemg-cv-confirm .tc-cv-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px !important;
+    border: 1px solid var(--tc-border, #E5E7EB);
+    background: var(--tc-surface-alt, #F8FAFC);
+    color: var(--tc-text-secondary, #4B5563);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+#${CV_MODAL_ID} .tc-cv-modal-close:hover,
+#tcemg-cv-confirm .tc-cv-modal-close:hover {
+    background: var(--tc-brand-soft, #FDF2F2);
+    border-color: var(--tc-brand-border, #F5C2C2);
+    color: var(--tc-brand-text, #9A1E1E);
+}
+
+#${CV_MODAL_ID} .tc-cv-iframe-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: var(--tc-surface, #FFFFFF);
+}
+
+#${CV_MODAL_ID} iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: var(--tc-surface, #FFFFFF);
+}
+
+#${CV_MODAL_ID} .tc-cv-iframe-loading {
+    position: absolute;
+    inset: 0;
+    background: var(--tc-surface, #FFFFFF);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    color: var(--tc-text-secondary, #4B5563);
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 2;
+}
+
+#${CV_MODAL_ID} .tc-cv-iframe-loading.is-hidden {
+    display: none;
+}
+
+#${CV_MODAL_ID} .tc-cv-spinner {
+    width: 28px;
+    height: 28px;
+    border-radius: 50% !important;
+    border: 3px solid var(--tc-border, #E5E7EB);
+    border-top-color: var(--tc-brand, #9A1E1E);
+    animation: tc-spin 0.75s linear infinite;
+}
+
+/* Modal de confirmação de exclusão */
+#tcemg-cv-confirm .tc-cv-confirm-card {
+    width: min(440px, 100%);
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text, #111827);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    border-top: 3.5px solid var(--tc-danger, #DC2626);
+    border-radius: 16px !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    overflow: hidden;
+}
+
+#tcemg-cv-confirm .tc-cv-confirm-body {
+    padding: 18px;
+    font-size: 13px;
+    color: var(--tc-text-secondary, #4B5563);
+    line-height: 1.5;
+}
+
+#tcemg-cv-confirm .tc-cv-confirm-item {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px !important;
+    background: var(--tc-surface-alt, #F8FAFC);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    font-weight: 700;
+    color: var(--tc-text, #111827);
+    font-size: 13px;
+}
+
+#tcemg-cv-confirm .tc-cv-confirm-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--tc-border, #E5E7EB);
+    background: var(--tc-surface-alt, #F8FAFC);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Responsividade */
+@media (max-width: 960px) {
+    #${CV_ROOT_ID} .tc-cv-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #${CV_ROOT_ID} .tc-cv-pair-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    #${CV_ROOT_ID} .tc-cv-hero {
+        padding: 16px;
+    }
+    #${CV_ROOT_ID} .tc-cv-sec {
+        padding: 14px;
+    }
+    #${CV_ROOT_ID} .tc-cv-grid-2,
+    #${CV_ROOT_ID} .tc-cv-grid-3 {
+        grid-template-columns: 1fr;
+    }
+    #${CV_ROOT_ID} .tc-cv-anchors {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        padding-bottom: 4px;
+    }
+    #${CV_ROOT_ID} .tc-cv-anchor {
+        flex-shrink: 0;
+    }
+    #${CV_MODAL_ID} {
+        padding: 10px;
+    }
+    #${CV_MODAL_ID} .tc-cv-modal-card {
+        height: 92vh;
+    }
+}
+`;
+            document.head.appendChild(style);
+        },
+
+        _normalizarHeader(h) {
+            return String(h || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        },
+
+        _parseDataBrTimestamp(txt) {
+            const s = String(txt || '').trim();
+            if (!s) return 0;
+            let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+            m = s.match(/^(\d{2})\/(\d{4})$/);
+            if (m) return new Date(Number(m[2]), Number(m[1]) - 1, 1).getTime();
+            m = s.match(/^(\d{4})$/);
+            if (m) return new Date(Number(m[1]), 0, 1).getTime();
+            return 0;
+        },
+
+        _calcularDuracao(inicioTxt, fimTxt) {
+            const tIni = CurriculumVitae._parseDataBrTimestamp(inicioTxt);
+            if (!tIni) return '';
+            const dIni = new Date(tIni);
+            const tFim = CurriculumVitae._parseDataBrTimestamp(fimTxt);
+            const dFim = tFim ? new Date(tFim) : new Date();
+            if (dFim < dIni) return '';
+            let meses = (dFim.getFullYear() - dIni.getFullYear()) * 12 + (dFim.getMonth() - dIni.getMonth());
+            if (meses < 1) return 'Menos de 1 mês';
+            const anos = Math.floor(meses / 12);
+            const rest = meses % 12;
+            const partes = [];
+            if (anos > 0) partes.push(`${anos} ${anos === 1 ? 'ano' : 'anos'}`);
+            if (rest > 0) partes.push(`${rest} ${rest === 1 ? 'mês' : 'meses'}`);
+            return partes.join(' e ');
+        },
+
+        _parseHoras(txt) {
+            const s = String(txt || '').trim();
+            if (!s) return 0;
+            const hm = s.match(/^(\d+):(\d{2})$/);
+            if (hm) return Number(hm[1]) + Number(hm[2]) / 60;
+            const num = s.replace(/[^\d.,]/g, '').replace(',', '.');
+            const v = parseFloat(num);
+            return Number.isFinite(v) && v > 0 ? v : 0;
+        },
+
+        mapearLinhasSecao(secaoKey, parsed) {
+            const headers = (parsed?.headers || []).map((h) => CurriculumVitae._normalizarHeader(h));
+            const rows = parsed?.rows || [];
+            const col = (row, nomes, fallbackIdx) => {
+                for (const n of nomes) {
+                    const idx = headers.findIndex((h) => h === n || h.includes(n));
+                    if (idx >= 0 && row.cells[idx] !== undefined) return row.cells[idx];
+                }
+                return row.cells[fallbackIdx] || '';
+            };
+
+            if (secaoKey === 'experiencia') {
+                return rows
+                    .map((r) => ({
+                        rowKey: r.rowKey,
+                        funcao: col(r, ['funcao'], 0),
+                        instituicao: col(r, ['instituicao'], 1),
+                        area: col(r, ['area', 'departamento'], 2),
+                        inicio: col(r, ['inicio'], 3),
+                        fim: col(r, ['fim'], 4)
+                    }))
+                    .sort((a, b) => {
+                        const aAtual = !a.fim ? 1 : 0;
+                        const bAtual = !b.fim ? 1 : 0;
+                        if (aAtual !== bAtual) return bAtual - aAtual;
+                        return (
+                            CurriculumVitae._parseDataBrTimestamp(b.inicio) -
+                            CurriculumVitae._parseDataBrTimestamp(a.inicio)
+                        );
+                    });
+            }
+
+            if (secaoKey === 'instrucao') {
+                return rows
+                    .map((r) => ({
+                        rowKey: r.rowKey,
+                        nivel: col(r, ['nivel'], 0),
+                        categoria: col(r, ['categoria'], 1),
+                        curso: col(r, ['curso'], 2),
+                        escolaridade: col(r, ['escolaridade'], 3),
+                        ano: col(r, ['ano', 'conclusao'], 4)
+                    }))
+                    .sort((a, b) => (Number(b.ano) || 0) - (Number(a.ano) || 0));
+            }
+
+            if (secaoKey === 'treinamentos') {
+                return rows
+                    .map((r) => {
+                        const horasRaw = col(r, ['horas', 'carga'], 2);
+                        return {
+                            rowKey: r.rowKey,
+                            curso: col(r, ['curso'], 0),
+                            instituicao: col(r, ['instituicao'], 1),
+                            horasRaw,
+                            horasNum: CurriculumVitae._parseHoras(horasRaw),
+                            inicio: col(r, ['inicio'], 3),
+                            conclusao: col(r, ['conclusao', 'fim'], 4)
+                        };
+                    })
+                    .sort(
+                        (a, b) =>
+                            CurriculumVitae._parseDataBrTimestamp(b.conclusao || b.inicio) -
+                            CurriculumVitae._parseDataBrTimestamp(a.conclusao || a.inicio)
+                    );
+            }
+
+            if (secaoKey === 'conhecimentos') {
+                return rows.map((r) => ({
+                    rowKey: r.rowKey,
+                    conhecimento: col(r, ['conhecimento'], 0),
+                    descricao: col(r, ['descricao'], 1),
+                    nivel: col(r, ['nivel'], 2)
+                }));
+            }
+
+            if (secaoKey === 'publicacoes') {
+                return rows
+                    .map((r) => ({
+                        rowKey: r.rowKey,
+                        titulo: col(r, ['titulo'], 0),
+                        data: col(r, ['data'], 1),
+                        area: col(r, ['area'], 2),
+                        veiculo: col(r, ['veiculo'], 3)
+                    }))
+                    .sort(
+                        (a, b) =>
+                            CurriculumVitae._parseDataBrTimestamp(b.data) -
+                            CurriculumVitae._parseDataBrTimestamp(a.data)
+                    );
+            }
+
+            if (secaoKey === 'interesses') {
+                return rows.map((r) => ({
+                    rowKey: r.rowKey,
+                    interesse: col(r, ['interesse'], 0),
+                    lotacao: col(r, ['lotacao'], 1)
+                }));
+            }
+
+            return [];
+        },
+
+        async carregarSecao(secaoKey) {
+            const secao = CurriculumVitae.obterSecao(secaoKey);
+            if (!secao) return;
+            const st = CurriculumVitae.estado[secaoKey];
+            st.loading = true;
+            st.error = null;
+            CurriculumVitae.atualizarSecaoDom(secaoKey);
+            CurriculumVitae.atualizarCabecalhoHero();
+
+            try {
+                if (window.location.protocol === 'file:' && window.__TCEMG_CV_MOCK__) {
+                    const mockParsed = window.__TCEMG_CV_MOCK__[secaoKey] || { headers: [], rows: [] };
+                    st.itens = CurriculumVitae.mapearLinhasSecao(secaoKey, mockParsed);
+                } else {
+                    const parsed = await PortalClient.listarTabelaCurriculum(secao.url);
+                    st.itens = CurriculumVitae.mapearLinhasSecao(secaoKey, parsed);
+                }
+                st.error = null;
+            } catch (err) {
+                st.error = err?.message || `Erro ao carregar ${secao.titulo}.`;
+            } finally {
+                st.loading = false;
+                CurriculumVitae.atualizarSecaoDom(secaoKey);
+                CurriculumVitae.atualizarCabecalhoHero();
+            }
+        },
+
+        async carregarTodas() {
+            const btnRef = document.getElementById('tc-cv-btn-refresh');
+            if (btnRef) btnRef.classList.add('is-spinning');
+            await Promise.allSettled(
+                CurriculumVitae.SECOES.map((s) => CurriculumVitae.carregarSecao(s.key))
+            );
+            if (btnRef) btnRef.classList.remove('is-spinning');
+        },
+
+        _obterTotalHorasTreinamentos() {
+            return Math.round(
+                (CurriculumVitae.estado.treinamentos.itens || []).reduce(
+                    (acc, it) => acc + (Number(it.horasNum) || 0),
+                    0
+                )
+            );
+        },
+
+        _tituloResumoItem(secaoKey, item) {
+            if (!item) return '';
+            if (secaoKey === 'experiencia') {
+                return [item.funcao, item.instituicao].filter(Boolean).join(' — ');
+            }
+            if (secaoKey === 'instrucao') {
+                return [item.nivel, item.curso || item.escolaridade].filter(Boolean).join(' · ');
+            }
+            if (secaoKey === 'treinamentos') {
+                return item.curso || item.instituicao || 'Treinamento';
+            }
+            if (secaoKey === 'conhecimentos') {
+                return item.conhecimento || 'Conhecimento';
+            }
+            if (secaoKey === 'publicacoes') {
+                return item.titulo || 'Trabalho Publicado';
+            }
+            if (secaoKey === 'interesses') {
+                return item.interesse || item.lotacao || 'Interesse';
+            }
+            return '';
+        },
+
+        _renderAcoesItem(secaoKey, item) {
+            if (!item.rowKey) return '';
+            const rk = Utils.escapeHtml(item.rowKey);
+            return `
+                <div class="tc-cv-item-actions">
+                    <button type="button" class="tc-cv-icon-btn" data-tc-cv-edit="${secaoKey}" data-tc-cv-rk="${rk}" title="Editar registro" aria-label="Editar registro">
+                        ${Icons.pencil}
+                    </button>
+                    <button type="button" class="tc-cv-icon-btn is-danger" data-tc-cv-del="${secaoKey}" data-tc-cv-rk="${rk}" title="Excluir registro" aria-label="Excluir registro">
+                        ${Icons.trash}
+                    </button>
+                </div>
+            `;
+        },
+
+        _renderEmpty(secao) {
+            return `
+                <div class="tc-cv-empty">
+                    <div class="tc-cv-empty-text">
+                        <strong>${Utils.escapeHtml(secao.vazioTitulo)}</strong>
+                        ${Utils.escapeHtml(secao.vazioDesc)}
+                    </div>
+                    <button type="button" class="tc-cv-btn is-primary is-sm" data-tc-cv-add="${secao.key}">
+                        ${Icons.plus}<span>Adicionar</span>
+                    </button>
+                </div>
+            `;
+        },
+
+        _renderConteudoSecao(secao) {
+            const st = CurriculumVitae.estado[secao.key];
+            if (st.loading) {
+                return '<div class="tc-cv-skel-list"><div class="tc-cv-skel"></div><div class="tc-cv-skel"></div></div>';
+            }
+            if (st.error) {
+                return `
+                    <div class="tc-cv-err">
+                        <span>${Utils.escapeHtml(st.error)}</span>
+                        <button type="button" class="tc-cv-btn is-sm" data-tc-cv-retry="${secao.key}">Tentar novamente</button>
+                    </div>
+                `;
+            }
+            if (!st.itens.length) {
+                return CurriculumVitae._renderEmpty(secao);
+            }
+
+            if (secao.key === 'experiencia') {
+                return `
+                    <div class="tc-cv-timeline">
+                        ${st.itens
+                            .map((it) => {
+                                const ehAtual = !it.fim;
+                                const duracao = CurriculumVitae._calcularDuracao(it.inicio, it.fim);
+                                const periodo = `${it.inicio || '—'} – ${ehAtual ? 'Atual' : it.fim}`;
+                                return `
+                                    <div class="tc-cv-tl-item">
+                                        <div class="tc-cv-tl-rail">
+                                            <span class="tc-cv-tl-dot${ehAtual ? '' : ' is-past'}"></span>
+                                            <span class="tc-cv-tl-line"></span>
+                                        </div>
+                                        <div class="tc-cv-item">
+                                            <div class="tc-cv-item-body">
+                                                <div class="tc-cv-item-title">${Utils.escapeHtml(it.funcao || 'Função não informada')}</div>
+                                                <div class="tc-cv-item-org">${Utils.escapeHtml([it.instituicao, it.area].filter(Boolean).join(' · '))}</div>
+                                                <div class="tc-cv-item-meta">
+                                                    ${ehAtual ? '<span class="tc-cv-badge is-ok">Atual</span>' : ''}
+                                                    <span>${Utils.escapeHtml(periodo)}${duracao ? ` · ${Utils.escapeHtml(duracao)}` : ''}</span>
+                                                </div>
+                                            </div>
+                                            ${CurriculumVitae._renderAcoesItem('experiencia', it)}
+                                        </div>
+                                    </div>
+                                `;
+                            })
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            if (secao.key === 'instrucao') {
+                return `
+                    <div class="tc-cv-grid-2">
+                        ${st.itens
+                            .map(
+                                (it) => `
+                                    <div class="tc-cv-item">
+                                        <div class="tc-cv-item-body">
+                                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                                                ${it.nivel ? `<span class="tc-cv-badge">${Utils.escapeHtml(it.nivel)}</span>` : ''}
+                                                ${it.escolaridade ? `<span class="tc-cv-badge is-ok">${Utils.escapeHtml(it.escolaridade)}</span>` : ''}
+                                            </div>
+                                            <div class="tc-cv-item-title">${Utils.escapeHtml(it.curso || it.categoria || it.escolaridade)}</div>
+                                            ${it.categoria && it.curso ? `<div class="tc-cv-item-org">${Utils.escapeHtml(it.categoria)}</div>` : ''}
+                                            ${it.ano ? `<div class="tc-cv-item-meta"><span>Conclusão: ${Utils.escapeHtml(it.ano)}</span></div>` : ''}
+                                        </div>
+                                        ${CurriculumVitae._renderAcoesItem('instrucao', it)}
+                                    </div>
+                                `
+                            )
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            if (secao.key === 'treinamentos') {
+                const limite = CurriculumVitae.expandirTreinamentos ? st.itens.length : 5;
+                const visiveis = st.itens.slice(0, limite);
+                const ocultos = st.itens.length - visiveis.length;
+                return `
+                    <div class="tc-cv-list">
+                        ${visiveis
+                            .map((it) => {
+                                const periodo = [it.inicio, it.conclusao].filter(Boolean).join(' – ');
+                                const horasBadge = it.horasRaw
+                                    ? `<span class="tc-cv-hours">${Utils.escapeHtml(/h/i.test(it.horasRaw) ? it.horasRaw : `${it.horasRaw}h`)}</span>`
+                                    : '';
+                                return `
+                                    <div class="tc-cv-item tc-cv-train-row">
+                                        <div class="tc-cv-item-body">
+                                            <div class="tc-cv-item-title">${Utils.escapeHtml(it.curso || 'Curso não informado')}</div>
+                                            <div class="tc-cv-item-meta">
+                                                <span>${Utils.escapeHtml([it.instituicao, periodo].filter(Boolean).join(' · '))}</span>
+                                            </div>
+                                        </div>
+                                        <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
+                                            ${horasBadge}
+                                            ${CurriculumVitae._renderAcoesItem('treinamentos', it)}
+                                        </div>
+                                    </div>
+                                `;
+                            })
+                            .join('')}
+                        ${
+                            st.itens.length > 5
+                                ? `<button type="button" class="tc-cv-btn is-sm tc-cv-more-btn" id="tc-cv-toggle-train">
+                                       ${ocultos > 0 ? `Ver todos os ${st.itens.length} treinamentos (+${ocultos})` : 'Mostrar menos'}
+                                   </button>`
+                                : ''
+                        }
+                    </div>
+                `;
+            }
+
+            if (secao.key === 'conhecimentos') {
+                return `
+                    <div class="tc-cv-grid-3">
+                        ${st.itens
+                            .map((it) => {
+                                const nivelNorm = CurriculumVitae._normalizarHeader(it.nivel);
+                                const badgeCls = nivelNorm.includes('avanc')
+                                    ? ''
+                                    : nivelNorm.includes('inter')
+                                    ? ' is-info'
+                                    : ' is-muted';
+                                return `
+                                    <div class="tc-cv-item">
+                                        <div class="tc-cv-item-body">
+                                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                                                <span class="tc-cv-item-title">${Utils.escapeHtml(it.conhecimento)}</span>
+                                                ${it.nivel ? `<span class="tc-cv-badge${badgeCls}">${Utils.escapeHtml(it.nivel)}</span>` : ''}
+                                            </div>
+                                            ${it.descricao ? `<div class="tc-cv-item-meta"><span>${Utils.escapeHtml(it.descricao)}</span></div>` : ''}
+                                        </div>
+                                        ${CurriculumVitae._renderAcoesItem('conhecimentos', it)}
+                                    </div>
+                                `;
+                            })
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            if (secao.key === 'publicacoes') {
+                return `
+                    <div class="tc-cv-list">
+                        ${st.itens
+                            .map(
+                                (it) => `
+                                    <div class="tc-cv-item">
+                                        <div class="tc-cv-item-body">
+                                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                                                ${it.area ? `<span class="tc-cv-badge is-info">${Utils.escapeHtml(it.area)}</span>` : ''}
+                                                ${it.data ? `<span class="tc-cv-badge is-muted">${Utils.escapeHtml(it.data)}</span>` : ''}
+                                            </div>
+                                            <div class="tc-cv-item-title">${Utils.escapeHtml(it.titulo)}</div>
+                                            ${it.veiculo ? `<div class="tc-cv-item-org">${Utils.escapeHtml(it.veiculo)}</div>` : ''}
+                                        </div>
+                                        ${CurriculumVitae._renderAcoesItem('publicacoes', it)}
+                                    </div>
+                                `
+                            )
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            if (secao.key === 'interesses') {
+                return `
+                    <div class="tc-cv-list">
+                        ${st.itens
+                            .map(
+                                (it) => `
+                                    <div class="tc-cv-item">
+                                        <div class="tc-cv-item-body">
+                                            <div class="tc-cv-item-title">${Utils.escapeHtml(it.interesse)}</div>
+                                            ${it.lotacao ? `<div class="tc-cv-item-meta"><span class="tc-cv-badge">${Utils.escapeHtml(it.lotacao)}</span></div>` : ''}
+                                        </div>
+                                        ${CurriculumVitae._renderAcoesItem('interesses', it)}
+                                    </div>
+                                `
+                            )
+                            .join('')}
+                    </div>
+                `;
+            }
+
+            return '';
+        },
+
+        _subtituloSecao(secao) {
+            const st = CurriculumVitae.estado[secao.key];
+            if (st.loading) return 'Carregando registros...';
+            if (st.error) return 'Não foi possível carregar';
+            const n = st.itens.length;
+            if (secao.key === 'treinamentos') {
+                const h = CurriculumVitae._obterTotalHorasTreinamentos();
+                return n === 0
+                    ? 'Nenhum registro'
+                    : `${n} ${n === 1 ? 'curso' : 'cursos'}${h > 0 ? ` · ${h}h acumuladas` : ''}`;
+            }
+            if (secao.key === 'experiencia') {
+                return n === 0 ? 'Nenhum registro' : `${n} ${n === 1 ? 'experiência' : 'experiências'} · ordem cronológica`;
+            }
+            return n === 0 ? 'Nenhum registro' : `${n} ${n === 1 ? 'registro' : 'registros'}`;
+        },
+
+        _renderSecaoCard(secao) {
+            return `
+                <section class="tc-cv-card tc-cv-sec" id="tc-cv-sec-${secao.key}" aria-label="${Utils.escapeHtml(secao.titulo)}">
+                    <div class="tc-cv-sec-head">
+                        <div class="tc-cv-sec-title-wrap">
+                            <span class="tc-cv-sec-icon" aria-hidden="true">${Icons[secao.icone] || Icons.fileText}</span>
+                            <div>
+                                <h2 class="tc-cv-sec-title">${Utils.escapeHtml(secao.titulo)}</h2>
+                                <div class="tc-cv-sec-sub" id="tc-cv-sub-${secao.key}">${Utils.escapeHtml(CurriculumVitae._subtituloSecao(secao))}</div>
+                            </div>
+                        </div>
+                        <button type="button" class="tc-cv-btn is-soft is-sm" data-tc-cv-add="${secao.key}">
+                            ${Icons.plus}<span>Adicionar</span>
+                        </button>
+                    </div>
+                    <div id="tc-cv-body-${secao.key}">${CurriculumVitae._renderConteudoSecao(secao)}</div>
+                </section>
+            `;
+        },
+
+        atualizarSecaoDom(secaoKey) {
+            const secao = CurriculumVitae.obterSecao(secaoKey);
+            if (!secao) return;
+            const subEl = document.getElementById(`tc-cv-sub-${secaoKey}`);
+            const bodyEl = document.getElementById(`tc-cv-body-${secaoKey}`);
+            if (subEl) subEl.textContent = CurriculumVitae._subtituloSecao(secao);
+            if (bodyEl) bodyEl.innerHTML = CurriculumVitae._renderConteudoSecao(secao);
+        },
+
+        atualizarCabecalhoHero() {
+            const anchorsEl = document.getElementById('tc-cv-anchors');
+            if (anchorsEl) {
+                const totalHoras = CurriculumVitae._obterTotalHorasTreinamentos();
+                anchorsEl.innerHTML = CurriculumVitae.SECOES.map((s) => {
+                    const st = CurriculumVitae.estado[s.key];
+                    const n = st.itens.length;
+                    const cntTxt = st.loading
+                        ? '…'
+                        : s.key === 'treinamentos' && totalHoras > 0
+                        ? `${n} · ${totalHoras}h`
+                        : String(n);
+                    return `
+                        <a href="#tc-cv-sec-${s.key}" class="tc-cv-anchor${n > 0 ? ' is-filled' : ''}">
+                            <span>${Utils.escapeHtml(s.rotuloCurto)}</span>
+                            <span class="tc-cv-anchor-cnt">${Utils.escapeHtml(cntTxt)}</span>
+                        </a>
+                    `;
+                }).join('');
+            }
+
+            const preenchidas = CurriculumVitae.SECOES.filter(
+                (s) => (CurriculumVitae.estado[s.key]?.itens?.length || 0) > 0
+            ).length;
+            const progTxt = document.getElementById('tc-cv-prog-text');
+            const progFill = document.getElementById('tc-cv-prog-fill');
+            if (progTxt) progTxt.textContent = `${preenchidas}/6 seções preenchidas`;
+            if (progFill) progFill.style.width = `${Math.round((preenchidas / 6) * 100)}%`;
+        },
+
+        estilizarIframeForm(iframe) {
+            if (!iframe) return;
+            try {
+                const doc = iframe.contentDocument;
+                if (!doc || !doc.head || !doc.documentElement) return;
+                const t = lerTokensTemaParaAba();
+                const scheme = document.documentElement.getAttribute('data-tc-theme') || 'institucional';
+                const mode = document.documentElement.getAttribute('data-tc-mode') || 'light';
+                doc.documentElement.setAttribute('data-tc-theme', scheme);
+                doc.documentElement.setAttribute('data-tc-mode', mode);
+
+                let st = doc.getElementById('tcemg-cv-iframe-style');
+                if (!st) {
+                    st = doc.createElement('style');
+                    st.id = 'tcemg-cv-iframe-style';
+                    doc.head.appendChild(st);
+                }
+                st.textContent = `
+                    html, body {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: ${t.surface} !important;
+                        color: ${t.text} !important;
+                        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
+                    }
+                    .page-header, .page-sidebar-wrapper, .page-sidebar, .page-bar,
+                    .page-footer, .divPrincipalFicha, #formulario\\:divCabecalho,
+                    .navbar, .scroll-to-top {
+                        display: none !important;
+                    }
+                    .page-container, .page-content-wrapper, .page-content,
+                    #formulario, #formulario\\:divConteudo, .divPrincipal {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        min-height: 0 !important;
+                        background: transparent !important;
+                        border: 0 !important;
+                        box-shadow: none !important;
+                    }
+                    #formulario\\:divConteudo {
+                        padding: 16px 20px 22px !important;
+                    }
+                    fieldset, .ui-fieldset, .ui-panel, .ui-panel-content {
+                        background: transparent !important;
+                        border: 0 !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                        box-shadow: none !important;
+                        color: ${t.text} !important;
+                    }
+                    fieldset > legend, .ui-fieldset-legend {
+                        display: none !important;
+                    }
+                    label, .ui-outputlabel, .campoFormulario label {
+                        color: ${t.text} !important;
+                        font-size: 12.5px !important;
+                        font-weight: 600 !important;
+                        margin-bottom: 4px !important;
+                    }
+                    .campoFormulario {
+                        margin-bottom: 12px !important;
+                        float: none !important;
+                        width: 100% !important;
+                    }
+                    input[type="text"], input[type="number"], textarea, select,
+                    .ui-inputfield, .ui-autocomplete-input {
+                        background: ${t.bg} !important;
+                        color: ${t.text} !important;
+                        border: 1px solid ${t.border} !important;
+                        border-radius: 8px !important;
+                        padding: 7px 10px !important;
+                        font-size: 13px !important;
+                        box-shadow: none !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        box-sizing: border-box !important;
+                    }
+                    textarea, .ui-inputtextarea {
+                        min-height: 76px !important;
+                    }
+                    .ui-autocomplete {
+                        display: inline-flex !important;
+                        width: 100% !important;
+                        position: relative !important;
+                    }
+                    .ui-autocomplete > button.ui-button-icon-only {
+                        background: ${t.surface} !important;
+                        border: 1px solid ${t.border} !important;
+                        color: ${t.text} !important;
+                        border-radius: 0 8px 8px 0 !important;
+                        height: auto !important;
+                    }
+                    .ui-autocomplete-panel, .ui-datepicker {
+                        background: ${t.surface} !important;
+                        color: ${t.text} !important;
+                        border: 1px solid ${t.border} !important;
+                        border-radius: 10px !important;
+                        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25) !important;
+                    }
+                    .ui-autocomplete-list-item, .ui-autocomplete-item {
+                        color: ${t.text} !important;
+                        padding: 7px 10px !important;
+                    }
+                    .ui-autocomplete-item.ui-state-highlight,
+                    .ui-autocomplete-list-item.ui-state-highlight {
+                        background: ${t.brandSoft} !important;
+                        color: ${t.brandText} !important;
+                    }
+                    .botoes_acao, .box_botoes {
+                        margin-top: 16px !important;
+                        padding-top: 14px !important;
+                        border-top: 1px solid ${t.border} !important;
+                        width: 100% !important;
+                    }
+                    button.ui-button:not(.ui-button-icon-only),
+                    input[type="submit"], .salvar_tela_insercao, .voltar_tela_insercao {
+                        border-radius: 9px !important;
+                        padding: 8px 16px !important;
+                        font-size: 13px !important;
+                        font-weight: 600 !important;
+                        cursor: pointer !important;
+                        text-shadow: none !important;
+                        box-shadow: none !important;
+                        background-image: none !important;
+                    }
+                    .salvar_tela_insercao, button[id*="Salvar"], button.btn_salvar {
+                        background: ${t.brand} !important;
+                        border: 1px solid ${t.brand} !important;
+                        color: ${t.btnText} !important;
+                    }
+                    .voltar_tela_insercao {
+                        background: ${t.bg} !important;
+                        border: 1px solid ${t.border} !important;
+                        color: ${t.text} !important;
+                    }
+                    .ui-messages-error {
+                        background: rgba(220, 38, 38, 0.12) !important;
+                        border: 1px solid rgba(220, 38, 38, 0.35) !important;
+                        border-radius: 9px !important;
+                        padding: 10px 12px !important;
+                        margin-bottom: 12px !important;
+                    }
+                `;
+
+                // Intercepta o botão Voltar dentro do iframe para fechar o modal suavemente
+                doc.querySelectorAll('.voltar_tela_insercao').forEach((btnVoltar) => {
+                    if (btnVoltar.dataset.tcVoltarBound === '1') return;
+                    btnVoltar.dataset.tcVoltarBound = '1';
+                    btnVoltar.addEventListener(
+                        'click',
+                        (ev) => {
+                            ev.preventDefault();
+                            ev.stopImmediatePropagation();
+                            CurriculumVitae.fecharModal();
+                        },
+                        true
+                    );
+                });
+            } catch (_) {
+                // Ignora indisponibilidade transitória durante navegação do iframe
+            }
+        },
+
+        garantirModais() {
+            if (!document.getElementById(CV_MODAL_ID)) {
+                const modal = document.createElement('div');
+                modal.id = CV_MODAL_ID;
+                modal.setAttribute('role', 'dialog');
+                modal.setAttribute('aria-modal', 'true');
+                modal.innerHTML = `
+                    <div class="tc-cv-modal-card">
+                        <div class="tc-cv-modal-head">
+                            <div>
+                                <h3 class="tc-cv-modal-title" id="tc-cv-modal-title">Curriculum Vitae</h3>
+                                <div class="tc-cv-modal-sub" id="tc-cv-modal-sub">Formulário oficial do SIGESP integrado ao tema ativo</div>
+                            </div>
+                            <button type="button" class="tc-cv-modal-close" id="tc-cv-modal-close" aria-label="Fechar">${Icons.close}</button>
+                        </div>
+                        <div class="tc-cv-iframe-wrap">
+                            <div class="tc-cv-iframe-loading" id="tc-cv-iframe-loading">
+                                <span class="tc-cv-spinner"></span>
+                                <span id="tc-cv-iframe-loading-msg">Carregando formulário oficial do SIGESP...</span>
+                            </div>
+                            <iframe id="tcemg-cv-iframe" name="tcemg-cv-iframe" title="Formulário Curriculum Vitae"></iframe>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+
+                modal.addEventListener('click', (ev) => {
+                    if (ev.target === modal) CurriculumVitae.fecharModal();
+                });
+                modal.querySelector('#tc-cv-modal-close')?.addEventListener('click', () => {
+                    CurriculumVitae.fecharModal();
+                });
+
+                const iframe = modal.querySelector('#tcemg-cv-iframe');
+                iframe?.addEventListener('load', () => CurriculumVitae._aoCarregarIframe(iframe));
+            }
+
+            if (!document.getElementById('tcemg-cv-confirm')) {
+                const conf = document.createElement('div');
+                conf.id = 'tcemg-cv-confirm';
+                conf.setAttribute('role', 'dialog');
+                conf.setAttribute('aria-modal', 'true');
+                conf.innerHTML = `
+                    <div class="tc-cv-confirm-card">
+                        <div class="tc-cv-modal-head">
+                            <h3 class="tc-cv-modal-title">Confirmar exclusão</h3>
+                            <button type="button" class="tc-cv-modal-close" id="tc-cv-confirm-close" aria-label="Fechar">${Icons.close}</button>
+                        </div>
+                        <div class="tc-cv-confirm-body">
+                            <span id="tc-cv-confirm-msg">Tem certeza que deseja excluir este registro do seu Curriculum Vitae?</span>
+                            <div class="tc-cv-confirm-item" id="tc-cv-confirm-item"></div>
+                        </div>
+                        <div class="tc-cv-confirm-foot">
+                            <button type="button" class="tc-cv-btn" id="tc-cv-confirm-cancel">Cancelar</button>
+                            <button type="button" class="tc-cv-btn is-danger" id="tc-cv-confirm-ok">Excluir registro</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(conf);
+
+                conf.addEventListener('click', (ev) => {
+                    if (ev.target === conf && !CurriculumVitae.confirmacao.excluindo) {
+                        CurriculumVitae.fecharConfirmacao();
+                    }
+                });
+                conf.querySelector('#tc-cv-confirm-close')?.addEventListener('click', () => {
+                    if (!CurriculumVitae.confirmacao.excluindo) CurriculumVitae.fecharConfirmacao();
+                });
+                conf.querySelector('#tc-cv-confirm-cancel')?.addEventListener('click', () => {
+                    if (!CurriculumVitae.confirmacao.excluindo) CurriculumVitae.fecharConfirmacao();
+                });
+                conf.querySelector('#tc-cv-confirm-ok')?.addEventListener('click', () => {
+                    CurriculumVitae.executarExclusaoConfirmada();
+                });
+            }
+        },
+
+        _aoCarregarIframe(iframe) {
+            if (!CurriculumVitae.modal.aberto) return;
+            let href = '';
+            try {
+                href = iframe.contentWindow?.location?.href || '';
+            } catch (_) {
+                return;
+            }
+            if (!href || href === 'about:blank') return;
+
+            if (/login/i.test(href)) {
+                CurriculumVitae.fecharModal();
+                Notifier.exibirToast(
+                    'Sessão expirada',
+                    'Faça login novamente para adicionar ou editar informações do currículo.',
+                    'warning'
+                );
+                return;
+            }
+
+            if (/\/gerarHash\//i.test(href)) {
+                // Aguarda o redirecionamento intermediário /gerarHash/ concluir sozinho dentro do iframe
+                return;
+            }
+
+            if (/manterCurriculum/i.test(href)) {
+                CurriculumVitae.modal.fase = 'form';
+                CurriculumVitae.estilizarIframeForm(iframe);
+                document.getElementById('tc-cv-iframe-loading')?.classList.add('is-hidden');
+                return;
+            }
+
+            if (/pesquisarCurriculum/i.test(href) && CurriculumVitae.modal.fase === 'form') {
+                // Formulário salvo com sucesso e SIGESP retornou à listagem!
+                const secaoKey = CurriculumVitae.modal.secaoKey;
+                const secao = CurriculumVitae.obterSecao(secaoKey);
+                CurriculumVitae.fecharModal();
+                Notifier.exibirToast(
+                    'Currículo atualizado',
+                    `${secao?.titulo || 'Seção'} salva com sucesso no SIGESP.`,
+                    'success'
+                );
+                if (secaoKey) {
+                    CurriculumVitae.carregarSecao(secaoKey);
+                }
+            }
+        },
+
+        async abrirModalFormulario(secaoKey, modo, item = null) {
+            const secao = CurriculumVitae.obterSecao(secaoKey);
+            if (!secao) return;
+
+            if (window.location.protocol === 'file:') {
+                Notifier.exibirToast(
+                    'Prévia local',
+                    `No Portal do Servidor real, este botão abre o formulário oficial de "${secao.titulo}" em modal tematizado.`,
+                    'info'
+                );
+                return;
+            }
+
+            CurriculumVitae.garantirModais();
+            CurriculumVitae.modal = { aberto: true, secaoKey, modo, fase: 'loading', item };
+
+            const modal = document.getElementById(CV_MODAL_ID);
+            const titleEl = document.getElementById('tc-cv-modal-title');
+            const subEl = document.getElementById('tc-cv-modal-sub');
+            const loadEl = document.getElementById('tc-cv-iframe-loading');
+            const loadMsg = document.getElementById('tc-cv-iframe-loading-msg');
+            const iframe = document.getElementById('tcemg-cv-iframe');
+
+            if (titleEl) {
+                titleEl.textContent = `${modo === 'editar' ? 'Editar' : 'Adicionar'} ${secao.titulo}`;
+            }
+            if (subEl) {
+                subEl.textContent =
+                    modo === 'editar'
+                        ? CurriculumVitae._tituloResumoItem(secaoKey, item) ||
+                          'Alteração integrada ao formulário oficial do SIGESP'
+                        : 'Inclusão integrada ao formulário oficial do SIGESP';
+            }
+            if (loadMsg) {
+                loadMsg.textContent = `Carregando formulário de ${secao.titulo}...`;
+            }
+            if (loadEl) loadEl.classList.remove('is-hidden');
+            if (iframe) iframe.src = 'about:blank';
+            modal?.classList.add('is-open');
+
+            try {
+                const ctx = await PortalClient.inicializarSubtelaCurriculum(secao.rotulosSubmenu);
+                let camposSubmit = { ...ctx.campos };
+                let btnName = ctx.botoes.inserir;
+
+                if (modo === 'editar') {
+                    if (!item?.rowKey) {
+                        throw new Error('Registro selecionado não possui identificador (data-rk).');
+                    }
+                    const sel = await PortalClient.selecionarLinhaTabelaCurriculum(ctx, item.rowKey);
+                    camposSubmit = sel.campos;
+                    btnName = sel.botoes.editar;
+                }
+
+                if (!btnName) {
+                    throw new Error(
+                        `Botão "${modo === 'editar' ? 'Editar' : 'Inserir'}" não localizado na subtela oficial.`
+                    );
+                }
+
+                if (!CurriculumVitae.modal.aberto) return;
+
+                // Submete o formulário oficial diretamente no iframe same-origin para preservar widgets PrimeFaces e ViewState
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = ctx.action;
+                form.target = 'tcemg-cv-iframe';
+                if (ctx.enctype) form.enctype = ctx.enctype;
+                form.style.display = 'none';
+
+                Object.entries(camposSubmit).forEach(([k, v]) => {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = k;
+                    inp.value = String(v ?? '');
+                    form.appendChild(inp);
+                });
+                const btnInp = document.createElement('input');
+                btnInp.type = 'hidden';
+                btnInp.name = btnName;
+                btnInp.value = '';
+                form.appendChild(btnInp);
+
+                document.body.appendChild(form);
+                form.submit();
+                form.remove();
+            } catch (err) {
+                CurriculumVitae.fecharModal();
+                Notifier.exibirToast(
+                    'Não foi possível abrir o formulário',
+                    err?.message || 'Use "Ver menu original" para acessar a subtela diretamente.',
+                    'warning'
+                );
+            }
+        },
+
+        fecharModal() {
+            const modal = document.getElementById(CV_MODAL_ID);
+            const iframe = document.getElementById('tcemg-cv-iframe');
+            modal?.classList.remove('is-open');
+            if (iframe) iframe.src = 'about:blank';
+            CurriculumVitae.modal = {
+                aberto: false,
+                secaoKey: null,
+                modo: null,
+                fase: 'idle',
+                item: null
+            };
+        },
+
+        abrirConfirmacaoExclusao(secaoKey, item) {
+            const secao = CurriculumVitae.obterSecao(secaoKey);
+            if (!secao || !item) return;
+
+            if (window.location.protocol === 'file:') {
+                Notifier.exibirToast(
+                    'Prévia local',
+                    `No Portal do Servidor real, a exclusão remove "${CurriculumVitae._tituloResumoItem(secaoKey, item)}" via AJAX oficial do SIGESP.`,
+                    'info'
+                );
+                return;
+            }
+
+            CurriculumVitae.garantirModais();
+            CurriculumVitae.confirmacao = { secaoKey, item, excluindo: false };
+            const conf = document.getElementById('tcemg-cv-confirm');
+            const msg = document.getElementById('tc-cv-confirm-msg');
+            const itemBox = document.getElementById('tc-cv-confirm-item');
+            const okBtn = document.getElementById('tc-cv-confirm-ok');
+
+            if (msg) {
+                msg.textContent = `Deseja remover este registro de ${secao.titulo}? Essa ação será gravada diretamente no SIGESP.`;
+            }
+            if (itemBox) {
+                itemBox.textContent = CurriculumVitae._tituloResumoItem(secaoKey, item);
+            }
+            if (okBtn) {
+                okBtn.disabled = false;
+                okBtn.textContent = 'Excluir registro';
+            }
+            conf?.classList.add('is-open');
+        },
+
+        fecharConfirmacao() {
+            document.getElementById('tcemg-cv-confirm')?.classList.remove('is-open');
+            CurriculumVitae.confirmacao = { secaoKey: null, item: null, excluindo: false };
+        },
+
+        async executarExclusaoConfirmada() {
+            const { secaoKey, item, excluindo } = CurriculumVitae.confirmacao;
+            if (!secaoKey || !item || excluindo) return;
+            const secao = CurriculumVitae.obterSecao(secaoKey);
+            if (!secao) return;
+
+            CurriculumVitae.confirmacao.excluindo = true;
+            const okBtn = document.getElementById('tc-cv-confirm-ok');
+            if (okBtn) {
+                okBtn.disabled = true;
+                okBtn.textContent = 'Excluindo...';
+            }
+
+            try {
+                await PortalClient.excluirRegistroCurriculum(secao.rotulosSubmenu, item.rowKey);
+                CurriculumVitae.fecharConfirmacao();
+                Notifier.exibirToast(
+                    'Registro excluído',
+                    `Item removido de ${secao.titulo} com sucesso.`,
+                    'success'
+                );
+                await CurriculumVitae.carregarSecao(secaoKey);
+            } catch (err) {
+                CurriculumVitae.confirmacao.excluindo = false;
+                if (okBtn) {
+                    okBtn.disabled = false;
+                    okBtn.textContent = 'Excluir registro';
+                }
+                Notifier.exibirToast(
+                    'Não foi possível excluir',
+                    err?.message || 'Tente novamente ou use "Ver menu original".',
+                    'warning'
+                );
+            }
+        },
+
+        imprimirCurriculo() {
+            const perfil = state.perfil || Parsers.perfil(document) || {};
+            const win = window.open('', '_blank');
+            if (!win) {
+                Notifier.exibirToast(
+                    'Pop-up bloqueado',
+                    'Permita pop-ups para o portal para gerar a versão de impressão/PDF do currículo.',
+                    'warning'
+                );
+                return;
+            }
+
+            const secHtml = CurriculumVitae.SECOES.map((s) => {
+                const itens = CurriculumVitae.estado[s.key]?.itens || [];
+                if (!itens.length) return '';
+                const linhas = itens
+                    .map((it) => {
+                        if (s.key === 'experiencia') {
+                            return `<div class="it"><strong>${Utils.escapeHtml(it.funcao)}</strong><div class="sub">${Utils.escapeHtml([it.instituicao, it.area].filter(Boolean).join(' · '))}</div><div class="meta">${Utils.escapeHtml(`${it.inicio || '—'} – ${it.fim || 'Atual'}`)}</div></div>`;
+                        }
+                        if (s.key === 'instrucao') {
+                            return `<div class="it"><strong>${Utils.escapeHtml([it.nivel, it.curso || it.escolaridade].filter(Boolean).join(' — '))}</strong><div class="meta">${Utils.escapeHtml([it.categoria, it.escolaridade, it.ano ? `Conclusão: ${it.ano}` : ''].filter(Boolean).join(' · '))}</div></div>`;
+                        }
+                        if (s.key === 'treinamentos') {
+                            return `<div class="it"><strong>${Utils.escapeHtml(it.curso)}</strong><div class="meta">${Utils.escapeHtml([it.instituicao, it.horasRaw ? `${it.horasRaw}h` : '', [it.inicio, it.conclusao].filter(Boolean).join(' – ')].filter(Boolean).join(' · '))}</div></div>`;
+                        }
+                        if (s.key === 'conhecimentos') {
+                            return `<div class="it"><strong>${Utils.escapeHtml(it.conhecimento)}</strong>${it.nivel ? ` (${Utils.escapeHtml(it.nivel)})` : ''}${it.descricao ? `<div class="meta">${Utils.escapeHtml(it.descricao)}</div>` : ''}</div>`;
+                        }
+                        if (s.key === 'publicacoes') {
+                            return `<div class="it"><strong>${Utils.escapeHtml(it.titulo)}</strong><div class="meta">${Utils.escapeHtml([it.veiculo, it.area, it.data].filter(Boolean).join(' · '))}</div></div>`;
+                        }
+                        return `<div class="it"><strong>${Utils.escapeHtml(it.interesse)}</strong>${it.lotacao ? `<div class="meta">Lotação de interesse: ${Utils.escapeHtml(it.lotacao)}</div>` : ''}</div>`;
+                    })
+                    .join('');
+                return `<section><h2>${Utils.escapeHtml(s.titulo)}</h2>${linhas}</section>`;
+            })
+                .filter(Boolean)
+                .join('');
+
+            const nome = Utils.escapeHtml(perfil.nome || 'Servidor(a) TCE-MG');
+            const cargo = Utils.escapeHtml(perfil.cargo || '');
+            const meta = Utils.escapeHtml(
+                [perfil.matricula ? `Matrícula ${perfil.matricula}` : '', perfil.lotacao || '']
+                    .filter(Boolean)
+                    .join(' · ')
+            );
+            const dataHoje = new Date().toLocaleDateString('pt-BR');
+
+            win.document.open();
+            win.document.write(
+                `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Curriculum Vitae — ${nome}</title>` +
+                    `<style>*{box-sizing:border-box}body{margin:0;padding:28px 36px;font-family:'Segoe UI',Arial,sans-serif;color:#111827;background:#fff;line-height:1.45;}` +
+                    `.bar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #E5E7EB;}` +
+                    `.bar button{padding:7px 14px;border-radius:8px !important;border:1px solid #9A1E1E;background:#9A1E1E;color:#fff;font-weight:600;cursor:pointer;font-size:12.5px;}` +
+                    `header{border-bottom:2.5px solid #9A1E1E;padding-bottom:12px;margin-bottom:18px;}` +
+                    `h1{margin:0;font-size:22px;} .cargo{font-size:13.5px;color:#374151;margin-top:2px;font-weight:600;} .meta{font-size:12px;color:#6B7280;margin-top:4px;}` +
+                    `section{margin-bottom:18px;page-break-inside:avoid;} h2{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#9A1E1E;border-bottom:1px solid #E5E7EB;padding-bottom:4px;}` +
+                    `.it{margin-bottom:8px;font-size:12.5px;} .sub{color:#374151;} footer{margin-top:24px;font-size:11px;color:#9CA3AF;text-align:right;}` +
+                    `@media print{.bar{display:none!important}body{padding:0}}</style></head><body>` +
+                    `<div class="bar"><button onclick="window.print()">Imprimir / Salvar PDF</button></div>` +
+                    `<header><h1>${nome}</h1>${cargo ? `<div class="cargo">${cargo}</div>` : ''}${meta ? `<div class="meta">${meta}</div>` : ''}</header>` +
+                    `${secHtml || '<p>Nenhum registro preenchido no Curriculum Vitae.</p>'}` +
+                    `<footer>Gerado via Portal do Servidor TCE-MG em ${dataHoje}</footer>` +
+                    `</body></html>`
+            );
+            win.document.close();
+            setTimeout(() => {
+                try {
+                    win.focus();
+                    win.print();
+                } catch (_) {
+                    // Usuário pode clicar no botão Imprimir manualmente
+                }
+            }, 300);
+        },
+
+        _localizarConteudoOriginal() {
+            const porId = document.getElementById('formulario:divConteudo');
+            if (porId) return porId;
+            const form = document.getElementById('formulario');
+            if (!form) return null;
+            const linkMenu = form.querySelector('a[id*="CL_MN_TL_subMenu_"]');
+            return (
+                linkMenu?.closest('.ui-panel') ||
+                linkMenu?.closest('.divPrincipal') ||
+                linkMenu?.parentElement ||
+                null
+            );
+        },
+
+        alternarMenuOriginal() {
+            CurriculumVitae.mostrarMenuOriginal = !CurriculumVitae.mostrarMenuOriginal;
+            const cont = CurriculumVitae._localizarConteudoOriginal();
+            if (cont) {
+                cont.classList.toggle('tcemg-cv-orig-hidden', !CurriculumVitae.mostrarMenuOriginal);
+            }
+            const btn = document.getElementById('tc-cv-btn-orig');
+            if (btn) {
+                btn.textContent = CurriculumVitae.mostrarMenuOriginal
+                    ? 'Ocultar menu original'
+                    : 'Ver menu original';
+                btn.setAttribute('aria-expanded', String(CurriculumVitae.mostrarMenuOriginal));
+            }
+        },
+
+        montar() {
+            if (document.getElementById(CV_ROOT_ID)) return;
+            const conteudoOrig = CurriculumVitae._localizarConteudoOriginal();
+            const cab = document.getElementById('formulario:divCabecalho');
+            const ancora = conteudoOrig || cab || document.querySelector('#formulario');
+            if (!ancora) return;
+
+            CurriculumVitae.injetarEstilos();
+            document.body.classList.add('tcemg-cv-active');
+            if (cab) {
+                Array.from(cab.children).forEach((filho) => {
+                    if (!filho.classList.contains('page-bar')) {
+                        filho.classList.add('tcemg-ficha-hidden');
+                    }
+                });
+            }
+
+            const perfil = Parsers.perfil(document);
+            state.perfil = perfil;
+            if (perfil.dataExercicio) {
+                Probatorio.salvarDataExercicio(perfil.matricula, perfil.dataExercicio);
+            }
+            NotificationCenter.sincronizarSubpagina(perfil);
+            const iniciais = Utils.iniciais(perfil.nome);
+            const emailM365 = M365Photo.extrairEmailUsuario();
+            const cachedM365 = M365Photo.lerCache(emailM365);
+            const fotoInicial = cachedM365 || perfil.fotoSrc;
+            const avatarHtml = fotoInicial
+                ? `<img src="${Utils.escapeHtml(fotoInicial)}" alt="${Utils.escapeHtml(perfil.nome)}" onerror="this.remove();" />`
+                : Utils.escapeHtml(iniciais);
+
+            const secExp = CurriculumVitae.obterSecao('experiencia');
+            const secEdu = CurriculumVitae.obterSecao('instrucao');
+            const secTrain = CurriculumVitae.obterSecao('treinamentos');
+            const secSkills = CurriculumVitae.obterSecao('conhecimentos');
+            const secPub = CurriculumVitae.obterSecao('publicacoes');
+            const secInt = CurriculumVitae.obterSecao('interesses');
+
+            const root = document.createElement('section');
+            root.id = CV_ROOT_ID;
+            root.setAttribute('aria-label', 'Curriculum Vitae Unificado');
+            root.innerHTML = `
+                <div class="tc-cv-card tc-cv-hero">
+                    <div class="tc-cv-hero-top">
+                        <div class="tc-cv-hero-left">
+                            <div class="tc-cv-avatar" id="tc-cv-avatar">${avatarHtml}</div>
+                            <div style="min-width:0;">
+                                <div class="tc-cv-kicker">Curriculum Vitae · Banco de Talentos TCE-MG</div>
+                                <h1 class="tc-cv-name">${Utils.escapeHtml(perfil.nome || 'Servidor(a)')}</h1>
+                                ${perfil.cargo ? `<div class="tc-cv-role">${Utils.escapeHtml(perfil.cargo)}</div>` : ''}
+                                <div class="tc-cv-pills">
+                                    ${perfil.matricula ? `<span class="tc-cv-pill">${Icons.idBadge}<span>Matrícula ${Utils.escapeHtml(perfil.matricula)}</span></span>` : ''}
+                                    ${
+                                        perfil.lotacao
+                                            ? `<button type="button" class="tc-cv-pill is-org" data-tc-open-org="${Utils.escapeHtml(perfil.lotacao)}" title="Ver hierarquia da unidade no SISORG">${Icons.building}<span>${Utils.escapeHtml(perfil.lotacao)}</span>${Icons.orgTree}</button>`
+                                            : ''
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tc-cv-actions">
+                            <button type="button" class="tc-cv-btn is-soft" id="tc-cv-btn-print" title="Gerar versão consolidada para impressão ou PDF">
+                                ${Icons.printer}<span>Imprimir / PDF</span>
+                            </button>
+                            <button type="button" class="tc-cv-btn" id="tc-cv-btn-refresh" title="Recarregar todas as 6 seções">
+                                ${Icons.refresh}<span>Atualizar</span>
+                            </button>
+                            <button type="button" class="tc-cv-btn is-muted" id="tc-cv-btn-orig" title="Exibir ou ocultar o menu de subtelas original do SIGESP">
+                                Ver menu original
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tc-cv-meta-bar">
+                        <nav class="tc-cv-anchors" id="tc-cv-anchors" aria-label="Navegação rápida das seções do currículo"></nav>
+                        <div class="tc-cv-progress">
+                            <span id="tc-cv-prog-text">Carregando...</span>
+                            <div class="tc-cv-progress-track">
+                                <div class="tc-cv-progress-fill" id="tc-cv-prog-fill" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ${CurriculumVitae._renderSecaoCard(secExp)}
+                ${CurriculumVitae._renderSecaoCard(secEdu)}
+                ${CurriculumVitae._renderSecaoCard(secTrain)}
+                ${CurriculumVitae._renderSecaoCard(secSkills)}
+                <div class="tc-cv-pair-grid">
+                    ${CurriculumVitae._renderSecaoCard(secPub)}
+                    ${CurriculumVitae._renderSecaoCard(secInt)}
+                </div>
+            `;
+
+            if (conteudoOrig) {
+                conteudoOrig.classList.add('tcemg-cv-orig-hidden');
+                conteudoOrig.after(root);
+            } else {
+                ancora.after(root);
+            }
+
+            CurriculumVitae.atualizarCabecalhoHero();
+            M365Photo.enriquecerAvatar(root.querySelector('#tc-cv-avatar'), perfil.nome);
+            CurriculumVitae._vincularEventos(root);
+            CurriculumVitae.carregarTodas();
+        },
+
+        _vincularEventos(root) {
+            root.addEventListener('click', (event) => {
+                const btnOrg = event.target.closest('[data-tc-open-org]');
+                if (btnOrg) {
+                    SisorgOrg.abrir(btnOrg.getAttribute('data-tc-open-org'));
+                    return;
+                }
+
+                if (event.target.closest('#tc-cv-btn-print')) {
+                    CurriculumVitae.imprimirCurriculo();
+                    return;
+                }
+
+                if (event.target.closest('#tc-cv-btn-refresh')) {
+                    CurriculumVitae.carregarTodas();
+                    return;
+                }
+
+                if (event.target.closest('#tc-cv-btn-orig')) {
+                    CurriculumVitae.alternarMenuOriginal();
+                    return;
+                }
+
+                if (event.target.closest('#tc-cv-toggle-train')) {
+                    CurriculumVitae.expandirTreinamentos = !CurriculumVitae.expandirTreinamentos;
+                    CurriculumVitae.atualizarSecaoDom('treinamentos');
+                    return;
+                }
+
+                const btnRetry = event.target.closest('[data-tc-cv-retry]');
+                if (btnRetry) {
+                    CurriculumVitae.carregarSecao(btnRetry.getAttribute('data-tc-cv-retry'));
+                    return;
+                }
+
+                const btnAdd = event.target.closest('[data-tc-cv-add]');
+                if (btnAdd) {
+                    CurriculumVitae.abrirModalFormulario(btnAdd.getAttribute('data-tc-cv-add'), 'inserir');
+                    return;
+                }
+
+                const btnEdit = event.target.closest('[data-tc-cv-edit]');
+                if (btnEdit) {
+                    const key = btnEdit.getAttribute('data-tc-cv-edit');
+                    const rk = btnEdit.getAttribute('data-tc-cv-rk');
+                    const item = (CurriculumVitae.estado[key]?.itens || []).find((x) => x.rowKey === rk);
+                    CurriculumVitae.abrirModalFormulario(key, 'editar', item);
+                    return;
+                }
+
+                const btnDel = event.target.closest('[data-tc-cv-del]');
+                if (btnDel) {
+                    const key = btnDel.getAttribute('data-tc-cv-del');
+                    const rk = btnDel.getAttribute('data-tc-cv-rk');
+                    const item = (CurriculumVitae.estado[key]?.itens || []).find((x) => x.rowKey === rk);
+                    CurriculumVitae.abrirConfirmacaoExclusao(key, item);
+                }
+            });
+
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key !== 'Escape') return;
+                if (CurriculumVitae.modal.aberto) {
+                    CurriculumVitae.fecharModal();
+                } else if (CurriculumVitae.confirmacao.secaoKey && !CurriculumVitae.confirmacao.excluindo) {
+                    CurriculumVitae.fecharConfirmacao();
+                }
+            });
+        },
+
+        init() {
+            if (CurriculumVitae.inicializado || !CurriculumVitae.ehPaginaCurriculum()) return;
+            CurriculumVitae.inicializado = true;
+            CurriculumVitae.montar();
+        }
+    };
+    /* =========================================================================
        13. BOOTSTRAP (Executa no DOMContentLoaded — muito antes do document_idle)
     ========================================================================= */
 
     function iniciarAplicacao() {
+        if (window !== window.top) return;
         if (document.title) {
             ORIGINAL_TITLE = document.title;
         }
@@ -16156,6 +18811,7 @@ html.tcemg-freq-anual-page:not(.tcemg-freq-show-orig) .ui-panel:has(#legendaFreq
                 montarPerfilSlimSubpagina();
                 iniciarObservadorSlimSubpagina();
                 FrequenciaAnual.iniciarSeAplicavel();
+                CurriculumVitae.init();
             }
         } finally {
             AntiFouc.reordenarEstilosNoHead();

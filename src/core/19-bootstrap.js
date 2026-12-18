@@ -3,6 +3,7 @@
     ========================================================================= */
 
     function iniciarAplicacao() {
+        if (window !== window.top) return;
         if (document.title) {
             ORIGINAL_TITLE = document.title;
         }
@@ -23,6 +24,7 @@
                 montarPerfilSlimSubpagina();
                 iniciarObservadorSlimSubpagina();
                 FrequenciaAnual.iniciarSeAplicavel();
+                CurriculumVitae.init();
             }
         } finally {
             AntiFouc.reordenarEstilosNoHead();

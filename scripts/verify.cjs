@@ -14,6 +14,7 @@ const preview = fs.readFileSync(path.join(root, 'mocks/preview.html'), 'utf8');
 const previewSub = fs.readFileSync(path.join(root, 'mocks/preview-subpagina.html'), 'utf8');
 const previewLogin = fs.readFileSync(path.join(root, 'mocks/preview-login.html'), 'utf8');
 const previewFreqAnual = fs.readFileSync(path.join(root, 'mocks/preview-frequencia-anual.html'), 'utf8');
+const previewCurriculum = fs.readFileSync(path.join(root, 'mocks/preview-curriculum.html'), 'utf8');
 const srcManifest = JSON.parse(fs.readFileSync(path.join(root, 'src/extension/manifest.json'), 'utf8'));
 const extManifest = JSON.parse(fs.readFileSync(path.join(root, 'dist/edge-extension/manifest.json'), 'utf8'));
 
@@ -490,8 +491,38 @@ const checks = [
     code.includes('data-tc-pdf-codigo') &&
     !code.includes('Consultar Contracheques ${Icons.external}')
   ],
+  ['CSS template-literal escaping hygiene: no unescaped single-backslash colons (\\:) in src/styles/*.css', (() => {
+    const dir = path.join(root, 'src/styles');
+    const broken = [];
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css'))) {
+      const content = fs.readFileSync(path.join(dir, file), 'utf8');
+      if (/(?<!\\)\\:/.test(content)) broken.push(file);
+    }
+    return broken.length === 0;
+  })()],
+  ['Curriculum Vitae unificado (Proposta A: 6 subtelas consolidadas, modal iframe tematizado, exclusão AJAX oficial, impressão/PDF, âncoras, completude e @noframes)',
+    code.includes('const CurriculumVitae =') &&
+    code.includes('ehPaginaCurriculum()') &&
+    code.includes('inicializarSubtelaCurriculum(') &&
+    code.includes('listarTabelaCurriculum(') &&
+    code.includes('selecionarLinhaTabelaCurriculum(') &&
+    code.includes('excluirRegistroCurriculum(') &&
+    code.includes('abrirModalFormulario(') &&
+    code.includes('estilizarIframeForm(') &&
+    code.includes('imprimirCurriculo()') &&
+    code.includes('alternarMenuOriginal()') &&
+    code.includes('tcemg-cv-iframe') &&
+    code.includes('pesquisarCurriculumExperiencia.jsf') &&
+    code.includes('pesquisarCurriculumInstrucao.jsf') &&
+    code.includes('pesquisarCurriculumTreinamento.jsf') &&
+    code.includes('pesquisarCurriculumFerramenta.jsf') &&
+    code.includes('pesquisarCurriculumTrabPublicado.jsf') &&
+    code.includes('pesquisarCurriculumInteresse.jsf') &&
+    /@noframes\b/.test(code) &&
+    previewCurriculum.includes('data-tcemg-mode="curriculum"')
+  ],
   ['Privacy guard: mocks use only fictional placeholder data (no leaked CPFs, corporate emails or session hash tokens)', (() => {
-    const mocks = [home, sub, loginMock, ponto, banco, bancoXml, contra, preview, previewSub, previewLogin, previewFreqAnual];
+    const mocks = [home, sub, loginMock, ponto, banco, bancoXml, contra, preview, previewSub, previewLogin, previewFreqAnual, previewCurriculum];
     const cpfsPermitidos = new Set(['000.000.000-00', '111.111.111-11', '123.456.789-00', '999.999.999-99']);
     const emailsPermitidos = new Set(['maria.souza@tce.mg.gov.br', 'servidor@tce.mg.gov.br', 'usuario@tce.mg.gov.br']);
     const temVazamento = mocks.some((t) => {

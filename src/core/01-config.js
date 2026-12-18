@@ -15,6 +15,8 @@
     const NOTIF_CENTER_ID = 'tcemg-notif-center';
     const ORG_MODAL_ID = 'tcemg-org-modal';
     const FREQ_ANUAL_ID = 'tcemg-freq-anual-root';
+    const CV_ROOT_ID = 'tcemg-cv-root';
+    const CV_MODAL_ID = 'tcemg-cv-modal';
     const STYLE_GLOBAL_ID = 'tcemg-global-styles';
     const STYLE_NAVBAR_ID = 'tcemg-navbar-styles';
     const STYLE_SHELL_ID = 'tcemg-shell-styles';
@@ -24,6 +26,7 @@
     const STYLE_NOTIF_CENTER_ID = 'tcemg-notif-center-styles';
     const STYLE_ORG_MODAL_ID = 'tcemg-org-modal-styles';
     const STYLE_FREQ_ANUAL_ID = 'tcemg-freq-anual-styles';
+    const STYLE_CV_ID = 'tcemg-cv-styles';
     const STYLE_ID = 'tcemg-dash-styles';
     const THEME_STORAGE_SCHEME_KEY = 'tcemg_dash_theme_scheme_v1';
     const THEME_STORAGE_MODE_KEY = 'tcemg_dash_theme_mode_v1';

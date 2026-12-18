@@ -691,6 +691,294 @@
             }
 
             return compactoSeg.dias.length > 0 ? compactoSeg : null;
+        },
+
+        _extrairBotoesOpcoesTabela(root) {
+            const res = { inserir: '', editar: '', detalhar: '', excluir: '' };
+            if (!root) return res;
+            const painel = root.querySelector('#formulario\\:panelOpcoes') || root;
+            const botoes = Array.from(painel.querySelectorAll('button, input[type="submit"]'));
+            botoes.forEach((b) => {
+                const name = b.getAttribute('name') || b.id || '';
+                if (!name) return;
+                const cls = String(b.className || '').toLowerCase();
+                const txt = PortalClient._normalizarTexto(b.textContent || b.value || '');
+                if (!res.inserir && (cls.includes('btn_inserir') || txt === 'inserir' || txt === 'novo')) {
+                    res.inserir = name;
+                } else if (!res.editar && (cls.includes('btn_editar') || txt === 'editar' || txt === 'alterar')) {
+                    res.editar = name;
+                } else if (!res.detalhar && (cls.includes('btn_detalhar') || txt === 'detalhar' || txt === 'visualizar')) {
+                    res.detalhar = name;
+                } else if (!res.excluir && (cls.includes('btn_excluir') || txt === 'excluir' || txt === 'remover')) {
+                    res.excluir = name;
+                }
+            });
+            return res;
+        },
+
+        _extrairLinhasTabelaGenerica(doc) {
+            if (!doc) return { headers: [], rows: [] };
+            const headers = Array.from(
+                doc.querySelectorAll('#formulario\\:tabelaResultado_head th, #formulario\\:tabelaResultado thead th')
+            ).map((th) => (th.textContent || '').replace(/\s+/g, ' ').trim());
+
+            const trs = Array.from(
+                doc.querySelectorAll('#formulario\\:tabelaResultado_data tr')
+            ).filter((tr) => !tr.classList.contains('ui-datatable-empty-message'));
+
+            const rows = trs
+                .map((tr) => {
+                    const cells = Array.from(tr.querySelectorAll('td')).map((td) =>
+                        (td.textContent || '').replace(/\s+/g, ' ').trim()
+                    );
+                    const rowKey = tr.getAttribute('data-rk') || '';
+                    if (cells.length === 0 || cells.every((c) => !c)) return null;
+                    return { rowKey, cells };
+                })
+                .filter(Boolean);
+
+            return { headers, rows };
+        },
+
+        async listarTabelaCurriculum(listUrl) {
+            const resp = await fetch(listUrl, { method: 'GET', credentials: 'same-origin' });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status} ao consultar seção do Curriculum Vitae.`);
+            }
+            const htmlRaw = await resp.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(htmlRaw)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const res = await PortalClient._seguirRedirectHtmlSeNecessario(
+                htmlRaw,
+                resp.url || listUrl
+            );
+            const doc = res.doc;
+            let parsed = PortalClient._extrairLinhasTabelaGenerica(doc);
+
+            // Se houver mais de 1 página no paginador do PrimeFaces, busca 100 registros de uma vez via AJAX
+            const paginas = doc.querySelectorAll('#formulario\\:tabelaResultado .ui-paginator-page');
+            if (paginas.length > 1) {
+                const formData = PortalClient._coletarCamposForm(doc, 'formulario');
+                if (formData && formData.campos['javax.faces.ViewState']) {
+                    try {
+                        const xmlPag = await PortalClient.postJsfAjax(formData.action || listUrl, {
+                            ...formData.campos,
+                            'javax.faces.partial.ajax': 'true',
+                            'javax.faces.source': 'formulario:tabelaResultado',
+                            'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                            'javax.faces.partial.render': 'formulario:tabelaResultado',
+                            'formulario:tabelaResultado': 'formulario:tabelaResultado',
+                            'formulario:tabelaResultado_pagination': 'true',
+                            'formulario:tabelaResultado_first': '0',
+                            'formulario:tabelaResultado_rows': '100',
+                            'formulario:tabelaResultado_encodeFeature': 'true',
+                            'formulario:tabelaResultado_rppDD': '100'
+                        });
+                        const updMatch = xmlPag.match(
+                            /<update[^>]*id="formulario:tabelaResultado"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+                        );
+                        if (updMatch && updMatch[1]) {
+                            const frag = Utils.parseHtml(
+                                `<table><tbody id="formulario:tabelaResultado_data">${updMatch[1]}</tbody></table>`
+                            );
+                            const expanded = PortalClient._extrairLinhasTabelaGenerica(frag);
+                            if (expanded.rows.length > parsed.rows.length) {
+                                parsed = { headers: parsed.headers, rows: expanded.rows };
+                            }
+                        }
+                    } catch (_) {
+                        // Mantém primeira página caso a expansão de paginação falhe
+                    }
+                }
+            }
+
+            return parsed;
+        },
+
+        async inicializarSubtelaCurriculum(rotulosSubmenu) {
+            // Passo 0: busca uma Home fresca para ViewState e campoHashPaginaMenu válidos
+            const respHome = await fetch(URLS.home, { method: 'GET', credentials: 'same-origin' });
+            if (!respHome.ok) {
+                throw new Error(`HTTP ${respHome.status} ao inicializar sessão do portal.`);
+            }
+            const homeHtmlRaw = await respHome.text();
+            if (/IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(homeHtmlRaw)) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+            const resHome = await PortalClient._seguirRedirectHtmlSeNecessario(
+                homeHtmlRaw,
+                respHome.url || URLS.home
+            );
+            const docHome = resHome.doc;
+
+            // Passo 1: submete #formMenu -> "Curriculum Vitae"
+            const escopoMenu =
+                docHome.querySelector('#formMenu, .page-sidebar, .page-sidebar-menu') || docHome;
+            const linkCv = PortalClient._encontrarLinkPorRotulo(escopoMenu, ['Curriculum Vitae']);
+            if (!linkCv) {
+                throw new Error('Menu "Curriculum Vitae" não localizado na barra lateral.');
+            }
+            const subInfo = PortalClient._extrairSubmitPrimeFaces(linkCv);
+            const formMenuData = PortalClient._coletarCamposForm(docHome, subInfo?.formId);
+            if (!subInfo || !formMenuData) {
+                throw new Error('Não foi possível preparar a navegação do menu Curriculum Vitae.');
+            }
+
+            const resMenu = await PortalClient._postForm(
+                formMenuData.action || URLS.home,
+                { ...formMenuData.campos, ...subInfo.params },
+                formMenuData.enctype
+            );
+
+            // Passo 2: em paginaListarMenu.jsf, submete o item desejado (ex.: Experiência Profissional)
+            const linkSub = PortalClient._encontrarLinkPorRotulo(
+                resMenu.doc.getElementById('formulario') || resMenu.doc,
+                Array.isArray(rotulosSubmenu) ? rotulosSubmenu : [rotulosSubmenu]
+            );
+            if (!linkSub) {
+                throw new Error(`Submenu "${rotulosSubmenu}" não localizado em Curriculum Vitae.`);
+            }
+            const subItemInfo = PortalClient._extrairSubmitPrimeFaces(linkSub);
+            const formMenuLista = PortalClient._coletarCamposForm(resMenu.doc, subItemInfo?.formId);
+            if (!subItemInfo || !formMenuLista) {
+                throw new Error('Formulário do submenu de Curriculum Vitae não encontrado.');
+            }
+
+            const resPesq = await PortalClient._postForm(
+                formMenuLista.action || '/sightWebPortal/view/xhtml/paginaListarMenu.jsf',
+                { ...formMenuLista.campos, ...subItemInfo.params },
+                formMenuLista.enctype
+            );
+
+            const formPesq = PortalClient._coletarCamposForm(resPesq.doc, 'formulario');
+            if (!formPesq) {
+                throw new Error('Formulário da tela de listagem do Curriculum Vitae não encontrado.');
+            }
+
+            return {
+                doc: resPesq.doc,
+                url: resPesq.url,
+                action: formPesq.action || resPesq.url,
+                enctype: formPesq.enctype || 'multipart/form-data',
+                campos: formPesq.campos,
+                botoes: PortalClient._extrairBotoesOpcoesTabela(resPesq.doc)
+            };
+        },
+
+        async selecionarLinhaTabelaCurriculum(ctx, targetRowKey) {
+            if (!ctx || !targetRowKey) {
+                throw new Error('Registro selecionado inválido.');
+            }
+
+            // Se a linha estiver em outra página (>10 registros), expande para 100 antes do rowSelect
+            let camposAtuais = { ...ctx.campos };
+            const jaVisivel = Boolean(
+                ctx.doc?.querySelector(
+                    `#formulario\\:tabelaResultado_data tr[data-rk="${String(targetRowKey).replace(/"/g, '')}"]`
+                )
+            );
+            if (!jaVisivel && ctx.doc?.querySelectorAll('#formulario\\:tabelaResultado .ui-paginator-page').length > 1) {
+                const xmlPag = await PortalClient.postJsfAjax(ctx.action, {
+                    ...camposAtuais,
+                    'javax.faces.partial.ajax': 'true',
+                    'javax.faces.source': 'formulario:tabelaResultado',
+                    'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                    'javax.faces.partial.render': 'formulario:tabelaResultado',
+                    'formulario:tabelaResultado': 'formulario:tabelaResultado',
+                    'formulario:tabelaResultado_pagination': 'true',
+                    'formulario:tabelaResultado_first': '0',
+                    'formulario:tabelaResultado_rows': '100',
+                    'formulario:tabelaResultado_encodeFeature': 'true',
+                    'formulario:tabelaResultado_rppDD': '100'
+                });
+                const vsPag = xmlPag.match(
+                    /<update[^>]*javax\.faces\.ViewState[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+                );
+                if (vsPag && vsPag[1]) {
+                    camposAtuais['javax.faces.ViewState'] = vsPag[1].trim();
+                }
+            }
+
+            const xmlSel = await PortalClient.postJsfAjax(ctx.action, {
+                ...camposAtuais,
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': 'formulario:tabelaResultado',
+                'javax.faces.partial.execute': 'formulario:tabelaResultado',
+                'javax.faces.partial.render': 'formulario:panelOpcoes',
+                'javax.faces.behavior.event': 'rowSelect',
+                'javax.faces.partial.event': 'rowSelect',
+                'formulario:tabelaResultado_instantSelectedRowKey': String(targetRowKey),
+                'formulario:tabelaResultado_selection': String(targetRowKey)
+            });
+
+            if (
+                /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xmlSel) ||
+                /<redirect\s+url="[^"]*login/i.test(xmlSel)
+            ) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const vsMatch = xmlSel.match(
+                /<update[^>]*javax\.faces\.ViewState[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (vsMatch && vsMatch[1]) {
+                camposAtuais['javax.faces.ViewState'] = vsMatch[1].trim();
+            }
+            camposAtuais['formulario:tabelaResultado_selection'] = String(targetRowKey);
+
+            let botoes = { ...ctx.botoes };
+            const painelMatch = xmlSel.match(
+                /<update[^>]*id="formulario:panelOpcoes"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (painelMatch && painelMatch[1]) {
+                const frag = Utils.parseHtml(painelMatch[1]);
+                const atualizados = PortalClient._extrairBotoesOpcoesTabela(frag);
+                botoes = {
+                    inserir: atualizados.inserir || botoes.inserir,
+                    editar: atualizados.editar || botoes.editar,
+                    detalhar: atualizados.detalhar || botoes.detalhar,
+                    excluir: atualizados.excluir || botoes.excluir
+                };
+            }
+
+            return { campos: camposAtuais, botoes };
+        },
+
+        async excluirRegistroCurriculum(rotulosSubmenu, targetRowKey) {
+            const ctx = await PortalClient.inicializarSubtelaCurriculum(rotulosSubmenu);
+            const sel = await PortalClient.selecionarLinhaTabelaCurriculum(ctx, targetRowKey);
+            const btnExcluir = sel.botoes.excluir;
+            if (!btnExcluir) {
+                throw new Error('Botão "Excluir" não localizado para este registro.');
+            }
+
+            const xmlDel = await PortalClient.postJsfAjax(ctx.action, {
+                ...sel.campos,
+                'javax.faces.partial.ajax': 'true',
+                'javax.faces.source': btnExcluir,
+                'javax.faces.partial.execute': '@all',
+                'javax.faces.partial.render': 'formulario:tabelaResultado formulario:msg',
+                [btnExcluir]: btnExcluir
+            });
+
+            if (
+                /IDENTIFICA[ÇC][ÃA]O DO USU[ÁA]RIO/i.test(xmlDel) ||
+                /<redirect\s+url="[^"]*login/i.test(xmlDel)
+            ) {
+                throw new Error('Sessão expirada. Faça login novamente.');
+            }
+
+            const msgMatch = xmlDel.match(
+                /<update[^>]*id="formulario:msg"[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/i
+            );
+            if (msgMatch && /ui-messages-error/i.test(msgMatch[1])) {
+                const msgDoc = Utils.parseHtml(msgMatch[1]);
+                const errTxt = (msgDoc.querySelector('.ui-messages-error-summary, .ui-messages-error-detail')?.textContent || '').trim();
+                throw new Error(errTxt || 'O portal recusou a exclusão deste registro.');
+            }
+
+            return true;
         }
     };
 

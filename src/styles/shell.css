@@ -448,6 +448,9 @@ body.tcemg-shell-active .modal-backdrop.in {
 #${ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${SLIM_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${FREQ_ANUAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${CV_ROOT_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#${CV_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
+#tcemg-cv-confirm :is(button, a, input, select, [tabindex]):focus-visible,
 #${NOTIF_CENTER_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 #${ORG_MODAL_ID} :is(button, a, input, select, [tabindex]):focus-visible,
 body.tcemg-shell-active .page-sidebar a:focus-visible,
@@ -459,4 +462,63 @@ body.tcemg-shell-active .portal-sidebar a:focus-visible {
 body .page-header.navbar :is(button, a):focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.92) !important;
     outline-offset: 2px !important;
+}
+
+/* --- Toast visual global (Home e Subpáginas) --- */
+#tcemg-toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 10150;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(360px, calc(100vw - 24px));
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.tcemg-toast {
+    background: var(--tc-surface, #FFFFFF);
+    color: var(--tc-text, #111827);
+    border: 1px solid var(--tc-border, #E5E7EB);
+    border-left: 4px solid var(--tc-brand, #9A1E1E);
+    border-radius: 10px !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.tcemg-toast.is-success { border-left-color: #15803D; }
+.tcemg-toast.is-warning { border-left-color: #D97706; }
+.tcemg-toast.is-danger  { border-left-color: #DC2626; }
+.tcemg-toast.is-leaving { opacity: 0; transform: translateY(8px); }
+
+.tcemg-toast-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+
+.tcemg-toast-text {
+    font-size: 12px;
+    color: var(--tc-text-secondary, #4B5563);
+    line-height: 1.4;
+}
+
+.tcemg-toast-close {
+    border: 0;
+    background: transparent;
+    color: var(--tc-text-muted, #9CA3AF);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+.tcemg-toast-close:hover {
+    color: var(--tc-text, #111827);
 }

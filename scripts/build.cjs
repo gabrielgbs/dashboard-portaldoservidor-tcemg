@@ -32,6 +32,7 @@ const CORE_MODULES = [
   '16-subpages-slim.js',
   '17-login.js',
   '18-frequencia-anual.js',
+  '18b-curriculum-vitae.js',
   '19-bootstrap.js'
 ];
 

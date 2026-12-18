@@ -51,6 +51,7 @@
     let slimReaplicando = false;
 
     function montarPerfilSlimSubpagina() {
+        if (CurriculumVitae.ehPaginaCurriculum()) return;
         const cabecalhoEl = document.getElementById('formulario:divCabecalho');
         if (!cabecalhoEl) return;
 
@@ -237,9 +238,15 @@
                 if (!document.getElementById(NAV_BELL_ID)) {
                     NotificationCenter.montarBotaoBarraSuperior({ temBotaoInicio: true });
                 }
-                const cab = document.getElementById('formulario:divCabecalho');
-                if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
-                    montarPerfilSlimSubpagina();
+                if (CurriculumVitae.ehPaginaCurriculum()) {
+                    if (!document.getElementById(CV_ROOT_ID)) {
+                        CurriculumVitae.montar();
+                    }
+                } else {
+                    const cab = document.getElementById('formulario:divCabecalho');
+                    if (cab && cab.querySelector('.dadosFicha') && !cab.querySelector(`#${SLIM_ID}`)) {
+                        montarPerfilSlimSubpagina();
+                    }
                 }
                 PortalShell.tematizarBreadcrumb();
             } finally {
@@ -260,7 +267,15 @@
                     );
                 }
                 if (t.nodeType === 1 && t.closest) {
-                    if (t.closest(`#${SLIM_ID}`) || t.closest(`#${FREQ_ANUAL_ID}`) || t.closest(`#${NOTIF_CENTER_ID}`) || t.closest(`#${ORG_MODAL_ID}`)) {
+                    if (
+                        t.closest(`#${SLIM_ID}`) ||
+                        t.closest(`#${FREQ_ANUAL_ID}`) ||
+                        t.closest(`#${CV_ROOT_ID}`) ||
+                        t.closest(`#${CV_MODAL_ID}`) ||
+                        t.closest('#tcemg-cv-confirm') ||
+                        t.closest(`#${NOTIF_CENTER_ID}`) ||
+                        t.closest(`#${ORG_MODAL_ID}`)
+                    ) {
                         return false;
                     }
                 }
